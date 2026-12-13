@@ -32,6 +32,22 @@ Bestehende Datenbanken aus der PHP-4-Zeit werden mit
 `mysql htn_server1 < migrations/001-mysql8-php85.sql` aktualisiert. Alte MD5-Passwörter
 funktionieren weiter und werden beim nächsten Login automatisch auf `password_hash()` umgestellt.
 
+## Bestehenden Server aktualisieren
+
+1. Backup von Datenbank und `data/` anlegen, dann den neuen Code einspielen.
+2. Alle Migrationen der Reihe nach einspielen:
+   `for f in migrations/*.sql; do mysql htn_server1 < "$f"; done`
+   (`001` stellt Tabellen auf MySQL 8/utf8mb4 um, `002` entschärft PC-Namen mit HTML aus
+   der Zeit vor dem Sicherheits-Update). Bei zwei Servern auch für `htn_server2`.
+3. `HTN_ADMIN_PASSWORD` setzen (Docker) bzw. die Admin-Passwörter ändern: Accounts mit leerem
+   Passwort können sich nicht mehr anmelden.
+4. `HTN_TRUST_PROXY=1` nur setzen, wenn das Spiel hinter einem eigenen Reverse-Proxy läuft;
+   sonst werden `X-Forwarded-For`/`Client-IP` ignoriert, weil Spieler sie fälschen können.
+5. Spieler brauchen Cookies: Beim Login wird ein Session-Cookie (`htnk<User-ID>`, HttpOnly,
+   SameSite=Lax) gesetzt. Die Session-ID in der URL allein reicht nicht mehr, ein
+   weitergegebener oder in Logs gelandeter Link ist ohne das Cookie wertlos. Wer gerade
+   eingeloggt ist, muss sich nach dem Update einmal neu anmelden.
+
 ## Was wurde geändert?
 
 * `ext/mysql` → `mysqli` (`dbres.php`), UTF-8 statt ISO-8859-1, MySQL-8-taugliches Schema (InnoDB, utf8mb4)

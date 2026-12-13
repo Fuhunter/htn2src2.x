@@ -25,9 +25,10 @@ if(isset($_GET['sid'])) {
 if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid';
 $sidfile='data/login/'.$sid.'.txt';
 
-function badsession($s) {
+function badsession($s, $keep=false) {
   global $sid,$sidfile;
-  @unlink($sidfile);
+  # $keep: fremder Zugriff (z.B. ohne Session-Cookie) darf die echte Sitzung nicht beenden
+  if(!$keep) @unlink($sidfile);
   $sid='';
   $sidfile='';
   simple_message('Sitzung ung&uuml;ltig!<br />Bitte auf der <a href="./">Startseite</a> neu einloggen!<br /><br /><font size="2">Grund: '.$s.'</font>');
@@ -36,7 +37,13 @@ function badsession($s) {
 
 $fstr=@file_get($sidfile);
 if(trim($fstr) != '') {
-  list($server, $usrid, $pcid) = explode("\x0B", $fstr);
+  $sessparts = explode("\x0B", trim($fstr));
+  $server = $sessparts[0] ?? '';
+  $usrid = $sessparts[1] ?? '';
+  $pcid = $sessparts[2] ?? '';
+  $sesskeyhash = $sessparts[3] ?? '';
+  # SID ohne passendes Session-Cookie = ungueltige Session
+  if(!htn_session_cookie_ok($usrid, $sesskeyhash)) badsession('Session-Cookie fehlt oder passt nicht. Bitte Cookies erlauben und neu einloggen.', true);
 /* SID wechseln ist ja eigentlich nicht sinnvoll ...
 if(time()-filemtime($sidfile) > 300) {
     @unlink($sidfile);

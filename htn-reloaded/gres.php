@@ -147,6 +147,63 @@ function create_sid($server)
     return (int)$server . substr(bin2hex(random_bytes(16)), 0, 31);
 }
 
+// ---- Session an ein Cookie binden ----
+// Die sid steht in jeder URL und dient zugleich als CSRF-Token. Damit eine
+// geleakte URL (Server-Logs, Verlauf, weitergegebener Link) allein nicht
+// reicht, bekommt der Browser beim Login zusätzlich ein zufälliges Cookie.
+// Serverseitig wird nur dessen SHA-256-Hash gespeichert.
+function htn_is_https() {
+  if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') return true;
+  return getenv('HTN_TRUST_PROXY') === '1' && strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+function htn_sk_name($server, $usrid) {
+  return 'htnk' . (int)$server . 'u' . (int)$usrid;
+}
+function htn_sk_path() {
+  $p = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+  if (basename($p) === 'admin') $p = dirname($p);
+  return rtrim($p, '/') . '/';
+}
+function htn_sk_set($server, $usrid, $value, $expires) {
+  if (headers_sent()) return;
+  setcookie(htn_sk_name($server, $usrid), $value, array('expires' => $expires, 'path' => htn_sk_path(),
+    'secure' => htn_is_https(), 'httponly' => true, 'samesite' => 'Lax'));
+}
+// Neues Cookie setzen, liefert den zu speichernden Hash
+function htn_sk_new($server, $usrid) {
+  $tok = bin2hex(random_bytes(16));
+  htn_sk_set($server, $usrid, $tok, 0);
+  $_COOKIE[htn_sk_name($server, $usrid)] = $tok;
+  return hash('sha256', $tok);
+}
+function htn_sk_valid($server, $usrid, $hash) {
+  $tok = $_COOKIE[htn_sk_name($server, $usrid)] ?? '';
+  $hash = trim((string)$hash);
+  if (!is_string($tok) || $tok === '' || strlen($hash) !== 64) return false;
+  return hash_equals($hash, hash('sha256', $tok));
+}
+function htn_sk_clear($server, $usrid) {
+  htn_sk_set($server, $usrid, '', time() - 3600);
+  unset($_COOKIE[htn_sk_name($server, $usrid)]);
+}
+
+// HTN-Reloaded speichert Sessions in der Datenbank; der Hash liegt in data/login/
+function htn_sk_file($server, $usrid) {
+  return __DIR__ . '/data/login/k' . (int)$server . '_' . (int)$usrid . '.key';
+}
+function htn_sk_store($server, $usrid) {
+  $f = htn_sk_file($server, $usrid);
+  if (!is_dir(dirname($f))) @mkdir(dirname($f), 0770, true);
+  return @file_put_contents($f, htn_sk_new($server, $usrid), LOCK_EX) !== false;
+}
+function htn_sk_check($server, $usrid) {
+  return htn_sk_valid($server, $usrid, (string)@file_get_contents(htn_sk_file($server, $usrid)));
+}
+function htn_sk_forget($server, $usrid) {
+  @unlink(htn_sk_file($server, $usrid));
+  htn_sk_clear($server, $usrid);
+}
+
 $reload_lock_time = 120; // in Minuten
 $lock_ip = 1; // 1=an 0=aus
 

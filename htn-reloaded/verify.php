@@ -26,6 +26,10 @@ if( db_num_rows($usr) != 1 )
   die('Session-ID unbekannt!');
 }
 $usr = db_fetch_assoc($usr);
+if (!htn_sk_check($server, $usr['id']))
+{
+  die('Session-ID unbekannt!');
+}
 
 if(($_GET['a'] ?? '') == 'submit')
 {

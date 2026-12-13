@@ -147,6 +147,23 @@ Tabelle `news` sowie neue Einstellungen an. Alte MD5-Passwörter
 funktionieren weiter und werden beim nächsten Login auf `password_hash()`
 umgestellt.
 
+### Bestehenden Server aktualisieren
+
+1. Datenbank sichern, dann die Migrationen der Reihe nach einspielen:
+
+       mysqldump htn2 > backup.sql
+       for f in migrations/*.sql; do mysql htn2 < "$f"; done
+
+   (`002-escape-pc-names.sql` escaped alte PC-Namen mit HTML; sie kann mehrfach laufen.)
+2. `HTN_ADMIN_PASSWORD` setzen (Docker: in der `.env` bzw. Umgebung von `docker compose`),
+   damit die mitgelieferten Admin-/Test-Accounts kein leeres oder zufälliges Passwort haben.
+3. `HTN_TRUST_PROXY=1` nur setzen, wenn das Spiel hinter einem Reverse-Proxy läuft; erst dann
+   werden `X-Forwarded-For`/`X-Forwarded-Proto` ausgewertet. Direkt im Internet: weglassen.
+4. Spieler brauchen Cookies: Die Session ist zusätzlich an ein Cookie (`htnk<Server>u<ID>`,
+   HttpOnly, SameSite=Lax) gebunden. Eine URL mit `sid=` allein (Server-Log, Verlauf,
+   weitergegebener Link) öffnet keine Sitzung mehr. Die `sid` in den Links bleibt und dient
+   zugleich als Schutz gegen CSRF. Nach dem Update müssen sich alle Spieler neu einloggen.
+
 ### Was geändert wurde
 
 - `mysql_*` → `db_*` (dbres.php, mysqli), PDO-DSN mit utf8mb4

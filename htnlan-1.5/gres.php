@@ -169,8 +169,9 @@ return $s;
 }
 
 function write_session_data() {
-global $usrid,$pcid,$sid,$server;
-file_put('data/login/'.$sid.'.txt', $server."\x0b".$usrid."\x0b".$pcid);
+global $usrid,$pcid,$sid,$server,$sidkey;
+// 4. Feld: SHA-256 des Session-Cookies (siehe htn_sk_new())
+file_put('data/login/'.$sid.'.txt', $server."\x0b".$usrid."\x0b".$pcid."\x0b".(string)$sidkey);
 }
 
 function is_noranKINGuser($ix) {
@@ -214,6 +215,46 @@ function htn_password_check($pwd, $stored, $usrid=0) {
 function create_sid() {
   // Kryptographisch sichere Session-ID (nur [0-9a-f]).
   return bin2hex(random_bytes(16));
+}
+
+// ---- Session an ein Cookie binden ----
+// Die sid steht in jeder URL und dient zugleich als CSRF-Token. Damit eine
+// geleakte URL (Server-Logs, Verlauf, weitergegebener Link) allein nicht
+// reicht, bekommt der Browser beim Login zusätzlich ein zufälliges Cookie.
+// Serverseitig wird nur dessen SHA-256-Hash gespeichert.
+function htn_is_https() {
+  if (!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS']) !== 'off') return true;
+  return getenv('HTN_TRUST_PROXY') === '1' && strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? '')) === 'https';
+}
+function htn_sk_name($server, $usrid) {
+  return 'htnk' . (int)$server . 'u' . (int)$usrid;
+}
+function htn_sk_path() {
+  $p = str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+  if (basename($p) === 'admin') $p = dirname($p);
+  return rtrim($p, '/') . '/';
+}
+function htn_sk_set($server, $usrid, $value, $expires) {
+  if (headers_sent()) return;
+  setcookie(htn_sk_name($server, $usrid), $value, array('expires' => $expires, 'path' => htn_sk_path(),
+    'secure' => htn_is_https(), 'httponly' => true, 'samesite' => 'Lax'));
+}
+// Neues Cookie setzen, liefert den zu speichernden Hash
+function htn_sk_new($server, $usrid) {
+  $tok = bin2hex(random_bytes(16));
+  htn_sk_set($server, $usrid, $tok, 0);
+  $_COOKIE[htn_sk_name($server, $usrid)] = $tok;
+  return hash('sha256', $tok);
+}
+function htn_sk_valid($server, $usrid, $hash) {
+  $tok = $_COOKIE[htn_sk_name($server, $usrid)] ?? '';
+  $hash = trim((string)$hash);
+  if (!is_string($tok) || $tok === '' || strlen($hash) !== 64) return false;
+  return hash_equals($hash, hash('sha256', $tok));
+}
+function htn_sk_clear($server, $usrid) {
+  htn_sk_set($server, $usrid, '', time() - 3600);
+  unset($_COOKIE[htn_sk_name($server, $usrid)]);
 }
 
 function rem_esc_chars($s) {

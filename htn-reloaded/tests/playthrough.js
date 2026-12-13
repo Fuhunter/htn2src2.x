@@ -155,6 +155,27 @@ async function crawl(page, sid, limit) {
   console.log(`  crawled ${seen.size} pages`);
 }
 
+// Die Session ist an ein Cookie gebunden: wer nur die URL mit der sid kennt
+// (Server-Logs, Verlauf, weitergegebener Link), kommt nicht hinein und kann
+// den Spieler auch nicht ausloggen.
+async function checkLeakedSid(browser, page, sid, probes) {
+  const cookies = (await page.context().cookies()).filter(c => /^htnk\d+u\d+$/.test(c.name));
+  if (!cookies.length) fail('no session cookie (htnk<server>u<id>) after login');
+  for (const c of cookies) {
+    if (!c.httpOnly || c.sameSite !== 'Lax') fail(`session cookie ${c.name}: httpOnly=${c.httpOnly} sameSite=${c.sameSite}`);
+  }
+  const ctx = await browser.newContext();
+  const other = await ctx.newPage();
+  for (const [url, re] of probes) {
+    pagesVisited++;
+    await other.goto(BASE + url);
+    if (!re.test(await other.content())) fail(`leaked sid accepted without cookie: ${url}`);
+  }
+  await other.goto(BASE + `login.php?a=logout&sid=${sid}`);
+  await ctx.close();
+  await go(page, `game.php?m=start&sid=${sid}`, 'own session still valid after leaked-sid requests');
+}
+
 async function submitForm(page, formSelector, what) {
   await Promise.all([page.waitForNavigation(), page.$eval(formSelector, f => f.submit())]);
   await check(page, what);
@@ -188,6 +209,10 @@ async function submitForm(page, formSelector, what) {
   // ---- Spieler 1 ----
   let sid = await login(page, p1, pw1);
   console.log(`Play as ${p1}`);
+  await checkLeakedSid(browser, page, sid, [
+    [`game.php?m=start&sid=${sid}`, /Sitzung ung/],
+    [`verify.php?a=image&sid=${sid}`, /Session-ID unbekannt/],
+  ]);
   await crawl(page, sid, 120);
 
   // Seiten, die nicht verlinkt sind
@@ -336,6 +361,10 @@ async function submitForm(page, formSelector, what) {
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
   sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
+  await checkLeakedSid(browser, page, sid, [
+    [`secret.php?sid=${sid}`, /Sitzung ung/],
+    [`admin/index.php?sid=${sid}`, /Kein Zugriff/],
+  ]);
   await crawl(page, sid, 80);
   // Der Admin-PC (ID 1) startet ohne Software; zum Angreifen braucht er MK, SDK usw.
   await adminEditPc(sid, 1, { cpu: '20', ram: '9', mk: '10', sdk: '5', ips: '5', lan: '5', rh: '1' });

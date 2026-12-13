@@ -144,6 +144,24 @@ async function submitForm(page, formSelector, what) {
   await Promise.all([page.waitForNavigation(), page.click('#public-login input[type=submit]')]);
   if (sidOf(page)) fail('login with empty password was accepted');
 
+  // Sicherheit: Registrierung lehnt unbekannte Länder und Trennzeichen ('|', Zeilenumbruch) ab
+  {
+    const nick = `Charlie${RUN}`;
+    await go(page, 'pub.htn?a=register', 'register form (country check)');
+    await page.fill('#_nick', nick);
+    await page.fill('#_email', `${nick.toLowerCase()}@example.invalid`);
+    await Promise.all([page.waitForNavigation(), page.click('#register-step1 input[type=submit]')]);
+    await check(page, 'register step 2 (country check)');
+    const code = await page.getAttribute('form[name=coolform] input[name=code]', 'value');
+    for (const bad of ['narnia', 'deutschland|1', 'deutschland\nx', 'usa\r\n', '']) {
+      const resp = await page.request.post(BASE + 'pub.htn?a=regsubmit2', { form: { code, country: bad } });
+      const html = await resp.text();
+      pagesVisited++;
+      if (!/Bitte ein Land/.test(html) || /Passwort: /.test(html)) fail(`registration accepted country ${JSON.stringify(bad)}`);
+      for (const re of BAD_OUTPUT) if (re.test(html)) fail(`country ${JSON.stringify(bad)}: page contains ${re}`);
+    }
+  }
+
   const p1 = `Alpha${RUN}`, p2 = `Bravo${RUN}`;
   const pw1 = await register(page, p1, 'deutschland');
   const pw2 = await register(page, p2, 'usa');
@@ -153,6 +171,21 @@ async function submitForm(page, formSelector, what) {
   let sid = await login(page, p1, pw1);
   console.log(`Play as ${p1}`);
   await crawl(page, sid, 120);
+
+  // Sicherheit: die SID allein (z.B. aus einem geleakten Link) reicht nicht, das Session-Cookie gehört dazu
+  {
+    const ctx2 = await browser.newContext();
+    const other = await ctx2.newPage();
+    await other.goto(BASE + `game.htn?m=start&sid=${sid}`);
+    pagesVisited++;
+    const html = await other.content();
+    if (!/Sitzung ung/.test(html) || /logout/i.test(html)) fail('game page opened with the sid but without the session cookie');
+    // Fremder Logout-Link ohne Cookie darf die Sitzung nicht beenden
+    await other.goto(BASE + `login.htn?a=logout&sid=${sid}`);
+    pagesVisited++;
+    await ctx2.close();
+    await go(page, `game.htn?m=start&sid=${sid}`, 'overview after foreign sid use');
+  }
 
   // PC auswählen und Upgrades starten
   await go(page, `game.htn?m=start&sid=${sid}`, 'overview');

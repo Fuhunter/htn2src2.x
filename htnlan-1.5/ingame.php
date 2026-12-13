@@ -32,7 +32,7 @@ $sidfile='data/login/'.$sid.'.txt';
 
 function badsession($s) {
   global $sid,$sidfile;
-  @unlink($sidfile);
+  if($sidfile!='') @unlink($sidfile);
   $sid='';
   $sidfile='';
   simple_message('Sitzung ung&uuml;ltig!<br />Bitte auf der <a href="./">Startseite</a> neu einloggen!<br /><br /><font size="2">Grund: '.$s.'</font>');
@@ -41,7 +41,12 @@ function badsession($s) {
 
 $fstr=@file_get($sidfile);
 if(trim($fstr) != '') {
-  list($server, $usrid, $pcid) = explode("\x0B", $fstr);
+  $sidparts = explode("\x0B", $fstr);
+  list($server, $usrid, $pcid) = array_pad($sidparts, 3, '');
+  $sidkey = (string)($sidparts[3] ?? '');
+  // Ohne das beim Login gesetzte Cookie ist die sid wertlos (gleiche Meldung wie
+  // bei unbekannter sid; die Sitzung des echten Spielers bleibt bestehen)
+  if(!htn_sk_valid($server, $usrid, $sidkey)) { $sidfile=''; badsession('Session-ID nicht vorhanden!'); }
 /* SID wechseln ist ja eigentlich nicht sinnvoll ...
 if(time()-filemtime($sidfile) > 300) {
     @unlink($sidfile);

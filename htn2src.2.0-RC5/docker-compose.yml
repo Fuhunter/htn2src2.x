@@ -26,6 +26,8 @@ services:
       HTN_DB_HOST: db
       HTN_DB_USER: htn
       HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      # Nur hinter einem eigenen Reverse-Proxy auf 1 setzen (X-Forwarded-For auswerten)
+      HTN_TRUST_PROXY: ${HTN_TRUST_PROXY:-}
     volumes:
       - game-data:/var/www/html/data
     healthcheck:

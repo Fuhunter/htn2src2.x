@@ -77,6 +77,27 @@ function sidOf(page) {
   return m ? m[1] : null;
 }
 
+// Die Session ist an ein Cookie gebunden: wer nur die URL mit der sid kennt
+// (Server-Logs, Verlauf, weitergegebener Link), kommt nicht hinein und kann
+// den Spieler auch nicht ausloggen.
+async function checkLeakedSid(browser, page, sid, probes) {
+  const cookies = (await page.context().cookies()).filter(c => /^htnk\d+u\d+$/.test(c.name));
+  if (!cookies.length) fail('no session cookie (htnk<server>u<id>) after login');
+  for (const c of cookies) {
+    if (!c.httpOnly || c.sameSite !== 'Lax') fail(`session cookie ${c.name}: httpOnly=${c.httpOnly} sameSite=${c.sameSite}`);
+  }
+  const ctx = await browser.newContext();
+  const other = await ctx.newPage();
+  for (const [url, re] of probes) {
+    pagesVisited++;
+    await other.goto(BASE + url);
+    if (!re.test(await other.content())) fail(`leaked sid accepted without cookie: ${url}`);
+  }
+  await other.goto(BASE + `login.php?a=logout&sid=${sid}`);
+  await ctx.close();
+  await go(page, `game.php?m=start&sid=${sid}`, 'own session still valid after leaked-sid requests');
+}
+
 async function submitForm(page, formSelector, what) {
   await Promise.all([page.waitForNavigation(), page.$eval(formSelector, f => HTMLFormElement.prototype.submit.call(f))]);
   await check(page, what);
@@ -263,6 +284,10 @@ async function attack(page, sid, script) {
   // ---- Spieler 1 ----
   let sid = await login(page, p1, pw1);
   console.log(`Play as ${p1}`);
+  await checkLeakedSid(browser, page, sid, [
+    [`game.php?m=start&sid=${sid}`, /Sitzung ung/],
+    [`mail.php?m=inbox&sid=${sid}`, /Sitzung ung/],
+  ]);
   await crawl(page, sid, 120);
 
   // PC auswählen und Upgrades starten
@@ -379,6 +404,7 @@ async function attack(page, sid, script) {
   // (rh=1 macht den PC in HTN.Lan auch in der Startphase angreifbar)
   sid = await login(page, ADMIN, ADMIN_PW);
   console.log('Play as ' + ADMIN);
+  await checkLeakedSid(browser, page, sid, [[`secret.php?sid=${sid}`, /Sitzung ung/]]);
   await crawl(page, sid, 100);
   for (const a of ['', 'a=news&b=add', 'a=multi']) {
     await go(page, a.startsWith('a=multi') ? `user.php?${a}&sid=${sid}` : `secret.php?${a}&sid=${sid}`, 'admin page ' + a);

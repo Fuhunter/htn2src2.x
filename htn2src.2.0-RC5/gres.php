@@ -136,8 +136,43 @@ return $s;
 }
 
 function write_session_data() {
-global $usrid,$pcid,$sid,$server;
-file_put('data/login/'.$sid.'.txt', $server."\x0b".$usrid."\x0b".$pcid);
+global $usrid,$pcid,$sid,$server,$sesskeyhash;
+# 4. Feld: SHA-256 des Session-Cookies (siehe htn_set_session_cookie)
+file_put('data/login/'.$sid.'.txt', $server."\x0b".$usrid."\x0b".$pcid."\x0b".(string)$sesskeyhash);
+}
+
+# Session-Bindung: Die SID in der URL allein reicht nicht, der Browser muss
+# auch das beim Login gesetzte Cookie mitschicken. Ein geleakter Link (Logs,
+# Verlauf, weitergegebene URL) ist so ohne das Cookie wertlos.
+function htn_session_cookie_name($usrid) {
+return 'htnk'.(int)$usrid;
+}
+
+function htn_cookie_path() {
+$p=str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+return rtrim($p,'/').'/';
+}
+
+function htn_cookie_options($expires) {
+$https=(!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS'])!=='off');
+return ['expires'=>$expires, 'path'=>htn_cookie_path(), 'httponly'=>true, 'samesite'=>'Lax', 'secure'=>$https];
+}
+
+# Erzeugt einen neuen Schluessel, setzt das Cookie und gibt den Hash zurueck
+function htn_set_session_cookie($usrid) {
+$key=bin2hex(random_bytes(16));
+setcookie(htn_session_cookie_name($usrid), $key, htn_cookie_options(0));
+return hash('sha256',$key);
+}
+
+function htn_clear_session_cookie($usrid) {
+setcookie(htn_session_cookie_name($usrid), '', htn_cookie_options(time()-3600));
+}
+
+function htn_session_cookie_ok($usrid, $hash) {
+$c=($_COOKIE[htn_session_cookie_name($usrid)] ?? '');
+if(!is_string($c) || $c==='' || !is_string($hash) || strlen($hash)!=64) return false;
+return hash_equals($hash, hash('sha256',$c));
 }
 
 function is_noranKINGuser($ix) {
@@ -382,6 +417,9 @@ global $cpu_levels, $ram_levels;
 
 
 function GetIP() { //------------------------- Get IP -------------------------------
+# X-Forwarded-For/Client-IP sind vom Client frei waehlbar: nur hinter einem eigenen
+# Reverse-Proxy auswerten (HTN_TRUST_PROXY=1).
+if(getenv('HTN_TRUST_PROXY')!=='1') return array('ip'=>(string)($_SERVER['REMOTE_ADDR'] ?? ''), 'proxy'=>'');
 $proxy=''; # PHP 8: Variablen initialisieren
 if(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) {
   if(($_SERVER['HTTP_CLIENT_IP'] ?? '')) { $proxy=($_SERVER['HTTP_CLIENT_IP'] ?? ''); } else { $proxy=($_SERVER['REMOTE_ADDR'] ?? ''); }
@@ -389,7 +427,7 @@ if(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) {
 } else {
   if(($_SERVER['HTTP_CLIENT_IP'] ?? '')) { $ip=($_SERVER['HTTP_CLIENT_IP'] ?? ''); } else { $ip=($_SERVER['REMOTE_ADDR'] ?? ''); }
 }
-$r['ip']=$ip; $r['proxy']=$proxy;
+$r['ip']=preg_replace('/[^0-9a-fA-F.:, ()]/','',(string)$ip); $r['proxy']=preg_replace('/[^0-9a-fA-F.:, ()]/','',(string)$proxy);
 return $r;
 }
 
