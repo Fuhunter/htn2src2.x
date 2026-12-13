@@ -38,52 +38,51 @@ class htnbb_module_search extends i_htnbb_module
     global $user_logged_in, $error_occured, $error_msg, $ignore_errors;
     
     $exec = (getifset($_GET, 'exec') == 1);
+    $results = array();
     
     if($exec)
     {
-      $query = trim($_POST['query']);
+      $query = trim((string)($_POST['query'] ?? ''));
       
-      // dumme Zeichen rausschmeißen
-      $query = ' ' . preg_replace('/[^a-zA-Z0-9_äüößÄÖÜ ]/iu', ' ', $query);
-      
-      // Leerzeichen strippen
-      while (strpos($query, '  ') > 0)
-      {
-        $query = str_replace('  ', ' ', ' ' . $query);
-      }
+      // dumme Zeichen rausschmeißen, in Wörter zerlegen
+      $words = preg_split('/\s+/u', (string)preg_replace('/[^a-zA-Z0-9_äüößÄÖÜ ]/iu', ' ', $query), -1, PREG_SPLIT_NO_EMPTY);
+      $words = array_slice($words, 0, 10);
       
       // für BOOLEAN MODE vorbereiten, +se vorranstellen
-      $query = str_replace(' ', ' +', $query);
+      $query = (count($words) > 0 ? ' +' . implode(' +', $words) : '');
       $pquery = prepare_string_for_query($query);
       
       // und los geht's:
-      $r = db_query('SELECT topic_id, id AS post_id, subject, text, time, (SELECT subject FROM posts p2 WHERE p2.id=(SELECT first_post_id FROM topics t2 WHERE t2.id=p.topic_id)) AS topic_subject, '.
-        'MATCH (subject, text) AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) AS rank FROM posts p WHERE MATCH (subject, text) '.
-        'AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) ORDER BY rank DESC, topic_id ASC, post_id ASC');
+      $r = ($query === '' ? false : db_query('SELECT topic_id, id AS post_id, subject, text, time, (SELECT subject FROM posts p2 WHERE p2.id=(SELECT first_post_id FROM topics t2 WHERE t2.id=p.topic_id)) AS topic_subject, '.
+        'MATCH (subject, text) AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) AS `rank` FROM posts p WHERE MATCH (subject, text) '.
+        'AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) ORDER BY `rank` DESC, topic_id ASC, post_id ASC LIMIT 200'));
       
       $results = array();
       
-      while($entry = $r->fetch_assoc())
+      while($r && $entry = $r->fetch_assoc())
       {
         // Seiten, in denen ein oder mehrer Suchwörter vorkommen, durchgehen
         
-        preg_match_all('/.{0,25}(' . substr(str_replace(' \+', '|', quotemeta($query)), 1) . ').{0,25}/isu', $entry['text'], $matches);
+        $words = array_filter(explode(' +', trim($query, ' +')), 'strlen');
+        $matches = array(array(), array());
+        if(count($words) > 0)
+        {
+          preg_match_all('/.{0,25}(' . implode('|', array_map(function($w) { return preg_quote($w, '/'); }, $words)) . ').{0,25}/isu', $entry['text'], $matches);
+        }
         
         $entry['text'] = '';
         foreach($matches[0] as $index => $match)
         {
           // Die Suchwörter aus dem Text schnippeln und highlighten:
-          $searchword = $matches[1][$index];
+          $searchword = htmlspecialchars($matches[1][$index]);
           $match = htmlspecialchars($match);
-          $match = substr($match, (int)strpos($match, ' '));
-          $match = substr($match, 0, -(strlen($match) - (int)strrpos($match, ' ')));
           $entry['text'] .= '... ' . str_replace($searchword, '<span class="searchword">' . $searchword . '</span>', $match) . ' ... ';
         }
         if(empty($entry['subject'])) $entry['subject'] = 'Post #' . $entry['post_id'];
         $entry['subject'] = htmlspecialchars($entry['subject']);
         
         $results[$entry['topic_id']][] = $entry;
-        $results[$entry['topic_id']]['subject'] = $entry['topic_subject'];
+        $results[$entry['topic_id']]['subject'] = htmlspecialchars((string)$entry['topic_subject']);
       }
       
       #print_r($results);

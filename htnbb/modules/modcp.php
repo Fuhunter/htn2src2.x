@@ -41,7 +41,7 @@ class htnbb_module_modcp extends i_htnbb_module
     
     if(!$user_logged_in) exit;
     
-    $topic_id = (int)$_GET['topic'];
+    $topic_id = (int)($_GET['topic'] ?? 0);
     
     $forum_id = db_get_first_row('SELECT forum_id FROM topics WHERE id = ' . $topic_id . ' LIMIT 1');
     if(!$forum_id) exit;
@@ -66,7 +66,7 @@ class htnbb_module_modcp extends i_htnbb_module
     
     if(!$user_logged_in) exit;
     
-    $topic_id = (int)$_GET['topic'];
+    $topic_id = (int)($_GET['topic'] ?? 0);
     
     $forum_id = db_get_first_row('SELECT forum_id FROM topics WHERE id = ' . $topic_id . ' LIMIT 1');
     if(!$forum_id) exit;
@@ -133,15 +133,15 @@ class htnbb_module_modcp extends i_htnbb_module
     
     if(!$user_logged_in) exit;
     
-    $post_id = (int)$_GET['post'];
+    $post_id = (int)($_GET['post'] ?? 0);
     if($post_id == 0)
     {
-      $topic_id = (int)$_GET['topic'];
+      $topic_id = (int)($_GET['topic'] ?? 0);
       if($topic_id == 0) exit;
     }
     else
     {
-      $topic_id = db_get_first_row('SELECT topic_id FROM posts WHERE id = ' . $post_id . ' LIMIT 1');
+      $topic_id = (int)db_get_first_row('SELECT topic_id FROM posts WHERE id = ' . $post_id . ' LIMIT 1');
     }
     
     $forum_id = db_get_first_row('SELECT forum_id FROM topics WHERE id = ' . $topic_id . ' LIMIT 1');
@@ -157,7 +157,7 @@ class htnbb_module_modcp extends i_htnbb_module
     
     if($post_id == 0)
     {
-      // ganzes Topic löschen
+      // ganzes Topic lÃ¶schen
       db_query('DELETE FROM topics WHERE id = ' . $topic_id . ' LIMIT 1');
       db_query('DELETE FROM posts WHERE topic_id = ' . $topic_id);
     }
@@ -165,9 +165,9 @@ class htnbb_module_modcp extends i_htnbb_module
     {
       if(db_get_first_row('SELECT COUNT(*) FROM posts WHERE topic_id = ' . $topic_id) == 1)
       {
-        message_die('Den letzten Post in einem Topic kann man nicht einfach so löschen.');
+        message_die('Den letzten Post in einem Topic kann man nicht einfach so lÃ¶schen.');
       }
-      // nur 1 Post löschen
+      // nur 1 Post lÃ¶schen
       db_query('DELETE FROM posts WHERE id = ' . $post_id . ' LIMIT 1');
     }
     

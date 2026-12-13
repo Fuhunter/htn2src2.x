@@ -1,0 +1,7 @@
+# Hochgeladene Avatare: niemals als Skript ausführen
+<FilesMatch "\.(php\d?|phtml|phar|pht|htn|cgi|pl|py)$">
+  Require all denied
+</FilesMatch>
+<IfModule mod_php.c>
+  php_flag engine off
+</IfModule>

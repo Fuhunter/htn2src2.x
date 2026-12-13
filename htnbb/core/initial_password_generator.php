@@ -15,18 +15,18 @@ function generate_initial_password()
   
   for ($i = 1; $i <= 8; $i++)
   {
-    $password .= $charset[$i % 2][array_rand($charset[$i % 2])];
+    $password .= $charset[$i % 2][random_int(0, count($charset[$i % 2]) - 1)];
   }
   
-  // Übelst verschachtelte Klammern:
+  // Ãœbelst verschachtelte Klammern:
   
   // irgendwo mittendrin, nicht aber als erstes oder letztes Zeichen ein Sonderzeichen setzen:
-  $password{mt_rand(1, strlen($password) - 2)} = $specials[mt_rand(0, count($specials) - 1)];
+  $password[random_int(1, strlen($password) - 2)] = $specials[random_int(0, count($specials) - 1)];
   
   for($i = 0; $i < 2; $i++)
   {
     // und noch ne Zahl irgendwo rein:
-    $password{mt_rand(0, strlen($password) - 1)} = mt_rand(0, 9);
+    $password[random_int(0, strlen($password) - 1)] = (string)random_int(0, 9);
   }
   
   return $password;

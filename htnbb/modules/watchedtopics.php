@@ -64,7 +64,7 @@ class htnbb_module_watchedtopics extends i_htnbb_module
       message_die('Diese Funktion steht nur registrierten und eingeloggten Benutzern zur Verfügung.');
     }
     
-    $topic_id = (int)$_GET['topic'];
+    $topic_id = (int)($_GET['topic'] ?? 0);
     
     if(db_get_first_row('SELECT (SELECT COUNT(*) FROM watched_topics WHERE topic_id = ' . $topic_id . ' AND user_id = ' . (int)$usr->id . ')
       - (SELECT COUNT(*) FROM topics WHERE id = ' . $topic_id . ')') == -1)
@@ -87,7 +87,7 @@ class htnbb_module_watchedtopics extends i_htnbb_module
       message_die('Diese Funktion steht nur registrierten und eingeloggten Benutzern zur Verfügung.');
     }
     
-    $topic_id = (int)$_GET['topic'];
+    $topic_id = (int)($_GET['topic'] ?? 0);
     
     if(db_get_first_row('SELECT COUNT(*) FROM watched_topics WHERE topic_id = ' . $topic_id . ' AND user_id = ' . (int)$usr->id) == 1)
     {
@@ -124,7 +124,8 @@ class htnbb_module_watchedtopics extends i_htnbb_module
     
     if(!empty($sql))
     {
-      db_query('DELETE FROM watched_topics WHERE topic_id IN (' . $sql . ')');
+      // Nur die eigenen Abos löschen (vorher fehlte die Einschränkung auf den Benutzer)
+      db_query('DELETE FROM watched_topics WHERE user_id = ' . (int)$usr->id . ' AND topic_id IN (' . $sql . ')');
     }
     
     bb_redir('watchedtopics', 'show', 'rnd='.random_string(8));

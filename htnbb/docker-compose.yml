@@ -1,0 +1,40 @@
+# htnBB lokal starten:   docker compose up -d   ->  http://localhost:8080/forum/
+# Ersten Administrator ernennen (vorher im Forum registrieren):
+#   docker compose exec web php /var/www/html/forum/make_admin.php <Nickname>
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${HTN_DB_ROOT_PASSWORD:-htnroot}
+      MYSQL_DATABASE: htn_bb
+      MYSQL_USER: htn
+      MYSQL_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./sql.sql:/docker-entrypoint-initdb.d/01-htnbb.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${HTN_DB_ROOT_PASSWORD:-htnroot}"]
+      interval: 5s
+      retries: 30
+
+  web:
+    build: .
+    ports:
+      - "${HTN_PORT:-8080}:80"
+    environment:
+      HTN_DB_HOST: db
+      HTN_DB_USER: htn
+      HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      HTN_DB_NAME: htn_bb
+      # Im Container läuft kein Mailserver: Registrierung zeigt Passwort und
+      # Aktivierungslink direkt an. Mit funktionierendem mail() auf 0 setzen.
+      HTN_BB_MAIL_DISABLED: ${HTN_BB_MAIL_DISABLED:-1}
+    volumes:
+      - avatars:/var/www/html/forum/media/avatars
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  avatars:

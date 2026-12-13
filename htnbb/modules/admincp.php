@@ -51,19 +51,19 @@ class htnbb_module_admincp extends i_htnbb_module
    **/
   public function upstrimg()
   {
-    $str = trim($_GET['str']);
+    $str = mb_substr(trim((string)($_GET['str'] ?? '')), 0, 40);
     
     $h = imagefontheight(3) * strlen($str) + 30;
     $w = 6 + imagefontwidth(3);
     
-    $img = imagecreate($w, $h / 2);
+    $img = imagecreate((int)$w, (int)($h / 2));
     
     $bg = imagecolorallocate($img, 255, 255, 255);
     imagefill($img, 0, 0, $bg);
     
     $font_clr = imagecolorallocate($img, 0, 0, 0);
     
-    imagestringup($img, 3, 0, $h / 2 - 5, $str, $font_clr);
+    imagestringup($img, 3, 0, (int)($h / 2 - 5), $str, $font_clr);
     
     header('Content-Type: image/png');
     imagepng($img);
@@ -76,23 +76,23 @@ class htnbb_module_admincp extends i_htnbb_module
   {
     global $usr;
     
-    $r_groups = db_query('SELECT id, name, hidden, undeletable, rank_icon, rank_name FROM groups');
+    $r_groups = db_query('SELECT id, name, hidden, undeletable, rank_icon, rank_name FROM `groups`');
     
     if(getifset($_GET, 'save') == 1)
     {
       while($group = $r_groups->fetch_object())
       {
-        $name = trim($_POST['g_' . $group->id . '_name']);
-        $rank_name = trim($_POST['g_' . $group->id . '_rank_name']);
-        $rank_icon = trim($_POST['g_' . $group->id . '_rank_icon']);
+        $name = trim((string)getifset($_POST, 'g_' . $group->id . '_name'));
+        $rank_name = trim((string)getifset($_POST, 'g_' . $group->id . '_rank_name'));
+        $rank_icon = trim((string)getifset($_POST, 'g_' . $group->id . '_rank_icon'));
         $hidden = (getifset($_POST, 'g_' . $group->id . '_hidden') == '1' ? '1' : '0');
         $delete = (getifset($_POST, 'g_' . $group->id . '_delete') == '1' ? '1' : '0'); // Noch keine Funktion
         
         if(!empty($name))
         {
-          db_query('UPDATE groups SET name=\'' . prepare_string_for_query($name) . '\', 
+          db_query('UPDATE `groups` SET name=\'' . prepare_string_for_query($name) . '\', 
             rank_name=\'' . prepare_string_for_query($rank_name) . '\', rank_icon=\'' . prepare_string_for_query($rank_icon) . '\', 
-            hidden=\'' . $hidden . '\' WHERE id = ' . $group->id . ' LIMIT 1');
+            hidden=\'' . $hidden . '\' WHERE id = ' . (int)$group->id . ' LIMIT 1');
         }
       }
       #$r_groups->data_seek(0);
@@ -110,9 +110,9 @@ class htnbb_module_admincp extends i_htnbb_module
   {
     global $usr, $_permission_actions;
     
-    $group_id = (int)$_GET['group'];
+    $group_id = (int)($_GET['group'] ?? 0);
     
-    $group = db_query_fetch('SELECT id, name FROM groups WHERE id = ' . $group_id . ' LIMIT 1');
+    $group = db_query_fetch('SELECT id, name FROM `groups` WHERE id = ' . $group_id . ' LIMIT 1');
     if(!$group) exit;
     
     $r_forums = db_query('SELECT id, name FROM forums ORDER BY name ASC');

@@ -32,7 +32,7 @@ function get_forum_by_id($forum_id)
 {
   $forum_id = (int)$forum_id;
   $r_forum = db_query('SELECT id, name, description, locked FROM forums WHERE id = ' . $forum_id);
-  if($r_forum->num_rows == 0) message_die('Dieses Forum gibt es nicht.');
+  if(!$r_forum || $r_forum->num_rows == 0) message_die('Dieses Forum gibt es nicht.');
   return $r_forum->fetch_object();
 }
 
@@ -54,10 +54,17 @@ function parse_post_text($text, $bbcode = true, $smilies = true)
 
 function bb_ipmask($ip)
 {
-  if(preg_match('/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/i', $ip, $match))
+  if(preg_match('/^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\d{1,3}$/i', (string)$ip, $match))
   {
     return $match[1];
   }
+  // IPv6: die ersten 64 Bit (passt nicht in die alte Spalte mit 11 Zeichen -> Spalte ist jetzt länger)
+  if(filter_var($ip, FILTER_VALIDATE_IP, FILTER_FLAG_IPV6))
+  {
+    $bin = inet_pton($ip);
+    return bin2hex(substr($bin, 0, 8));
+  }
+  return '';
 }
 
 function is_permitted_gid($group_id, $forum_id, $action)
@@ -108,7 +115,7 @@ function set_setting($key, $val)
 {
   global $bb_settings;
   
-  $upd_sql = '`value` = \'' . prepare_string_for_query($val) . '\'';;
+  $upd_sql = '`value` = \'' . prepare_string_for_query($val) . '\'';
   db_query('INSERT INTO settings SET ' . $upd_sql . ', `key` = \'' . prepare_string_for_query($key) . '\' ON DUPLICATE KEY UPDATE ' . $upd_sql);
   
   $bb_settings[$key] = $val;
@@ -117,6 +124,7 @@ function set_setting($key, $val)
 
 function manual_forum_last_post_update($forum_id)
 {
+  $forum_id = (int)$forum_id;
   
   $last_post = db_query_fetch('SELECT id, poster_id, time,
     (SELECT first_post_id FROM topics WHERE topics.id = posts.topic_id LIMIT 1) AS first_post_id 

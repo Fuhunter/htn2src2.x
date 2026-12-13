@@ -22,19 +22,19 @@ final class user
   {
     $r = db_query('SELECT * FROM users WHERE ' . prepare_string_for_query($by) . ' = \'' . prepare_string_for_query($val) . '\' LIMIT 1');
     
-    if($r->num_rows != 1)
+    if(!$r || $r->num_rows != 1)
     {
       return false;
     }
     
-    return new user($r->fetch_assoc());
-    
+    $data = $r->fetch_assoc();
     $r->free();
+    return new user($data);
   }
   
   public function __get($property)
   {
-    if(isset($this->data[$property]))
+    if(array_key_exists($property, $this->data))
     {
       return $this->data[$property];
     }
@@ -47,9 +47,14 @@ final class user
     }
   }
   
+  public function __isset($property)
+  {
+    return isset($this->data[$property]);
+  }
+  
   public function __set($property, $new_value)
   {
-    if(isset($this->data[$property]))
+    if(array_key_exists($property, $this->data))
     {
       $this->data[$property] = $new_value;
       $this->changed_data_elements[$property] = 1;
@@ -66,7 +71,7 @@ final class user
   
   public function set_val($key, $val = NULL, $force = false, $add = false)
   {
-    if(!isset($this->data[$key])) return false;
+    if(!array_key_exists($key, $this->data)) return false;
     
     if($val === NULL) $val = $this->$key;
     
@@ -75,7 +80,7 @@ final class user
     
     $this->$key = $tmp;
     
-    db_query('UPDATE users SET ' . prepare_string_for_query($key) . ' = \'' . prepare_string_for_query($val) . '\' '.
+    db_query('UPDATE users SET `' . str_replace('`', '', $key) . '` = \'' . prepare_string_for_query($tmp) . '\' '.
       'WHERE id=' . (int)$this->id . ' LIMIT 1');
   }
   

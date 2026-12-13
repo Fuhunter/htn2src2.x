@@ -50,8 +50,7 @@ while($forum = $r_forums->fetch_object())
 haben <span class="val"><?=numfmt($stats->post_count)?></span> Beiträge in
 <span class="val"><?=numfmt($stats->topic_count)?></span> Themen geschrieben.</p>
 
-<p>Benutzer online: <?
-
+<p>Benutzer online: <?php 
 $index = 0;
 while($user = $r_online_users->fetch_object())
 {

@@ -47,7 +47,7 @@ class htnbb_module_browse extends i_htnbb_module
   {
     global $user_logged_in, $usr, $unread_post_data, $_page;
     
-    $forum_id = (int)$_GET['forum_id'];
+    $forum_id = (int)($_GET['forum_id'] ?? 0);
     
     $forum = get_forum_by_id($forum_id);
     
@@ -93,7 +93,7 @@ class htnbb_module_browse extends i_htnbb_module
     global $user_logged_in, $usr, $unread_post_data;
     global $error_occured, $error_msg, $_page;
     
-    $topic_id = (int)$_GET['topic_id'];
+    $topic_id = (int)($_GET['topic_id'] ?? 0);
     
     $total_posts = db_get_first_row('SELECT COUNT(*) FROM posts WHERE topic_id = ' . $topic_id);
     if($total_posts == 0)
@@ -101,6 +101,10 @@ class htnbb_module_browse extends i_htnbb_module
       message_die('Dieses Thema gibt es nicht.');
     }
     $topic = db_query_fetch('SELECT forum_id, locked, id, first_post_id FROM topics WHERE id = ' . $topic_id);
+    if(!$topic)
+    {
+      message_die('Dieses Thema gibt es nicht.');
+    }
     $forum = get_forum_by_id($topic->forum_id);
     
     $permissions = get_permissions_u($usr, $forum->id);
@@ -132,6 +136,9 @@ class htnbb_module_browse extends i_htnbb_module
       $start = ($page - 1) * $this->posts_per_page;
     }
      
+    // Der Memcache-Cache war schon im Original auskommentiert (core/memcache.php fehlt im Archiv).
+    $is_memcached = false;
+    $memcache_data = NULL;
     /*include 'core/memcache.php';
     $memcache_data = htnbb_memcache_get_thread($topic_id);
     $is_memcached = $memcache_data !== false;
@@ -141,9 +148,8 @@ class htnbb_module_browse extends i_htnbb_module
       $sql = 'SELECT posts.id, posts.subject, posts.time, posts.poster_id, users.name AS poster_name, users.avatar AS poster_avatar,
         posts.poster_ip, users.is_admin AS is_admin, users.customtitle AS poster_customtitle, posts.text, posts.parse_bbcode,
         posts.replace_smilies, posts.edit_count, posts.last_edit_time,
-        groups.rank_icon AS poster_rank_icon, groups.rank_name AS poster_rank_name,
-        edit_count, last_edit_time
-        FROM posts LEFT JOIN users ON posts.poster_id = users.id LEFT JOIN groups ON groups.id =
+        `groups`.rank_icon AS poster_rank_icon, `groups`.rank_name AS poster_rank_name
+        FROM posts LEFT JOIN users ON posts.poster_id = users.id LEFT JOIN `groups` ON `groups`.id =
         (SELECT group_id FROM user_groups WHERE is_main_group = 1 AND user_id = users.id LIMIT 1) WHERE
          posts.topic_id = ' . $topic_id . ' ORDER BY posts.time ASC';
       
@@ -171,7 +177,7 @@ class htnbb_module_browse extends i_htnbb_module
     
     $reply_permitted = in_array(A_WRITE_REPLY, $permissions) && ($topic->locked == false || ($user_logged_in ? $usr->is_admin : 0) == 1);
     $others_post_edit_permitted = in_array(A_EDIT_OTHERS_POSTS, $permissions);
-    $others_post_deletion_permitted = in_array(A_EDIT_OTHERS_POSTS, $permissions);
+    $others_post_deletion_permitted = in_array(A_DELETE_OTHERS_POSTS, $permissions);
     
     $last_unread_post = getifset(getifset($unread_post_data, $forum->id), $topic_id, 0);
     $last_unread_post_in_scope = false;
@@ -181,7 +187,7 @@ class htnbb_module_browse extends i_htnbb_module
     if($last_unread_post_in_scope && $user_logged_in)
     {
       unset($unread_post_data[$forum->id][$topic_id]);
-      if(count($unread_post_data[$forum->id]) == 0) unset($unread_post_data[$forum->id]);
+      if(empty($unread_post_data[$forum->id])) unset($unread_post_data[$forum->id]);
       $usr->set_val('unread_post_data', serialize($unread_post_data));
       
       if($user_is_watching_topic) db_query('UPDATE watched_topics SET flag = 1 WHERE topic_id = ' . $topic_id . ' AND user_id = ' . $usr->id . ' LIMIT 1');
@@ -195,7 +201,7 @@ class htnbb_module_browse extends i_htnbb_module
   {
     global $user_logged_in, $usr;
     
-    $post_id = (int)$_GET['post_id'];
+    $post_id = (int)($_GET['post_id'] ?? 0);
     
     $post = db_query_fetch('SELECT topic_id, time FROM posts WHERE id = ' . $post_id . ' LIMIT 1');
     

@@ -53,10 +53,11 @@ class htnbb_module_user extends i_htnbb_module
     
     if(getifset($_GET, 'sent') == 1)
     {
-      $nick = trim($_POST['nick']);
-      $email = trim($_POST['email']);
+      $nick = trim((string)($_POST['nick'] ?? ''));
+      $email = trim((string)($_POST['email'] ?? ''));
       if(!check_string($nick, 'username')) handle_error('Bitte einen gültigen Benutzernamen eingeben und dabei auf Sonderzeichen weitgehend verzichten.');
       if(strlen($nick) < 3) handle_error('Mindestlänge für Benutzernamen: 3 Zeichen');
+      if(strlen($nick) > 18) handle_error('Maximallänge für Benutzernamen: 18 Zeichen');
       if(!check_string($email, 'email')) handle_error('Bitte eine gültige Email-Adresse eingeben.');
       
       if(db_get_first_row('SELECT COUNT(*) FROM users WHERE name = \'' . prepare_string_for_query($nick) . '\'') > 0)
@@ -67,22 +68,31 @@ class htnbb_module_user extends i_htnbb_module
       if(!$error_occured)
       {
         include 'core/initial_password_generator.php';
-        $data = array('nick' => $nick, 'email' => $email, 'password' => generate_initial_password());
+        $initial_password = generate_initial_password();
+        // In der temp-Tabelle steht nur der Hash, nie das Klartext-Passwort
+        $data = array('nick' => $nick, 'email' => $email, 'password_hash' => bb_password_hash($initial_password));
         
         $key = random_string(12);
+        $activation_url = bb_base_url() . bb_url('user', array('activateaccount', $key), '', false);
         
         $mail_body = 'Hallo ' . $nick . ', ' . LF . ' du hast dir einen Account im '.BOARD_TITLE.' angelegt.' . LF . LF .
           'Bevor du den Account nutzen kannst, musst du ihn aktivieren. Rufe dazu die folgende Adresse auf: ' .
-          'http://' . $_SERVER['HTTP_HOST'] . bb_url('user', array('activateaccount', $key)) . LF . LF .
-          'Hier außerdem deine Zugangsdaten: ' . LF . 'Benutzername: ' . $nick . LF . 'Passwort: ' . $data['password'] . LF . LF .
+          $activation_url . LF . LF .
+          'Hier außerdem deine Zugangsdaten: ' . LF . 'Benutzername: ' . $nick . LF . 'Passwort: ' . $initial_password . LF . LF .
           'Das Passwort kannst du später in den Optionen jederzeit ändern.' . LF . LF;
         
         db_query('INSERT INTO `temp` SET `key` = \'' . prepare_string_for_query($key) . '\', `value` = \'' . prepare_string_for_query(serialize($data)) . '\'');
         
-        $ignore_errors = true;
-        // bool mail ( string to, string subject, string message [, string additional_headers [, string additional_parameters]])
-        $success = @mail($data['email'], 'Dein ' . BOARD_TITLE . '-Account', $mail_body, FROM_MAIL_HEADER);
-        $ignore_errors = false;
+        if(MAIL_DISABLED)
+        {
+          // Kein Mailserver: Zugangsdaten und Aktivierungslink direkt anzeigen
+          message_die('Mailversand ist auf diesem Server abgeschaltet. Hier sind deine Zugangsdaten:</p>' .
+            '<p>Benutzername: <strong id="reg-nick">' . htmlspecialchars($nick) . '</strong><br />' .
+            'Passwort: <strong id="reg-password">' . htmlspecialchars($initial_password) . '</strong></p>' .
+            '<p>Notiere dir das Passwort und <a id="reg-activate" href="' . htmlspecialchars($activation_url) . '">aktiviere jetzt deinen Account</a>.', 'info', 'Information');
+        }
+        
+        $success = bb_mail($data['email'], 'Dein ' . BOARD_TITLE . '-Account', $mail_body);
         
         if(!$success)
         {
@@ -109,31 +119,42 @@ class htnbb_module_user extends i_htnbb_module
     
     if($user_logged_in) exit;
     
-    $key = prepare_string_for_query($_GET['key']);
-    
-    $reg_dat = db_get_first_row('SELECT `value` FROM temp WHERE `key` = \'' . $key . '\' LIMIT 1');
+    $key = (string)($_GET['key'] ?? '');
+    $reg_dat = false;
+    if(check_string($key, 'alphanumeric'))
+    {
+      $key = prepare_string_for_query($key);
+      $reg_dat = db_get_first_row('SELECT `value` FROM temp WHERE `key` = \'' . $key . '\' LIMIT 1');
+    }
     
     if(!$reg_dat)
     {
       message_die('Dieser Registrierungsschlüssel ist ungültig. Bitte starte den Registrierungsprozess von vorne.');
     }
     
-    $reg_dat = unserialize($reg_dat);
-      
+    $reg_dat = unserialize($reg_dat, array('allowed_classes' => false));
+    if(!is_array($reg_dat) || !isset($reg_dat['nick'], $reg_dat['email']))
+    {
+      message_die('Dieser Registrierungsschlüssel ist ungültig. Bitte starte den Registrierungsprozess von vorne.');
+    }
+    // Registrierungen von vor dem Update enthalten noch das Klartext-Passwort
+    $password_hash = (isset($reg_dat['password_hash']) ? $reg_dat['password_hash'] : bb_password_hash((string)getifset($reg_dat, 'password')));
+    
     if(db_get_first_row('SELECT COUNT(*) FROM users WHERE name = \'' . prepare_string_for_query($reg_dat['nick']) . '\'') > 0)
     {
-      handle_error('Einen Benutzer mit diesem Namen gibt es bereits.');
+      db_query('DELETE FROM temp WHERE `key` = \'' . $key . '\' LIMIT 1');
+      message_die('Einen Benutzer mit diesem Namen gibt es bereits.');
     }
     
     db_query('INSERT INTO users SET name = \'' . prepare_string_for_query($reg_dat['nick']) . '\', ' .
-      'password = \'' . prepare_string_for_query(sha1($reg_dat['password'])) . '\', registered_time = ' . time() .
-      ', email = \'' . prepare_string_for_query($reg_dat['email']) . '\', unread_post_data_last_update = ' . (time() - 7 * 86400));
+      'password = \'' . prepare_string_for_query($password_hash) . '\', registered_time = ' . time() .
+      ', email = \'' . prepare_string_for_query($reg_dat['email']) . '\', unread_post_data = \'\', unread_post_data_last_update = ' . (time() - 7 * 86400));
     
-    db_query('INSERT INTO user_groups SET user_id = ' . $db->insert_id . ', group_id = ' . MEMBER_GROUP . ', is_main_group = 1');
+    db_query('INSERT INTO user_groups SET user_id = ' . (int)$db->insert_id . ', group_id = ' . MEMBER_GROUP . ', is_main_group = 1');
     
     db_query('DELETE FROM temp WHERE `key` = \'' . $key . '\' LIMIT 1');
     
-    message_die('Dein Account ' . $reg_dat['nick'] . ' wurde aktiviert. Du kannst dich jetzt einloggen!', 'info', 'Information');
+    message_die('Dein Account ' . htmlspecialchars($reg_dat['nick']) . ' wurde aktiviert. Du kannst dich jetzt einloggen!', 'info', 'Information');
   }
   
   
@@ -150,11 +171,11 @@ class htnbb_module_user extends i_htnbb_module
     
     if($save_pw)
     {
-      $old_pw = sha1(trim($_POST['old_pw']));
-      $new_pw = sha1(trim($_POST['new_pw1']));
-      $new_pw_check = sha1(trim($_POST['new_pw2']));
+      $old_pw = trim((string)($_POST['old_pw'] ?? ''));
+      $new_pw = trim((string)($_POST['new_pw1'] ?? ''));
+      $new_pw_check = trim((string)($_POST['new_pw2'] ?? ''));
       
-      if($old_pw !== $usr->password)
+      if(!bb_password_check($old_pw, $usr->password))
       {
         handle_error('Das eingegebene alte Passwort ist falsch.');
       }
@@ -164,15 +185,19 @@ class htnbb_module_user extends i_htnbb_module
         handle_error('Du hast dich bei der Eingabe des neuen Passwortes vertippt.');
       }
       
-      if(strlen(trim($_POST['new_pw1'])) < 8)
+      if(strlen($new_pw) < 8)
       {
         handle_error('Das neue Passwort muss mindestens 8 Zeichen haben!');
       }
       
       if(!$error_occured)
       {
-        $usr->set_val('password', $new_pw);
-        setcookie(SAVE_LOGIN_COOKIE_NAME, $usr->name . '|' . sha1($usr->name . '<-|%|->' . $new_pw), time() + 86400 * 32, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
+        $new_hash = bb_password_hash($new_pw);
+        $usr->set_val('password', $new_hash);
+        if(isset($_COOKIE[SAVE_LOGIN_COOKIE_NAME]))
+        {
+          bb_setcookie(SAVE_LOGIN_COOKIE_NAME, $usr->name . '|' . bb_autologin_token($usr->name, $new_hash), time() + 86400 * 32);
+        }
       }
       
     }
@@ -187,7 +212,7 @@ class htnbb_module_user extends i_htnbb_module
       'scroll_menu' => array('type' => 'bool', 'caption' => 'Menü', 'caption2' => 'Menü mitscrollen lassen'),
     );
     
-    $customtitle_allowed = (db_get_first_row('SELECT COUNT(*) FROM groups WHERE
+    $customtitle_allowed = (db_get_first_row('SELECT COUNT(*) FROM `groups` WHERE
       id IN (SELECT group_id FROM user_groups WHERE user_id = ' . $usr->id . ') AND allow_customtitle = 1') > 0);
     
     if($customtitle_allowed)
@@ -202,7 +227,8 @@ class htnbb_module_user extends i_htnbb_module
       
       foreach($editable_profile_rows as $name => $dat)
       {
-        $new_val = trim(getifset($_POST, $name));
+        $new_val = trim((string)getifset($_POST, $name));
+        if(isset($dat['maxlen'])) $new_val = mb_substr($new_val, 0, $dat['maxlen']);
         switch($dat['type'])
         {
           case 'email':
@@ -250,12 +276,12 @@ class htnbb_module_user extends i_htnbb_module
     {
       
     	#if($_FILES['new_ava']['error'] == 4)
-    	if(empty($_FILES['new_ava']) || $_FILES['new_ava']['error'] == 4)
+    	if(empty($_FILES['new_ava']) || $_FILES['new_ava']['error'] == UPLOAD_ERR_NO_FILE)
     	{
         #if(empty($_POST['usrimg_url']))
         #{
-          if($usr->avatar)
-            unlink('media/avatars/' . $usr->avatar);
+          if($usr->avatar && is_file('media/avatars/' . basename($usr->avatar)))
+            unlink('media/avatars/' . basename($usr->avatar));
   
           $usr->set_val('avatar', '');
         /*}
@@ -275,7 +301,19 @@ class htnbb_module_user extends i_htnbb_module
     	else
     	{
     		$imagetypes 		 = array('GIF', 'JPG', 'PNG', 'SWF', 'PSD', 'BMP', 'TIFF', 'TIFF', 'JPC', 'JP2', 'JPX', 'JB2', 'SWC', 'IFF', 'WBMP', 'XBM');
-    		$imageattributes = getimagesize($_FILES['new_ava']['tmp_name']);
+    		// Dateiendung wird aus dem erkannten Bildtyp abgeleitet, nie aus dem Dateinamen (sonst: shell.php mit GIF-Header)
+    		$extensions = array(1 => '.gif', 2 => '.jpg', 3 => '.png');
+    		$imageattributes = false;
+    		if($_FILES['new_ava']['error'] == UPLOAD_ERR_OK && is_uploaded_file($_FILES['new_ava']['tmp_name']))
+    		{
+    		  $imageattributes = @getimagesize($_FILES['new_ava']['tmp_name']);
+    		}
+    		
+    		if(!$imageattributes || !isset($extensions[$imageattributes[2]]))
+    		{
+    			handle_error( 'Nicht erlaubter Dateityp hochgeladen!' );
+    		}
+    		else
         
         /* Returns an array with 4 elements.
           Index 0 contains the width of the image in pixels.
@@ -303,10 +341,10 @@ class htnbb_module_user extends i_htnbb_module
     		
     		else
     		{
-    			if($usr->avatar)
-    				unlink('media/avatars/' . $usr->avatar);
+    			if($usr->avatar && is_file('media/avatars/' . basename($usr->avatar)))
+    				unlink('media/avatars/' . basename($usr->avatar));
           
-    			$ava_filename = $usr->id . strrchr($_FILES['new_ava']['name'], '.');
+    			$ava_filename = (int)$usr->id . $extensions[$imageattributes[2]];
           
     			move_uploaded_file($_FILES['new_ava']['tmp_name'], 'media/avatars/' . $ava_filename);
     		
@@ -334,11 +372,15 @@ class htnbb_module_user extends i_htnbb_module
     {
       $user = user::load($nick, 'name');
       
-      if(!$user)
+      if(MAIL_DISABLED)
+      {
+        message_die('Auf diesem Server ist der Mailversand abgeschaltet. Bitte wende dich an einen Administrator.');
+      }
+      elseif(!$user)
       {
         handle_error('Einen Account mit diesem Nickname gibt es nicht.');
       }
-      elseif($user->email != $email)
+      elseif(strcasecmp($user->email, $email) != 0)
       {
         handle_error('Die eingegebene Email-Adresse stimmt nicht mit der zu diesem Account gespeicherten überein.');
       }
@@ -349,15 +391,13 @@ class htnbb_module_user extends i_htnbb_module
 
         $new_pw = generate_initial_password();
         
-        $ignore_errors = true;
-        $success = @mail($user->email, BOARD_TITLE . ': Neues Passwort', 'Hallo ' . $user->name . ',' . LF . LF .
+        $success = bb_mail($user->email, BOARD_TITLE . ': Neues Passwort', 'Hallo ' . $user->name . ',' . LF . LF .
           'Du hast ein neues Passwort angefordert. Hier kommt es:' . LF . LF . 'Benutzername: ' . $user->name . LF .
-          'Passwort: ' . $new_pw . LF, FROM_MAIL_HEADER);
-        $ignore_errors = false;
+          'Passwort: ' . $new_pw . LF);
         
         if($success)
         {
-          $user->set_val('password', sha1($new_pw));
+          $user->set_val('password', bb_password_hash($new_pw));
           message_die('Rufe jetzt deine Emails ab, dort findest du dein neues Passwort.', 'info', 'Information');
         }
         else
@@ -376,8 +416,8 @@ class htnbb_module_user extends i_htnbb_module
    **/
   public function info()
   {
-    global $usr;
-    $id = (int)$_GET['user_id'];
+    global $usr, $user_logged_in;
+    $id = (int)($_GET['user_id'] ?? 0);
     
     $user = user::load($id);
     if(!$user) message_die('Diesen Benutzer gibt es nicht.');
@@ -399,7 +439,7 @@ class htnbb_module_user extends i_htnbb_module
     $members_per_page = 50;
     
     $start = 0;
-    $page = getifset($_GET, 'page', 1);
+    $page = (int)getifset($_GET, 'page', 1);
     
     $total_pages = ceil(db_get_first_row('SELECT COUNT(*) FROM users') / $members_per_page);
     
@@ -407,7 +447,7 @@ class htnbb_module_user extends i_htnbb_module
     
     $start = ($page - 1) * $members_per_page;
     
-    $r_members = db_query('SELECT id, name, registered_time, is_admin, (SELECT rank_name FROM groups WHERE id = (SELECT group_id FROM user_groups WHERE user_id = users.id LIMIT 1) LIMIT 1) AS rank_title FROM users ORDER BY registered_time ASC LIMIT ' . $start . ', ' . $members_per_page);
+    $r_members = db_query('SELECT id, name, registered_time, is_admin, (SELECT rank_name FROM `groups` WHERE id = (SELECT group_id FROM user_groups WHERE user_id = users.id LIMIT 1) LIMIT 1) AS rank_title FROM users ORDER BY registered_time ASC LIMIT ' . $start . ', ' . $members_per_page);
     
     include(SHOW_TEMPLATE_FILE);
   }

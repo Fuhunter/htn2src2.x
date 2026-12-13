@@ -1,7 +1,6 @@
 <div class="content" id="search-search">
 <h2>Foren-Suche</h2>
-<?
-
+<?php 
 if($error_occured)
 {
   echo htnhtml::error_box('Fehler', $error_msg);
@@ -25,8 +24,7 @@ if($error_occured)
 
 <p>Wichtig: Die Suche ist noch längst nicht fertig, bitte keine Feature Requests / Bugmeldungen hierzu.</p>
 
-<?
-
+<?php 
 if($exec && count($results) > 0)
 {
   echo '<dl class="search-topiclist">';
