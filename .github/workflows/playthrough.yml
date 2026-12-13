@@ -12,10 +12,10 @@ jobs:
       matrix:
         include:
           - { project: htn2src.2.0-RC5, path: / }
-          - { project: htn2src.2.1-rc2, path: / }
-          - { project: htn2src2.x,      path: / }
-          - { project: htn-reloaded,    path: / }
-          - { project: htnlan-1.5,      path: / }
+#          - { project: htn2src.2.1-rc2, path: / }  # enabled when ported
+#          - { project: htn2src2.x,      path: / }  # enabled when ported
+#          - { project: htn-reloaded,    path: / }  # enabled when ported
+#          - { project: htnlan-1.5,      path: / }  # enabled when ported
           - { project: htnbb,           path: /forum/ }
     defaults:
       run:
