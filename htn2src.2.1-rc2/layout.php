@@ -87,7 +87,7 @@ function createlayout_top($title='HackTheNet', $nomenu=false)
       $numberofpcs = count(explode(',', $usr['pcs']));
       $url = ( $numberofpcs>1 ? 'game.php?m=pcs'.$sid : 'game.php?a=selpc&amp;pcid='.$usr['pcs'].$sid );
       $help = ( $numberofpcs>1 ? 'Hier kommst du zu deinen PCs.' : 'Hier kommst du direkt zu deinem PC.' );
-      if(!empty($FILE_REQUIRES_PC) && $pc['id'] == $pcid)
+      if(!empty($FILE_REQUIRES_PC) && is_array($pc) && $pc['id'] == $pcid)
       {
         $pc['name']=safeentities($pc['name']);
         menu_entry($url, 'Computer', $help, '<br />10.47.'.$pc['ip'].' (<em>'.$pc['name'].'</em>)','',true);

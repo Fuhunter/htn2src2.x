@@ -85,7 +85,7 @@ echo '<div class="content" id="secret">
 
 foreach ($dat as $bez => $val) {
   echo '<tr>';
-  $val=htmlspecialchars($val);
+  $val=htmlspecialchars((string)$val);
   echo '<th>'.$bez.'</th>';
   if($usr['stat']==1000) {
     echo '<td>';
@@ -529,7 +529,7 @@ $items=array('id'=>'interne Kennnummer','name'=>'Name', 'ads'=>'Werbung', 'diale
   'acceptnew'=>'Neue Mitglieder?','da_avail'=>'Distributed Attack?','sid_ip'=>'IP-Adresse zur SID',
   'locked_till'=>'gesperrt bis','locked_by'=>'gesperrt durch','locked_reason'=>'Grund der Sperrung');
 $s=idtoname($id);
-if($s=='') $s=$items[$id];
+if($s=='') $s=$items[$id] ?? $id;
 return $s;
 }
 

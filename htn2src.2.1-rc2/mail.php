@@ -631,14 +631,14 @@ switch($action)
   <h3>Mails &uuml;bertragen</h3>
   ';
   $email=($_REQUEST['email'] ?? '');
-  $subject=($_REQUEST['subject'] ?? '');
+  $subject=str_replace(array("\r","\n"),' ',(string)($_REQUEST['subject'] ?? ''));
   $e='';
   if(!check_email($email)) $e.='Bitte eine g&uuml;ltige Email-Adresse angeben!'."\n";
   if($subject=='') $e.='Bitte einen Betreff f&uuml;r die Email eingeben!'."\n";
   if(!(($_REQUEST['in'] ?? '')=='yes' || ($_REQUEST['out'] ?? '')=='yes' || ($_REQUEST['arc'] ?? '')=='yes')) $e.='Bitte mindestens einen Ordner ausw&auml;hlen!'."\n";
   if($e!='') 
   {
-    echo '<div class=error>'.$e.'</div>'; site_footer(); exit;
+    echo '<div class="error"><h3>Fehler</h3><p>'.nl2br($e).'</p></div></div></div>'; createlayout_bottom(); exit;
   }
   $code=random_string(10);
   file_put($DATADIR.'/tmp/mail_transmit_'.$code.'.txt',$email."\x0b".$subject."\x0b".($_REQUEST['in'] ?? '')."\x0b".($_REQUEST['out'] ?? '')."\x0b".($_REQUEST['arc'] ?? ''));

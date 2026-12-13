@@ -316,7 +316,7 @@ async function submitForm(page, formSelector, what) {
   // ---- TestUser: echter Angriff (Kampfberechnung) ----
   sid = await login(page, 'TestUser', '');
   console.log('Play as TestUser (attacks ' + p1 + ')');
-  const r = await attack(sid, `TARGET ${p1ip}\nREMOTE SMASH CPU`);
+  const r = await attack(sid, `TARGET ${p1ip}\nREMOTE SMASH FIREWALL`);
   if (!/Remote Smash/i.test(r) || !/erfolgreich|abgeblockt/i.test(r)) fail('no attack result shown');
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 

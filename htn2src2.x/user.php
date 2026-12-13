@@ -131,7 +131,7 @@ switch($action)
   
     $tmp = parse_url('http://' . ($_SERVER['HTTP_HOST'] ?? '') . '/' . ($_SERVER['PHP_SELF'] ?? ''));
     
-    $url = 'http://htn.fun-synchro.de/usrimg.php/'.$server.'-'.$usrid.'.png';
+    $url = ((!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS']!=='off') ? 'https' : 'http').'://'.safeentities($_SERVER['HTTP_HOST'] ?? 'localhost').rtrim(dirname($_SERVER['SCRIPT_NAME'] ?? '/'), '/\\').'/usrimg.php/'.$server.'-'.$usrid.'.png';
     $usrimg=($usr['enable_usrimg']!='yes' ? '' : 'checked="checked" ');
     $usrimg='<input type="checkbox" value="yes" name="enable_usrimg" '.$usrimg.'/>
     URL des Bildes: <a href="'.$url.'">'.$url.'</a>';

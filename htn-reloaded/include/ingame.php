@@ -277,7 +277,8 @@ class ingame
         $rscan = (int)(isavailh('scan', $pcdat));
         # ^^ 0 <= $xdefence <= 25 ^^
         #echo '<br />xdefence='.$xdefence.' min='.MIN_ATTACK_XDEFENCE.' scan='.(int)(isavailh('scan',$pcdat));
-        if (count(explode(',', $owner['pcs'])) < 2 && (($xdefence <= MIN_ATTACK_XDEFENCE &&
+        $owner = getuser($pcdat['owner'] ?? 0);
+        if (count(explode(',', (string)($owner['pcs'] ?? ''))) < 2 && (($xdefence <= MIN_ATTACK_XDEFENCE &&
             isavailh('scan', $pcdat) == false)))
         {
             #echo '<br>p1='.(int)($xdefence<MIN_ATTACK_XDEFENCE XOR isavailh('scan',$pcdat));

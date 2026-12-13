@@ -143,7 +143,8 @@ switch($action)
   case 'gewinnspiel':  // ------------------------- Gewinnspiel für HackTheNet ------------------------
   // Header
   createlayout_top('HackTheNet - - Gewinnspiel');
-  include('gewinnspiel.php');
+  if(is_file('gewinnspiel.php')) include('gewinnspiel.php');
+  else echo '<div class="content"><h2>Gewinnspiel</h2><p>Zur Zeit l&auml;uft kein Gewinnspiel.</p></div>';
   //--- Ausgabe des Footers
   createlayout_bottom();
 	break;

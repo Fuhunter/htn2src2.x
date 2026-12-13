@@ -90,6 +90,7 @@ switch ($action)
         $reqs = @db_num_rows($dbc->db_query('SELECT user FROM cl_reqs WHERE cluster=' . $clusterid .
             ' AND dealed=\'no\''));
         $funcs = '';
+        $jobs = '';
         $stat = (int)$usr['clusterstat'];
         $settings = '<a href="cluster.php?page=config&amp;sid=' . $sid .
             '">Einstellungen</a><br />';
