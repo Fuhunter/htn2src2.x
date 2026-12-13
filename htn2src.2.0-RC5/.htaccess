@@ -10,4 +10,10 @@ DirectoryIndex index.php
   Require all denied
 </FilesMatch>
 
+# Build-, Datenbank- und Doku-Dateien nicht ausliefern (ohne Docker liegen sie im Webroot)
+<FilesMatch "(\.(sql|SQL|yml|yaml|md|sh|ini|conf|lock)|^Dockerfile|^\.dockerignore|^\.git.*)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 404 ^/(docker|tests|migrations|\.git)(/|$)
+
 AddDefaultCharset UTF-8

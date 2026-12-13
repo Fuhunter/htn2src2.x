@@ -113,7 +113,7 @@ break;
 case 'opc_submit': // --------------- OPC Submit -----------------------
 
 $pc=getpc((int)($_POST['pcid'] ?? ''));
-if($pc===false) exit;
+if($pc===false || $pc['owner']!=$usrid) { no_('bpc'); exit; } // nur eigene PCs
 
 if(!isattackallowed($b,$d)) exit;
 
@@ -188,7 +188,7 @@ for($i=0;$i<count($lines);$i++) {
   }
 }
 
-$opt=strtoupper(trim($opt));
+$opt=str_replace(array('|',"\n","\r"),' ',strtoupper(trim($opt)));
 $msg=htmlentities(trim($msg));
 $msg=str_replace('|',' ',$msg);
 
@@ -225,7 +225,7 @@ if($smash) {
     case 'FIREWALL': break;
     case 'SDK': break;
     default:
-    $e.='Unbekannte Option f&uuml;r <tt>REMOTE SMASH</tt>: <i>'.$opt.'</i>!<br />';
+    $e.='Unbekannte Option f&uuml;r <tt>REMOTE SMASH</tt>: <i>'.htmlspecialchars($opt).'</i>!<br />';
   }
 }
 
@@ -247,7 +247,7 @@ if($trojan) {
       if(tisavail('deactivate')==false) $e.='Deaktivierung ist noch nicht verf&uuml;gbar!<br />';
       break;
     default:
-    $e.='Unbekannte Option f&uuml;r den Trojaner: <i>'.$opt.'</i>!<br />';
+    $e.='Unbekannte Option f&uuml;r den Trojaner: <i>'.htmlspecialchars($opt).'</i>!<br />';
   }
 }
 
@@ -376,7 +376,7 @@ if(file_exists($DATADIR.'/tmp/attack_'.$code.'.txt')==false || $code!=$usr['acod
 
 list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',file_get($DATADIR.'/tmp/attack_'.$code.'.txt'));
 
-if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; }
+if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; if($pc===false || $pc['owner']!=$usrid) { no_('bpc'); exit; } }
 
 if(!isattackallowed($b,$d)) exit;
 
@@ -428,7 +428,7 @@ $code=($_REQUEST['acode'] ?? '');
 $fn=$DATADIR.'/tmp/attack_'.$code.'.txt'; if(!file_exists($fn) || $code!=$usr['acode']) { no_('be1a'); exit; }
 list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',file_get($fn));
 
-if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; }
+if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; if($pc===false || $pc['owner']!=$usrid) { no_('bpc'); exit; } }
 
 if(!isattackallowed($b,$d)) { simple_message('Ne ne ne!!','error'); exit; }
 

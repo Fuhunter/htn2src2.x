@@ -28,6 +28,11 @@ services:
       HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
     volumes:
       - game-data:/var/www/html/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/pub.htn"]
+      interval: 5s
+      start_period: 60s
+      retries: 30
     depends_on:
       db:
         condition: service_healthy

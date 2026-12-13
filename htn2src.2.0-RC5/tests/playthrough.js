@@ -167,6 +167,15 @@ async function submitForm(page, formSelector, what) {
   for (const href of upLinks.slice(0, 2)) await go(page, href.replace(/&amp;/g, '&'), 'start upgrade');
   await go(page, `game.htn?m=pc&sid=${sid}`, 'pc after upgrade');
 
+  // Sicherheit: PC-Namen mit HTML werden escaped gespeichert (stored XSS)
+  if (p1pc) {
+    const evil = `<b id=xss${RUN}>X</b>`;
+    await page.request.post(BASE + `game.htn?a=renamepcs&sid=${sid}`, { form: { [`pc${p1pc}`]: evil } });
+    await go(page, `game.htn?a=renamepclist&sid=${sid}`, 'rename pc list');
+    if (await page.$(`#xss${RUN}`)) fail('PC name with HTML is rendered unescaped');
+    await page.request.post(BASE + `game.htn?a=renamepcs&sid=${sid}`, { form: { [`pc${p1pc}`]: `PC ${RUN}` } });
+  }
+
   // Mail an Spieler 2
   await go(page, `mail.htn?m=newmailform&sid=${sid}`, 'new mail form');
   await page.fill('form[action*="sendmail"] input[name=recipient]', p2).catch(() => fail('mail form: recipient field'));
@@ -277,6 +286,13 @@ async function submitForm(page, formSelector, what) {
   // ---- Administrator2: echter Angriff (Kampfberechnung) ----
   sid = await login(page, 'Administrator2', ADMIN_PW);
   console.log('Play as Administrator2 (attacks ' + p1 + ')');
+  // Sicherheit: mit dem PC eines anderen Spielers darf man nicht angreifen
+  if (p1pc && p1ip) {
+    const resp = await page.request.post(BASE + `battle.htn?sid=${sid}&action=opc_submit`,
+      { form: { pcid: p1pc, code: `TARGET ${p1ip}\nREMOTE SCAN` } });
+    const body = await resp.text();
+    if (/name="acode"/.test(body) || !/Ung(ü|&uuml;)ltige Anforderung/.test(body)) fail('attack with a foreign PC was not rejected');
+  }
   const r = await attack(sid, `TARGET ${p1ip}\nREMOTE SMASH CPU`);
   if (!/Angriff|erfolgreich|gescheitert|bemerkt/i.test(r)) fail('no attack result shown');
   await go(page, `login.htn?a=logout&sid=${sid}`, 'logout');

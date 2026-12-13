@@ -309,7 +309,7 @@ echo '</td></tr>
 <td colspan="2"><input type="submit" value="Beitrag abschicken" /></td>
 </tr>
 </table>';
-if(isset($_REQUEST['threadid'])) echo '<input name="threadid" type=hidden value="'.($_REQUEST['threadid'] ?? '').'">';
+if(isset($_REQUEST['threadid'])) echo '<input name="threadid" type=hidden value="'.(float)($_REQUEST['threadid'] ?? '').'">';
 echo '</form>';
 }
 

@@ -133,7 +133,7 @@ if($nick!='') {
   $x=preg_replace('~[-_:@.!=?$%&/0-9]~','',$nick);
   if(preg_match('~('.$badwords.')~iu',$x)) { $e=true; $msg.='Der Nickname darf bestimmte W&ouml;rter nicht enthalten.<br />'; }
 } else { $e=true; $msg.='Bitte Nickname eingeben.<br />'; }
-if(!check_email($email)) { $e=true; $msg.='Bitte eine g&uuml;ltige Email-Adresse im Format x@y.z angeben.<br />'; }
+if(!check_email($email) || strpbrk($email,"|\r\n")!==false) { $e=true; $msg.='Bitte eine g&uuml;ltige Email-Adresse im Format x@y.z angeben.<br />'; }
 
 $javascript=file_get('data/pubtxt/selcountry_head.txt');
 
@@ -183,6 +183,7 @@ $country=($_POST['country'] ?? '');
 
 # IST DAS LAND VOLL ? START
 $c=GetCountry('id',$country);
+if($c===false || strpbrk((string)$country,"|\r\n")!==false) { simple_message('Bitte ein Land auf der Karte ausw&auml;hlen!'); exit; }
 $subnet=$c['subnet'];
 
 $r=db_query('SELECT `id` FROM `pcs` WHERE `ip` LIKE \''.db_escape($subnet).'.%\';');

@@ -10,7 +10,9 @@ COPY docker/apache-htn.conf /etc/apache2/conf-enabled/htn.conf
 COPY docker/php-htn.ini /usr/local/etc/php/conf.d/htn.ini
 
 COPY --chown=www-data:www-data . /var/www/html/
-RUN rm -rf /var/www/html/docker /var/www/html/tests /var/www/html/.git* /var/www/html/Dockerfile \
+RUN rm -rf /var/www/html/docker /var/www/html/tests /var/www/html/migrations /var/www/html/.git* \
+           /var/www/html/Dockerfile /var/www/html/docker-compose.yml /var/www/html/.dockerignore \
+           /var/www/html/DATABASE.DUMP.SQL /var/www/html/README.md \
  && chmod -R u+rwX /var/www/html/data
 
 ENV HTN_DB_HOST=db \
