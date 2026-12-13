@@ -273,6 +273,28 @@ async function attack(page, sid, script) {
   if (upLinks.length === 0) fail('no upgrade possible for a new player');
   for (const href of upLinks.slice(0, 2)) await go(page, href.replace(/&amp;/g, '&'), 'start upgrade');
   await go(page, `game.php?m=upgradelist&sid=${sid}`, 'upgrade list after upgrade');
+
+  // Regression: PC-Namen mit HTML/SQL werden escaped gespeichert (kein XSS, keine Injection)
+  const othersBefore = sql(`SELECT COUNT(*) FROM pcs WHERE name LIKE 'pwn%'`);
+  await go(page, `game.php?a=renamepclist&sid=${sid}`, 'rename pcs');
+  await page.fill('input[name=allpcs]', '<script>x</script>", name="pwn');
+  await submitForm(page, 'form[action*="renamepcs"]', 'rename pcs');
+  const stored = sql(`SELECT name FROM pcs WHERE id=${p1pc}`);
+  if (stored.includes('<script>')) fail(`PC name stored unescaped: ${stored}`);
+  if (sql(`SELECT COUNT(*) FROM pcs WHERE name LIKE 'pwn%'`) !== othersBefore) fail('SQL injection via PC rename');
+  await go(page, `game.php?m=pcs&sid=${sid}`, 'pc list');
+  if ((await page.content()).includes('<script>x</script>')) fail('PC name output not escaped (XSS)');
+
+  // Regression: News-Kommentar mit SQL-Payload wird harmlos gespeichert
+  sql(`INSERT INTO news (time, autor, autor_id, title, text) VALUES (UNIX_TIMESTAMP(), 'CI', 1, 'Testnews ${RUN}', 'Hallo')`);
+  const newsId = sql(`SELECT id FROM news WHERE title='Testnews ${RUN}'`);
+  await go(page, `game.php?m=comment&id=${newsId}&sid=${sid}`, 'news comments');
+  await page.fill('input[name=titel]', `Kommentar ${RUN}`);
+  await page.fill('textarea[name=text]', `x"), ("", "pwned", 0, "", 0, ${newsId}, "inj", "inj") -- <b>${RUN}</b>`);
+  await submitForm(page, 'form[action*="b=add"]', 'post news comment');
+  if (sql(`SELECT COUNT(*) FROM news_comment WHERE news_id=${newsId}`) !== '1') fail('news comment SQL injection (row count)');
+  if (sql(`SELECT COUNT(*) FROM news_comment WHERE autor='pwned'`) !== '0') fail('news comment SQL injection');
+  if (sql(`SELECT COUNT(*) FROM news_comment WHERE news_id=${newsId} AND text LIKE '%<b>%'`) !== '0') fail('news comment HTML stored unescaped');
   await go(page, `game.php?m=pc&sid=${sid}`, 'pc after upgrade');
 
   // Mail an Spieler 2

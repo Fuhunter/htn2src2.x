@@ -63,6 +63,15 @@ async function go(page, rel, what) {
   return check(page, what || rel);
 }
 
+// href eines Moderations-Links (mit CSRF-Token) von der aktuellen Seite
+async function linkHref(page, ...parts) {
+  const part = parts.join(' + ');
+  const href = await page.$$eval('a', (as, ps) => (as.map(a => a.getAttribute('href') || '').find(h => ps.every(p => h.includes(p))) || ''), parts);
+  if (!href) fail(`link ${part} not found`);
+  else if (!/[?&]ct=[0-9a-f]{32}/.test(href)) fail(`link ${part} has no CSRF token`);
+  return href.replace(/&amp;/g, '&');
+}
+
 async function clickNav(page, selector, what) {
   await Promise.all([page.waitForNavigation(), page.click(selector)]);
   return check(page, what);
@@ -448,6 +457,19 @@ async function reply(page, topicUrl, text, what) {
   if (!(await a.isChecked('input[name=p_1_create_topic]'))) fail('permission not saved');
   await a.uncheck('input[name=p_1_create_topic]');
   html = await clickNav(a, '#admin input[type=submit]', 'revoke permission');
+  // Regression: die Suche liefert keine Beiträge aus Foren ohne Leserecht
+  await a.uncheck('input[name=p_2_read_topics]');
+  html = await clickNav(a, '#admin input[type=submit]', 'revoke read permission');
+  await go(u, 'bb.php/search/search.xhtml', 'search (no read permission)');
+  await u.fill('input[name=query]', `suchwort${RUN}`);
+  html = await clickNav(u, '#search-search input[type=submit]', 'search restricted forum');
+  expect(html, /keine Beiträge gefunden/, 'search hides posts of unreadable forums');
+  await a.check('input[name=p_2_read_topics]');
+  html = await clickNav(a, '#admin input[type=submit]', 'restore read permission');
+  if (!(await a.isChecked('input[name=p_2_read_topics]'))) fail('read permission not restored');
+  // ohne CSRF-Token werden Rechte nicht gespeichert
+  const resp = await a.request.post(url(S('bb.php/admincp/grouppermissions.xhtml?save=1&group=2')), { form: { x: '1' } });
+  if (!/Sicherheits-Token/.test(await resp.text())) fail('permission save without CSRF token accepted');
 
   const ann = await newTopic(a, 1, `Wichtige Ankündigung ${RUN}`, 'Das Forum läuft jetzt mit PHP 8.5 und MySQL 8!', { sticky: true, S });
   html = await go(a, S('bb.php/browse/forum/1.xhtml'), 'announcements');
@@ -457,11 +479,17 @@ async function reply(page, topicUrl, text, what) {
   html = await go(a, S(`bb.php/browse/topic/${t1.topicId}.xhtml`), 'topic as admin');
   expect(html, /Thema verschieben/, 'mod links');
   expect(html, /font-size: xx-small/, 'admin sees poster IPs');
-  html = await go(a, S(`bb.php/modcp/toggleclosedtopic.xhtml?topic=${t1.topicId}`), 'close topic');
+  // ohne CSRF-Token (z.B. von einer fremden Seite ausgelöst) passiert nichts
+  html = await go(a, S(`bb.php/modcp/toggleclosedtopic.xhtml?topic=${t1.topicId}`), 'close topic without token');
+  expect(html, /Sicherheits-Token/, 'close without CSRF token rejected');
+  html = await go(a, S(`bb.php/browse/topic/${t1.topicId}.xhtml`), 'topic as admin');
+  expectNot(html, /wiedereröffnen/, 'topic still open after tokenless request');
+  html = await go(a, await linkHref(a, 'toggleclosedtopic'), 'close topic');
   expect(html, /wiedereröffnen/, 'topic closed');
   html = await go(c, `bb.php/board/newpost.xhtml?topic=${t1.topicId}`, 'reply to closed topic');
   expect(html, /Thema ist gesperrt/, 'closed topic blocks replies');
-  html = await go(a, S(`bb.php/modcp/toggleclosedtopic.xhtml?topic=${t1.topicId}`), 'reopen topic');
+  html = await go(a, S(`bb.php/browse/topic/${t1.topicId}.xhtml`), 'closed topic as admin');
+  html = await go(a, await linkHref(a, 'toggleclosedtopic'), 'reopen topic');
   expect(html, /Thema\s+schließen/, 'topic reopened');
 
   html = await go(a, S(`bb.php/modcp/movetopic.xhtml?topic=${t2.topicId}`), 'move topic form');
@@ -479,11 +507,16 @@ async function reply(page, topicUrl, text, what) {
   // Letzten Beitrag des Themas löschen
   html = await go(a, S(`bb.php/browse/topic/${t1.topicId}.xhtml`), 'topic');
   const posts = await a.$$eval('ul.postview li[id^=post]', ls => ls.map(l => l.id.replace('post', '')));
-  html = await go(a, S(`bb.php/modcp/delete.xhtml?post=${posts[posts.length - 1]}`), 'delete post');
+  html = await go(a, S(`bb.php/modcp/delete.xhtml?post=${posts[posts.length - 1]}`), 'delete post without token');
+  expect(html, /Sicherheits-Token/, 'delete without CSRF token rejected');
+  html = await go(a, S(`bb.php/browse/topic/${t1.topicId}.xhtml`), 'topic');
+  if ((await a.$$eval('ul.postview li[id^=post]', ls => ls.length)) !== posts.length) fail('post deleted without token');
+  html = await go(a, await linkHref(a, 'modcp/delete', `post=${posts[posts.length - 1]}&`), 'delete post');
   const after = await a.$$eval('ul.postview li[id^=post]', ls => ls.length);
   if (after !== posts.length - 1) fail(`delete post: ${posts.length} -> ${after}`);
   // ganzes Thema löschen
-  html = await go(a, S(`bb.php/modcp/delete.xhtml?topic=${t2.topicId}`), 'delete topic');
+  html = await go(a, S(`bb.php/browse/topic/${t2.topicId}.xhtml`), 'topic 2');
+  html = await go(a, await linkHref(a, 'modcp/delete', `topic=${t2.topicId}&`), 'delete topic');
   expectNot(html, /Off-Topic Thema/, 'topic deleted');
   html = await go(a, S('bb.php/board/index.xhtml'), 'index');
   html = await go(a, S(`bb.php/user/info/${(infoHref.match(/info\/(\d+)/) || [])[1]}.xhtml`), 'admin user info');
@@ -503,7 +536,10 @@ async function reply(page, topicUrl, text, what) {
   await guest.fill('input[name=nick]', user);
   await guest.fill('input[name=email]', mailOf(user));
   html = await clickNav(guest, '#user-lostpassword input[type=submit]', 'lost password submit');
-  expect(html, /Mailversand abgeschaltet|neues Passwort/, 'lost password answer');
+  expect(html, /Mailversand abgeschaltet|Bestätigungslink/, 'lost password answer');
+  // ein gefälschter Bestätigungslink ändert nichts
+  html = await go(guest, `bb.php/user/lostpassword.xhtml?confirm=1&exp=${Math.floor(Date.now() / 1000) + 600}&k=deadbeef`, 'forged reset link');
+  expect(html, /ungültig oder abgelaufen/, 'forged reset link rejected');
 
   await browser.close();
 
