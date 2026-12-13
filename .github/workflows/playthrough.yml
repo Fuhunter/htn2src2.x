@@ -47,7 +47,11 @@ jobs:
           npx playwright install --with-deps chromium
 
       - name: Play through in a browser
-        run: HTN_URL=http://localhost:8080${{ matrix.path }} node tests/playthrough.js
+        env:
+          HTN_URL: http://localhost:8080${{ matrix.path }}
+          # htnbb: make_admin.php must run inside the web container (DB is only reachable there)
+          HTN_MAKE_ADMIN: docker compose exec -T web php /var/www/html/forum/make_admin.php
+        run: node tests/playthrough.js
 
       - name: No PHP errors, warnings or deprecations
         if: always()
