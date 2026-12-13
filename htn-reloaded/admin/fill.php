@@ -4,9 +4,7 @@ if ( !defined('IN_HTN') )
   die('Hacking attempt');
 }
 //Einstellungen / Optionen
-$error="";$ok="";
-$dbpdo = new Dbpdo();
-$db = $dbpdo->get_db();
+$error="";$ok="";$counter=0;$fehler_counter=0;$crand=1000;
 
 /*
 FILLCOUNTRY by Schnitzel & sofalord from fillcountry by erazorlll
@@ -51,17 +49,13 @@ History:
 
 ?><div class="content" id="work"><?php 
 
-include('../data/static/country_data.inc.php');
+include('data/static/country_data.inc.php');
 
-
-mysql_connect($db_host, $db_username, $db_password);
-db_select_db($database_prefix.$database_suffix);
-mt_srand();
-
+$dateiname = 'index.php?m=fill&amp;sid='.htmlspecialchars($sid);
 $aip=null;
 #<------------ den ganzen Ländern die IPs zuweisen------------>
-if(isset($_POST['name'])) {
-$aip = $countrys[($_POST['name'] ?? '')]['subnet'];
+if(isset($_POST['name']) && isset($countrys[(string)$_POST['name']])) {
+$aip = $countrys[(string)$_POST['name']]['subnet'];
 }
 
 
@@ -79,9 +73,10 @@ db_raw_query("DELETE FROM pcs WHERE owner = '0' AND owner_name = ''");
       }
 }
 elseif ($aip>0) {
-    $land = ($_POST['name'] ?? '');
+    $land = db_escape((string)$_POST['name']);
+    $bip = min(254, max(1, (int)($_POST['bip'] ?? 0)));
 
-    for ($cip=1; $cip<=($_POST['bip'] ?? ''); $cip++)
+    for ($cip=1; $cip<=$bip; $cip++)
     {
       $lip = $aip.".".$cip;
 
@@ -134,33 +129,33 @@ elseif ($aip>0) {
 
       #<------------  und jetzt noch alles in die DatenBank schreiben ------------>
       $sqlab  = "select id from pcs WHERE ip = '$lip'";
-      $res = @db_fetch_array(db_db_query($db_name1, $sqlab));
+      $res = db_fetch_array(db_query($sqlab));
+      $sql = false;
 
-      if (strlen($res[0]) <= 0) 
+      if (!$res)
       {
           if(($_POST['pc_art'] ?? '') == "0") {  ## 0 pkt pc
-            $sql=db_raw_query("INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)values('NoName', '$lip', '', '', '0', '0', '', '1', '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '1000', '', '$land', '0')");
+            $sql=db_raw_query("INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)values('NoName', '$lip', 0, '', '0', '0', '', '1', '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '1000', 0, '$land', '0')");
           }
           if(($_POST['pc_art'] ?? '') == "512") { ## zufall pc
             $sql=db_raw_query("INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)
-            values('NoName', '$lip', '', '', '0', '0', '', '$cpurand', '$ramrand', '$lanrand', '$moneyrand', '$bucksbunkerrand', '$onlinewerbungrand', '$dialerrand', '$auktionsbetrugrand', '$bankhackrand', '$firewallrand', '$malwarerand', '$antivirusrand', '$IDSrand', '$ipspoofingrand', '$hjrand', '$sdkrand', '$trojanerrand', '$crand', '1095192558', '$land', '$ppc')");
+            values('NoName', '$lip', 0, '', '0', '0', '', '$cpurand', '$ramrand', '$lanrand', '$moneyrand', '$bucksbunkerrand', '$onlinewerbungrand', '$dialerrand', '$auktionsbetrugrand', '$bankhackrand', '$firewallrand', '$malwarerand', '$antivirusrand', '$IDSrand', '$ipspoofingrand', '$hjrand', '$sdkrand', '$trojanerrand', '$crand', '1095192558', '$land', '$ppc')");
           }
           if(($_POST['pc_art'] ?? '') == "1024") { ## 1024 pkt pc
             $sql=db_raw_query("INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)
-            values('NoName', '$lip', '', '', '0', '0', '', '21', '9', '10', '10', '10', '10', '5', '5', '5', '10', '10', '10', '10', '10', '10', '5', '5', '130000', '1095192558', '$land', '1024')");
+            values('NoName', '$lip', 0, '', '0', '0', '', '21', '9', '10', '10', '10', '10', '5', '5', '5', '10', '10', '10', '10', '10', '10', '5', '5', '130000', '1095192558', '$land', '1024')");
           }
           if ($sql)
           {
           	$counter++;
           } else {
-          	echo mysql_error;
           	$fehler_counter++;
           }
       }
     }
     if ($counter>0)
     {
-    	if ($fehler_counter=='')
+    	if ($fehler_counter==0)
     	{
     		echo "<p><b>Das Land ".$countrys[$land]['name']." wurde mit ".$counter." PCs gefüllt!</b><br /></p>";
     	}
@@ -179,13 +174,13 @@ elseif ($aip>0) {
 echo'
 <div id="settings-settings"><h3>Subnetze füllen</h3>
 <p>
-<form action="../user.php" method="POST">
+<form action="'.$dateiname.'" method="POST">
 <p><b>Wählen sie ein Land aus:</b></p>';
 
   //print_r(array_keys ($countrys));
 
 echo '<p><select size="1" name="name">';
-while (list ($key) = each ($countrys)) {
+foreach (array_keys($countrys) as $key) {
    echo'<option value="'.$countrys[$key]['id'].'">'.$countrys[$key]['name'].'</option>';
 }
 echo '</select></p>';
@@ -206,25 +201,19 @@ echo'
   <option value="190">75%</option>
   <option value="254" selected>100%</option>
   </select></p>
-<input type="hidden" name="a" value="adminaufgaben">
-<input type="hidden" name="sid" value='.$sid.'>
-  <p><input type="submit" value="F&uuml;llen" name="aschick"><input type="reset" value="Zurücksetzen" name="B2"></p>
+ <p><input type="submit" value="F&uuml;llen" name="aschick"><input type="reset" value="Zurücksetzen" name="B2"></p>
 </form>
 </p>
 </div>
 <div id="settings-settings"><h3>Subnetze leeren</h3>
 <p>
-<form action="../user.php" method="POST">
-<input type="hidden" name="a" value="adminaufgaben">
-<input type="hidden" name="sid" value='.$sid.'>
+<form action="'.$dateiname.'" method="POST">
 <p><b>Willst du alle herrenlosen PCs löschen?</b></p>
 
 <p><input type="radio" value="1" name="delja">Ja<br /></p>
 <p><input type="submit" value="L&ouml;schen" name="baschick"><input type="reset" value="Zurücksetzen" name="B3"></form></p></div>
 ';
 
-
-db_close();
 
 ?>
 </div>

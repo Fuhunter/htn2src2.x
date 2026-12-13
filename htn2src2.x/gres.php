@@ -198,9 +198,10 @@ function htn_password_check($pwd, $stored, $usrid=0)
 
 function is_noranKINGuser($ix)
 {
-  global $no_ranking_users;
-  if(is_array($ix)) error_log('is_noranKINGuser array: '.json_encode(array_map(fn($f)=>($f['file']??'').':'.($f['line']??''), debug_backtrace())));
-  return (in_array((string)$ix, array_map('trim', explode(',', (string)$no_ranking_users)), true));
+  global $no_ranking_users, $server;
+  $list=$no_ranking_users;
+  if(is_array($list)) $list=$list['server'.(int)$server] ?? ''; # vor ingame.php noch nach Server gruppiert
+  return (in_array((string)$ix, array_map('trim', explode(',', (string)$list)), true));
 }
 
 function rem_esc_chars($s) 
@@ -706,7 +707,7 @@ function processupgrades(&$pc,$savepc=true)
     $maxxupgrades = 5;
     if($cnt > $maxxupgrades)
     {
-      mysql_query('DELETE FROM `upgrades` WHERE `pc`=\''.$pcid.'\' ORDER BY `end` DESC LIMIT '.($cnt-$maxxupgrades).';');
+      db_query('DELETE FROM `upgrades` WHERE `pc`=\''.$pcid.'\' ORDER BY `end` DESC LIMIT '.($cnt-$maxxupgrades).';');
     }
     $sql='UPDATE `pcs` SET ';
     $sql2='DELETE FROM `upgrades` WHERE id IN(';

@@ -124,7 +124,7 @@ echo '<div class="content" id="attacks">';
 echo '<h2>Operation Center</h2>';
 echo '<div id="attacks-attack2">';
 
-$emsg=''; $opt=''; $e='';
+$emsg=''; $opt=''; $e=''; $msg='';
 $target=''; $scan=0; $trojan=0; $smash=0; $block=0; $hijack=0; $king=0;
 
 $code=str_replace(chr(9),'',($_POST['code'] ?? ''));

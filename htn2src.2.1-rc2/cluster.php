@@ -3,6 +3,7 @@
 define('IN_HTN',1);
 $FILE_REQUIRES_PC=FALSE;
 include('ingame.php');
+$jobs=''; # PHP 8: Variablen initialisieren
 $aufnahme=$ch2=$ch3=$ch4=$hp=$img=$mod=$xxx=''; # PHP 8: Variablen initialisieren
 
 

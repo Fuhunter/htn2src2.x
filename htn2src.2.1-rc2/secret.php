@@ -531,7 +531,7 @@ $items=array('id'=>'interne Kennnummer','name'=>'Name', 'ads'=>'Werbung', 'diale
   'acceptnew'=>'Neue Mitglieder?','da_avail'=>'Distributed Attack?','sid_ip'=>'IP-Adresse zur SID',
   'locked_till'=>'gesperrt bis','locked_by'=>'gesperrt durch','locked_reason'=>'Grund der Sperrung');
 $s=idtoname($id);
-if($s=='') $s=$items[$id];
+if($s=='') $s=$items[$id] ?? '';
 return $s;
 }
 

@@ -352,6 +352,12 @@ async function attack(page, sid, script) {
     await page.fill(`input[name=${f}]`, v).catch(() => fail(`admin: field ${f} missing`));
   }
   await submitForm(page, 'form[action*="a=save"]', 'admin: save pc');
+  // eigener PC des Admins: Geld und Trojaner für die Angriffe
+  await go(page, `secret.php?a=file&type=pc&id=1&sid=${sid}`, 'admin: edit own pc');
+  for (const [f, v] of [['credits', '100000'], ['trojan', '3']]) {
+    await page.fill(`input[name=${f}]`, v).catch(() => fail(`admin: field ${f} missing`));
+  }
+  await submitForm(page, 'form[action*="a=save"]', 'admin: save own pc');
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   // ---- Spieler 1 greift einen herrenlosen PC an ----
@@ -370,7 +376,7 @@ async function attack(page, sid, script) {
   await selectFirstPc(page, sid);
   r = await attack(page, sid, `TARGET 10.47.${p1ip}\nREMOTE SMASH CPU`);
   if (!/Angriff|erfolgreich|gescheitert|bemerkt/i.test(r)) fail('no attack result shown');
-  r = await attack(page, sid, `TARGET 10.47.${noname}\nREMOTE TROJAN TRANSFER`);
+  r = await attack(page, sid, `TARGET 10.47.${noname}\nTROJAN TRANSFER`);
   await go(page, `distrattack.php?page=list&sid=${sid}`, 'distributed attacks');
   await go(page, `game.php?m=stats&sid=${sid}`, 'statistics');
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');

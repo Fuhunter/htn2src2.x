@@ -513,7 +513,7 @@ CREATE TABLE IF NOT EXISTS `users` (
 -- Daten für Tabelle `users`
 -- 
 
-INSERT INTO `users` VALUES (1, 'Administrator', 'admin@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '1', 'x', '0.0.0', 1, '1107786776', '1107786877', 1000, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 23, NULL, NULL, 1, '17.02.', 1108647401, '', '127.0.0.1', 1, 0, 'no', 0, '', '', 'crystal', NULL, NULL, 0, 'no', NULL, NULL, 'yes', '', 'yes', 0, 0, '');
+INSERT INTO `users` VALUES (1, 'Administrator', 'admin@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '1', 'x', '0.0.0', 1000, '1107786776', '1107786877', 1000, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 23, NULL, NULL, 1, '17.02.', 1108647401, '', '127.0.0.1', 1, 0, 'no', 0, '', '', 'crystal', NULL, NULL, 0, 'no', NULL, NULL, 'yes', '', 'yes', 0, 0, '');
 INSERT INTO `users` VALUES (2, 'TestUser', 'test@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '2', 'x', '0.0.0', 1, '1107786798', '1107786798', 1000, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, 0, 0, NULL, NULL, 2, NULL, 1108647813, '19607212aa', '127.0.0.1', 2, 1108648214, 'no', 0, '', '', 'crystal', NULL, NULL, 1, 'no', NULL, NULL, 'yes', '', 'yes', 0, 0, '');
 
 -- --------------------------------------------------------

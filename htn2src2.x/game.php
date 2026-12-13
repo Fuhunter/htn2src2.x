@@ -3,7 +3,7 @@
 define('IN_HTN', 1);
 $FILE_REQUIRES_PC = TRUE;
 include_once 'ingame.php';
-$cssid=$mmstat=$op=$ord=$rhinfo=$tpoint=$transfer=''; $cnt=$number=0; # PHP 8: Variablen initialisieren
+$cssid=$mmstat=$op=$ord=$rhinfo=$transfer=''; $cnt=$number=$tpoint=0; # PHP 8: Variablen initialisieren
 
 $action=($_REQUEST['page'] ?? '');
 if($action=='') $action=($_REQUEST['mode'] ?? '');
@@ -840,8 +840,8 @@ if($found==true) {
   #$list=trim($list,',');
   #setuserval('pcs', $list);
   #echo $list;
-  $durch_point = floor($tpoint / $number );
-  $durch_credit = number_format(floor($tcreds / $number ), 0, ',', '.');
+  $durch_point = $number ? floor($tpoint / $number ) : 0;
+  $durch_credit = number_format($number ? floor($tcreds / $number ) : 0, 0, ',', '.');
   $tcreds=number_format($tcreds, 0, ',', '.');
   
   echo '

@@ -561,6 +561,7 @@ if($scan==1) { // ------------ SCAN ------------
     addsysmsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er war erfolgreich!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg); }
     echo '<br /><br />Ein Bericht wurde dir als System-Nachricht zugestellt.';
     $owner=getuser($remote['owner']);
+    if(!is_array($owner)) $owner=array('id'=>0,'name'=>'NoName');
     addsysmsg($usrid,'<b>Spionage-Bericht von 10.47.'.$remote['ip'].'</b> Besitzer: [usr='.$owner['id'].']'.$owner['name'].'[/usr]<br />
     Prozessor = '.$cpu_levels[$remote['cpu']].' Mhz,<br />Arbeitsspeicher = '.$ram_levels[$remote['ram']].' MB RAM,<br /> MoneyMarket = v'.$remote['mm'].',<br /> BucksBunker = v'.$remote['bb'].',<br />
     Firewall = v'.$remote['fw'].',<br /> Anti-Virus-Programm = v'.$remote['av'].',<br /> IDS = v'.$remote['ids'].',<br />
@@ -629,7 +630,7 @@ if($scan==1) { // ------------ SCAN ------------
           $code=randomx(10);
           file_put($DATADIR.'/tmp/defacement_'.$code.'.txt',$remote['owner']);
           $u=getuser($remote['owner']);
-          $text=htmlspecialchars((string)$u['infotext']);
+          $text=htmlspecialchars((string)($u['infotext'] ?? ''));
           echo '<span style="color:green;"><b>Angriff erfolgreich!</b></span>
 <b>Du kannst jetzt die Beschreibung &auml;ndern:</b>
 <form action="battle.php?sid='.$sid.'&a=chtext&code='.$code.'"  method="post">
