@@ -60,7 +60,7 @@ async function solveCaptcha(page) {
   if (r.headers()['content-type'] !== 'image/png' || (await r.body()).length < 100) fail('captcha image missing');
   const parts = CAPTCHA_SQL.split(' ');
   const code = execFileSync(parts[0], [...parts.slice(1), '-e',
-    `SELECT v.chars FROM users u JOIN verifyimgs v ON v.id=u.verifyimg WHERE u.sid='${sid}'`]).toString().trim();
+    `SELECT v.chars FROM users u JOIN verifyimgs v ON v.id=u.verifyimg WHERE u.sid='${sid}'`], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   await page.fill('input[name=chars]', code);
   await Promise.all([page.waitForNavigation(), page.click('#confirm-session input[type=submit]')]);
   if (await page.$('#confirm-session') || /falsch abgetippt/.test(await page.content())) fail('captcha not accepted');

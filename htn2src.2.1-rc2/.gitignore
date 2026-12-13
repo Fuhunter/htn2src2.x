@@ -1,0 +1,9 @@
+# Laufzeitdaten des Spiels
+data/regtmp/*
+data/_server*/tmp/*
+data/_server*/usrimgs/*
+data/_server*/verifyimgs/*
+data/_server*/logins_*.txt
+!data/_server1/logins_17.02.2005.txt
+data/calc-running.dat
+tests/node_modules/

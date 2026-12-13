@@ -1,10 +1,13 @@
-AddType application/x-httpd-php .php
-
 DirectoryIndex index.php
 
-<IfModule mod_php4.c>
-php_flag magic_quotes_runtime Off
-php_flag magic_quotes_gpc Off
-php_flag error_reporting 2039
-php_flag display_errors On
-</IfModule>
+# Interne Include- und Wartungsdateien nicht direkt ausliefern
+<FilesMatch "^(dbres|gres|config|calc_points|worm|ingame|layout|new_images)\.php$">
+  Require all denied
+</FilesMatch>
+
+# SQL-Dumps und Doku nicht ausliefern
+<FilesMatch "\.(SQL|sql|txt|md)$">
+  Require all denied
+</FilesMatch>
+
+AddDefaultCharset UTF-8

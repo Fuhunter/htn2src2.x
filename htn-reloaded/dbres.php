@@ -26,12 +26,12 @@ if (!isset($GLOBALS['htn_db'])) $GLOBALS['htn_db'] = null;
  * with the environment variables HTN_DB_HOST, HTN_DB_PORT, HTN_DB_USER,
  * HTN_DB_PASSWORD and HTN_DB_SOCKET.
  */
-function db_connect($host, $user, $password)
+function db_connect($host, $user, $password, $port = 3306)
 {
   $host = getenv('HTN_DB_HOST') !== false ? getenv('HTN_DB_HOST') : $host;
   $user = getenv('HTN_DB_USER') !== false ? getenv('HTN_DB_USER') : $user;
   $password = getenv('HTN_DB_PASSWORD') !== false ? getenv('HTN_DB_PASSWORD') : $password;
-  $port = getenv('HTN_DB_PORT') !== false ? (int)getenv('HTN_DB_PORT') : 3306;
+  $port = getenv('HTN_DB_PORT') !== false ? (int)getenv('HTN_DB_PORT') : (int)$port;
   $socket = getenv('HTN_DB_SOCKET') !== false ? getenv('HTN_DB_SOCKET') : null;
   if ($host === '') $host = 'localhost';
 

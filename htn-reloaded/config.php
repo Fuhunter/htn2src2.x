@@ -17,6 +17,7 @@ $db_use_this_values = true; // Folgende Werte zum connecten auf den MySQL-Server
 $db_host = 'localhost';
 $db_username = 'root';
 $db_password = '';
+$db_port = 3306;
 
 # VERSCHIEDENE EINSTELLUNGEN:
 $admin_email = 'admin@localhost'; // Email-Adresse des Administrators!
@@ -60,7 +61,7 @@ if (getenv('HTN_VISUAL_CONFIRMATION') !== false) $enable_visual_confirmation = g
 if (!defined('dbname')) {
   define('dbname', $database_name);
   define('dbServ', $db_host);
-  define('dbPort', getenv('HTN_DB_PORT') !== false ? (int)getenv('HTN_DB_PORT') : 3306);
+  define('dbPort', getenv('HTN_DB_PORT') !== false ? (int)getenv('HTN_DB_PORT') : (int)$db_port);
   define('dbuid', $db_username);
   define('dbPw', $db_password);
   define('prefix', $database_prefix);
@@ -77,7 +78,7 @@ $name = array(
 );
 $htn_db_ok = false;
 if (!db_link()) {
-  db_connect($db_host, $db_username, $db_password);
+  db_connect($db_host, $db_username, $db_password, $db_port);
 }
 if (db_link() && db_select_db($database_name)) {
   $r = db_raw_query('SELECT name,value FROM setting');

@@ -1,0 +1,7 @@
+.git
+tests
+node_modules
+data/regtmp/*
+data/_server1/tmp/*
+data/_server1/usrimgs/*
+data/_server1/verifyimgs/*
