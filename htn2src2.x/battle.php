@@ -272,8 +272,8 @@ if(preg_match('~^10\.47\.([0-9]{2,3})\.([0-9]{1,3})$~',(string)$target)) {
   if($target===false) $e.='Ung&uuml;ltige Ziel-Adresse: Der PC existiert nicht!<br />';
 } else { $target=false; $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />'; }
 
-if(is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
-if($localhost==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
+if($target!==false && is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
+if($localhost==false && $target!==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
 
 $target_owner=($target!==false ? db_fetch_assoc(db_query("SELECT * FROM users WHERE id='".(int)$target['owner']."'")) : false);
 if($target_owner===false) $target_owner=array('cluster'=>0);
@@ -396,7 +396,7 @@ if($trojan)
 }
 
 # Durch Trojaner deaktivierte Items beachten!!
-if($target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
+if($target!==false && $target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
 {
   $e.='Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />';
 }

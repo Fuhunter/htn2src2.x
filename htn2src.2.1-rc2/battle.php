@@ -205,8 +205,8 @@ if(preg_match('/^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$/',$target)) {
 // Zugriffe auf false entstehen; der Angriff wird wegen $e ohnehin abgelehnt.
 if(!is_array($target)) $target=array('id'=>0,'owner'=>0,'di'=>'','dt'=>0,'country'=>'','ip'=>'','name'=>'','points'=>0);
 
-#if(is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
-if($localhost==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
+#if($target!==false && is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
+if($localhost==false && $target!==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
 
 if($scan & isavailh('scan',$pc)==false) $e.='Der Scan ist noch nicht verf&uuml;gbar!<br />';
 if($trojan & isavailh('trojan',$pc)==false) $e.='Der Trojaner ist noch nicht verf&uuml;gbar!<br />';
@@ -266,7 +266,7 @@ if($trojan)
 }
 
 # Durch Trojaner deaktivierte Items beachten!!
-if($target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
+if($target!==false && $target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
 {
   $e.='Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />';
 }
