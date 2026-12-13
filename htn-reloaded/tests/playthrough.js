@@ -164,6 +164,15 @@ async function submitForm(page, formSelector, what) {
   const page = await ctx.newPage();
   page.on('pageerror', e => console.log('  (js) ' + e.message));
 
+  // Mit Apache (Docker): interne Dateien dürfen nicht ausgeliefert werden
+  if (process.env.HTN_CHECK_HTACCESS) {
+    for (const blocked of ['DATABASE.DUMP.SQL', 'dbres.php', 'config.php', 'include/compat.php', 'admin/gres.php',
+                           'data/static/kb.html', 'data/pubtxt/faq.txt', 'migrations/001-mysql8-php85.sql', 'new_images.php']) {
+      const r = await page.request.get(BASE + blocked);
+      if (r.status() !== 403) fail(`${blocked} is served (HTTP ${r.status()})`);
+    }
+  }
+
   await go(page, 'pub.php', 'start page');
   for (const d of ['faq', 'credits', 'rules', 'impressum', 'stats', 'newpwd', 'regelverstoss']) {
     await go(page, `pub.php?d=${d}`, `public page ${d}`);
