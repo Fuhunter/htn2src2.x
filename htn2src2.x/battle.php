@@ -270,7 +270,7 @@ $target=trim($target," \n\r\x0b\0\t");
 if(preg_match('~^10\.47\.([0-9]{2,3})\.([0-9]{1,3})$~',(string)$target)) {
   $target=getpc(substr($target,6),'ip');
   if($target===false) $e.='Ung&uuml;ltige Ziel-Adresse: Der PC existiert nicht!<br />';
-} else $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />';
+} else { $target=false; $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />'; }
 
 if(is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
 if($localhost==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }

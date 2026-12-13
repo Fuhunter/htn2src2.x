@@ -200,7 +200,7 @@ $target=trim($target," \n\r\x0b\0\t");
 if(preg_match('/^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$/',$target)) {
   $target=getpc(substr($target,6),'ip');
   if($target===false) $e.='Ung&uuml;ltige Ziel-Adresse: Der PC existiert nicht!<br />';
-} else $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />';
+} else { $target=false; $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />'; }
 // Bei ungültigem Ziel mit einem leeren PC weiterprüfen, damit keine
 // Zugriffe auf false entstehen; der Angriff wird wegen $e ohnehin abgelehnt.
 if(!is_array($target)) $target=array('id'=>0,'owner'=>0,'di'=>'','dt'=>0,'country'=>'','ip'=>'','name'=>'','points'=>0);

@@ -231,6 +231,28 @@ async function submitForm(page, formSelector, what) {
     await submitForm(page, 'form[name=formular]', 'post on board');
   } else fail('board: no post form');
 
+  // Cluster-Einstellungen speichern (savemycluster) – Regressionstest
+  await go(page, `cluster.php?page=config&sid=${sid}`, 'cluster settings');
+  if (await page.$('form[action*="savecfg"]')) {
+    await page.fill('form[action*="savecfg"] textarea[name=about]', `Cluster-Info ${RUN} <b>x</b>`);
+    await submitForm(page, 'form[action*="savecfg"]', 'save cluster settings');
+    if (!/bernommen/.test(await page.content())) fail('cluster settings not saved');
+    if (!(await page.content()).includes(`Cluster-Info ${RUN}`)) fail('cluster info text not stored');
+  } else fail('cluster settings form missing');
+
+  // PC-Name mit HTML wird escaped gespeichert und ausgegeben – Regressionstest
+  await go(page, `game.php?a=renamepclist&sid=${sid}`, 'rename pcs');
+  const pcInput = await page.$('form[action*="renamepcs"] input[name^=pc]');
+  if (pcInput) {
+    await pcInput.fill('<script>x</script>');
+    await submitForm(page, 'form[action*="renamepcs"]', 'rename pc');
+    const html = await page.content();
+    if (html.includes('<script>x</script>')) fail('PC name not escaped (XSS)');
+    if (!html.includes('&lt;script&gt;x')) fail('renamed PC name not shown');
+    await page.fill('form[action*="renamepcs"] input[name^=pc]', `PC ${RUN}`);
+    await submitForm(page, 'form[action*="renamepcs"]', 'rename pc back');
+  } else fail('pc rename form missing');
+
   // Optionen speichern, Passwort ändern
   await go(page, `user.php?a=config&sid=${sid}`, 'settings');
   await submitForm(page, 'form[action*="saveconfig"]', 'save settings');

@@ -24,9 +24,13 @@
  */
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
-// Installations-Token: HTN_INSTALL_TOKEN (Docker) oder data/install.token (lokal)
-const INSTALL_TOKEN = () => process.env.HTN_INSTALL_TOKEN ||
-  require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'install.token'), 'utf8').trim();
+// Installations-Token: 1) HTN_INSTALL_TOKEN, 2) Ausgabe von HTN_TOKEN_CMD
+// (z.B. 'docker compose exec -T web cat /var/www/html/data/install.token'), 3) lokale data/install.token
+const INSTALL_TOKEN = () => {
+  if (process.env.HTN_INSTALL_TOKEN) return process.env.HTN_INSTALL_TOKEN;
+  if (process.env.HTN_TOKEN_CMD) return execSync(process.env.HTN_TOKEN_CMD, { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  return require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'install.token'), 'utf8').trim();
+};
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8104/').replace(/\/?$/, '/');
 const MYSQL = process.env.HTN_MYSQL || 'mysql -h127.0.0.1 -uhtn -phtnpass htn_lan';
