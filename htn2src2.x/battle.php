@@ -185,7 +185,7 @@ break;
 case 'opc_submit': // --------------- OPC Submit -----------------------
 
 $pc=getpc((int)($_POST['pcid'] ?? ''));
-if($pc===false) exit;
+if($pc===false || $pc['owner']!=$usrid) exit; // nur eigene PCs
 
 if(!isattackallowed($b,$d)) exit;
 

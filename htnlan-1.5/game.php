@@ -106,7 +106,7 @@ switch($action) {
 			elseif (($_POST['titel'] ?? '')=="") { echo 'Titel wurde nicht angegeben.'; }
 			elseif (($_POST['text'] ?? '')=="") { echo 'Text wurde nicht angegeben.'; }
 			else {
-				db_query('INSERT INTO news_comment(`id`, `autor`, `autor_id`, `ip`, `time`, `news_id`, `text`, `titel`) VALUES("", "'.$usr['name'].'", "'.$usrid.'", "'.$usr['sid_ip'].'", "'.time().'", "'.$newsid.'", "'.text_replace(db_escape(htmlspecialchars(($_POST['text'] ?? '')))).'", "'.text_replace(db_escape(htmlspecialchars(($_POST['titel'] ?? '')))).'")');
+				db_query('INSERT INTO news_comment(`id`, `autor`, `autor_id`, `ip`, `time`, `news_id`, `text`, `titel`) VALUES("", "'.db_escape($usr['name']).'", "'.(int)$usrid.'", "'.db_escape($usr['sid_ip']).'", "'.time().'", "'.(int)$newsid.'", "'.db_escape(text_replace(htmlspecialchars((string)($_POST['text'] ?? '')))).'", "'.db_escape(text_replace(htmlspecialchars((string)($_POST['titel'] ?? '')))).'")');
 				echo '<br><dl>Kommentar wurde hinzugefügt.</dl>';
 			}
 		}

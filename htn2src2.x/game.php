@@ -989,7 +989,7 @@ if($found==true) {
   }
   
   $pc = getpc((int)($_POST['pc'] ?? ''));
-  if($pc === false) exit;
+  if($pc === false || $pc['owner'] != $usrid) exit; // nur eigene PCs
   $pcid = $pc['id'];
   
   $code=($_REQUEST['tcode'] ?? '');
@@ -1125,7 +1125,7 @@ if($found==true) {
   case 'transfer2':  // ------------------------- TRANSFER 2 ------------------------
   
   $pc = getpc((int)($_POST['pc'] ?? ''));
-  if($pc === false) exit;
+  if($pc === false || $pc['owner'] != $usrid) exit; // nur eigene PCs
   $pcid = $pc['id'];
   
   $code=($_REQUEST['tcode'] ?? '');
