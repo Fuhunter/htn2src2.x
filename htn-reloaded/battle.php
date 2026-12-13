@@ -314,7 +314,7 @@ if($e=='')
   $text='<h3>Angriff best&auml;tigen</h3><table>
 <tr><th>Angriffsdetails</th></tr>
 <tr><td>
-<ul><li><b>Der Angriff richtet sich gegen 10.47.'.$target['ip'].' ('.$target['name'].'). Dieser Rechner geh&ouml;rt ';
+<ul><li><b>Der Angriff richtet sich gegen 10.47.'.$target['ip'].' ('.htmlspecialchars((string)$target['name'], ENT_QUOTES, 'UTF-8', false).'). Dieser Rechner geh&ouml;rt ';
 if($owner!==false) $text.='<a href="user.php?a=info&amp;user='.$target['owner'].'&amp;sid='.$sid.'" target="_blank">'.$owner['name'].'</a>';
 else $text.='niemandem';
   $text.='.</b></li>';

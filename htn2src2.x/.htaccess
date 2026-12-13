@@ -6,7 +6,10 @@ DirectoryIndex index.php
 </FilesMatch>
 
 # Dump und Migrationen nicht ausliefern
-<FilesMatch "\.(sql|SQL|md)$">
+<FilesMatch "\.(sql|SQL|md|yml|yaml|sh|ini|dist|lock)$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "^(Dockerfile|\.dockerignore|\.gitignore)$">
   Require all denied
 </FilesMatch>
 

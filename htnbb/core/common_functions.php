@@ -166,40 +166,13 @@ function random_string($chars = 6)
  **/
 function client_ip()
 {
-  if(isset($_SERVER['HTTP_X_FORWARDED_FOR']))
+  // X-Forwarded-For kann jeder Client fälschen: nur hinter einem eigenen Reverse-Proxy
+  // (HTN_TRUST_PROXY=1) auswerten und nur eine gültige IP-Adresse übernehmen.
+  $r = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+  if(getenv('HTN_TRUST_PROXY') === '1' && ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '') != '')
   {
-    if(isset($_SERVER['HTTP_CLIENT_IP']))
-    {
-      $proxy = $_SERVER['HTTP_CLIENT_IP'];
-    }
-    else
-    {
-      $proxy = $_SERVER['REMOTE_ADDR'];
-    }
-    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-  }
-  else
-  {
-    if(isset($_SERVER['HTTP_CLIENT_IP']))
-    {
-      $ip = $_SERVER['HTTP_CLIENT_IP'];
-    }
-    else
-    {
-      $ip = $_SERVER['REMOTE_ADDR'];
-    }
-  }
-  $r = $ip;
-  if( $ip != $_SERVER['REMOTE_ADDR'] )
-  {
-    $r = $_SERVER['REMOTE_ADDR'] . ' / ' . $r;
-  }
-  if(isset($proxy))
-  {
-    if($proxy != $_SERVER['REMOTE_ADDR'] && $proxy != $ip)
-    {
-      $r .= ' via proxy ' . $proxy;
-    }
+    $fwd = trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+    if(filter_var($fwd, FILTER_VALIDATE_IP)) $r = $r . ' / ' . $fwd;
   }
   return $r;
 }

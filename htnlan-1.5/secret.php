@@ -236,7 +236,7 @@ else {
     }
   }
   if (($_GET['b'] ?? '')=="del" || ($_GET['b'] ?? '')=="edit") {
-    $newsid=($_GET['id'] ?? '');
+    $newsid=(int)($_GET['id'] ?? 0);
     if ($newsid=="") { $newsid=1; }
     if (!is_numeric($newsid)) { echo 'hacking attempt.'; exit(); }
     $news=getNews($newsid);
@@ -285,7 +285,7 @@ case 'newsc':  // ----------------------------------- News Kommentar -----------
 if($usr['stat']<100) { simple_message('Das darf nur der KING!'); exit; }
 else {
   createlayout_top('Admin');
-  $cid=($_GET['id'] ?? '');
+  $cid=(int)($_GET['id'] ?? 0);
   if (!is_numeric($cid)) { echo 'hacking attempt.'; exit(); }
   $news=db_raw_query('SELECT id FROM news_comment WHERE id='.$cid);
   if (db_num_rows($news)>0) {
@@ -482,11 +482,11 @@ reset($countrys);
 $gcnt=0;
 foreach($countrys as $bez=>$item):
   $r=db_query('SELECT pcs.id AS pcs_id, pcs.ip AS pcs_ip, pcs.name AS pcs_name, pcs.points AS pcs_points, users.id AS users_id, users.name AS users_name, users.points AS users_points, clusters.id AS clusters_id, clusters.name AS clusters_name FROM (clusters RIGHT JOIN users ON clusters.id = users.cluster) RIGHT JOIN pcs ON users.id = pcs.owner WHERE pcs.country LIKE \''.db_escape($item['id']).'\' AND pcs.points<\'50\' ORDER BY pcs.id ASC;');
-    #$r=db_query('SELECT id FROM pcs WHERE country=\''.mysql_escape_string($item['id']).'\' AND owner_name=\'\';');
+    #$r=db_query('SELECT id FROM pcs WHERE country=\''.db_escape($item['id']).'\' AND owner_name=\'\';');
     $r2=db_query('SELECT id FROM pcs WHERE country=\''.db_escape($item['id']).'\';');
     echo 'ohneowner: '.db_num_rows($r).' gesamt: '.db_num_rows($r2).'<br>\n';
 
-    #$r=db_query('SELECT users.name FROM pcs RIGHT JOIN users ON pcs.owner=users.id WHERE pcs.country=\''.mysql_escape_string($item['id']).'\';');
+    #$r=db_query('SELECT users.name FROM pcs RIGHT JOIN users ON pcs.owner=users.id WHERE pcs.country=\''.db_escape($item['id']).'\';');
 /*
     $cnt=0;
     $sql='DELETE FROM pcs WHERE id IN(';
@@ -501,10 +501,10 @@ foreach($countrys as $bez=>$item):
     db_query($sql);
     
     $i=0;
-    $r=db_query('SELECT id FROM pcs WHERE country=\''.mysql_escape_string($item['id']).'\' ORDER BY id ASC;');
+    $r=db_query('SELECT id FROM pcs WHERE country=\''.db_escape($item['id']).'\' ORDER BY id ASC;');
     while($data=mysql_fetch_assoc($r)):
       $i++;
-      db_query('UPDATE pcs SET ip=\''.mysql_escape_string($item['subnet'].'.'.$i).'\' WHERE id='.mysql_escape_string($data['id']).';');
+      db_query('UPDATE pcs SET ip=\''.db_escape($item['subnet'].'.'.$i).'\' WHERE id='.db_escape($data['id']).';');
       echo '$i ';
     endwhile;
 */

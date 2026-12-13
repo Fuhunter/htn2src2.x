@@ -4,7 +4,7 @@ DirectoryIndex index.php
 <FilesMatch "^(dbres|gres|config|calc_points|worm|fill|fillcountry|multi|news|ingame|layout|new_images)\.php$">
   Require all denied
 </FilesMatch>
-<FilesMatch "\.(sql|SQL|log|md)$">
+<FilesMatch "\.(sql|SQL|log|md|yml|yaml|sh|token)$|^(Dockerfile|\.dockerignore|\.gitignore)$">
   Require all denied
 </FilesMatch>
 

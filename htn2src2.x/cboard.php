@@ -344,7 +344,7 @@ $t=''; # PHP 8: Variablen initialisieren
   <td colspan="2"><input type="submit" value="Beitrag abschicken" /></td>
   </tr>
   </table>';
-  if(isset($_REQUEST['threadid'])) echo '<input name="threadid" type=hidden value="'.($_REQUEST['threadid'] ?? '').'">';
+  if(isset($_REQUEST['threadid'])) echo '<input name="threadid" type=hidden value="'.(int)($_REQUEST['threadid'] ?? '').'">';
   echo '</form>';
 }
 

@@ -810,7 +810,7 @@ $members=db_num_rows(db_query('SELECT id FROM users WHERE cluster=\''.db_escape(
 if($members<MAX_CLUSTER_MEMBERS) {
 
 $x['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] tritt dem Cluster bei.'.LF.$x['events'];
-db_query('UPDATE clusters SET events=\''.$x['events'].'\' WHERE id='.db_escape($x['id']).';');
+db_query('UPDATE clusters SET events=\''.db_escape($x['events']).'\' WHERE id='.db_escape($x['id']).';');
 
 setuserval('cm','');
 setuserval('cluster',$x['id']);

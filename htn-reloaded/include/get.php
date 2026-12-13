@@ -162,32 +162,21 @@ class get
     function get_IP()
     {
         //------------------------- Get IP -------------------------------
+        // X-Forwarded-For/Client-IP kann jeder Client fälschen: nur hinter einem eigenen
+        // Reverse-Proxy (HTN_TRUST_PROXY=1) auswerten und nur gültige IP-Adressen übernehmen.
+        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
         $proxy = '';
-        if (($_SERVER['HTTP_X_FORWARDED_FOR'] ?? ''))
+        if (getenv('HTN_TRUST_PROXY') === '1' && ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '') != '')
         {
-            if (($_SERVER['HTTP_CLIENT_IP'] ?? ''))
+            $fwd = trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+            if (filter_var($fwd, FILTER_VALIDATE_IP))
             {
-                $proxy = ($_SERVER['HTTP_CLIENT_IP'] ?? '');
-            } else
-            {
-                $proxy = ($_SERVER['REMOTE_ADDR'] ?? '');
-            }
-            $ip = ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '');
-        } else
-        {
-            if (($_SERVER['HTTP_CLIENT_IP'] ?? ''))
-            {
-                $ip = ($_SERVER['HTTP_CLIENT_IP'] ?? '');
-            } else
-            {
-                $ip = ($_SERVER['REMOTE_ADDR'] ?? '');
+                $proxy = $ip;
+                $ip = $fwd;
             }
         }
-        if ($ip != ($_SERVER['REMOTE_ADDR'] ?? ''))
-            $ip = ($_SERVER['REMOTE_ADDR'] ?? '') . ' (' . $ip . ')';
-        // Spalte users.sid_ip ist 128 Zeichen lang
-        $r['ip'] = substr((string)$ip, 0, 60);
-        $r['proxy'] = substr((string)$proxy, 0, 60);
+        $r['ip'] = substr($ip, 0, 60);
+        $r['proxy'] = substr($proxy, 0, 60);
         return $r;
     }
     function get_nextramlevel($stage)

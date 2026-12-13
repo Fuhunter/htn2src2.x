@@ -31,18 +31,18 @@ function print_char($x)
 {
   global $hImg, $fonts, $chars, $clr_ix;
   
-  switch(mt_rand(0,2))
+  switch(random_int(0,2))
   {
   case 0:
-    $char=chr(mt_rand(65, 90));
+    $char=chr(random_int(65, 90));
     $hFont=mt_rand(0,count($fonts)-1);
     break;
   case 1:
-    $char=mt_rand(0, 9);
+    $char=random_int(0, 9);
     $hFont=0;
     break;
   case 2:
-    $char=chr(mt_rand(97, 122));
+    $char=chr(random_int(97, 122));
     $hFont=mt_rand(0,count($fonts)-1);
     break;
   }

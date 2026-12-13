@@ -881,7 +881,7 @@ switch ($action)
         for ($i = 0; $i < count($a); $i++)
         {
             $x = $get->Get_PC($a[$i]);
-            $x['name'] = htmlspecialchars($x['name']);
+            $x['name'] = htmlspecialchars((string)$x['name'], ENT_QUOTES, 'UTF-8', false);
             echo '<tr>
     <td>10.47.' . $x['ip'] . '</td>
     <td>' . $x['name'] . '</td>
@@ -911,7 +911,7 @@ switch ($action)
                 if (strlen($n) > 1 && strlen($n) <= 30)
                 {
                     $xpc = $get->Get_PC($a[$i]);
-                    $xpc['name'] = $n;
+                    $xpc['name'] = safeentities($n);
                     $ingame->savepc($a[$i], $xpc);
                 }
             }

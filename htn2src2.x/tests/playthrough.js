@@ -287,6 +287,41 @@ async function submitForm(page, formSelector, what) {
   await go(page, `cluster.php?page=join&cluster=${clusterId}&sid=${sid}`, 'join cluster');
   await go(page, `cluster.php?a=start&sid=${sid}`, 'cluster overview');
   if (!(await page.content()).includes(`TC${RUN}`)) fail('player 2 did not join the cluster');
+
+  // ---- Sicherheit (Spieler 2 ist einfaches Cluster-Mitglied) ----
+  console.log('Security checks as ' + p2);
+  const post = async (url, form) => {
+    const res = await page.request.post(BASE + url, { form });
+    pagesVisited++;
+    return res.text();
+  };
+  await go(page, `game.php?m=pcs&sid=${sid}`, 'pc list');
+  const p2link = await page.$('a[href*="a=selpc"]');
+  const p2pc = p2link ? ((await p2link.getAttribute('href')).match(/pcid=(\d+)/) || [])[1] : null;
+  if (!p2pc || !p1pc) fail('security: PC ids unknown');
+  else {
+    // Überweisung / Angriff nur mit eigenen PCs
+    if (!/berweisung ung/.test(await post(`game.php?a=transfer&sid=${sid}`, { pc: p2pc, tcode: 'x' }))) fail('security: transfer with own PC not processed');
+    if ((await post(`game.php?a=transfer&sid=${sid}`, { pc: p1pc, tcode: 'x' })).trim() !== '') fail('security: transfer with a foreign PC accepted');
+    if (!/Operation Center/.test(await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: p2pc, code: '' }))) fail('security: opc_submit with own PC not processed');
+    if ((await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: p1pc, code: '' })).trim() !== '') fail('security: attack with a foreign PC accepted');
+    // PC-Namen werden escaped gespeichert
+    await post(`game.php?a=renamepcs&sid=${sid}`, { ['pc' + p2pc]: '<b id=xss1>X</b>' });
+    await go(page, `game.php?m=pcs&sid=${sid}`, 'pc list after rename');
+    if (await page.$('#xss1')) fail('security: PC name not escaped');
+  }
+  // Rundmail und Cluster-Einstellungen nur für Admins des Clusters
+  await post(`cluster.php?a=clustermsg&sid=${sid}`, { new: '1', subject: 'xss3', text: '<b>x</b>' });
+  if (sql("SELECT COUNT(*) FROM mails WHERE subject LIKE '%xss3%'") !== '0') fail('security: cluster member could send a cluster mail');
+  await post(`cluster.php?a=savecfg&sid=${sid}`, { name: 'Gekapert', code: 'HACK' });
+  await go(page, `cluster.php?a=start&sid=${sid}`, 'cluster overview');
+  if (!(await page.content()).includes(`TC${RUN}`)) fail('security: cluster member could change the cluster settings');
+  // Weiterleitung escaped die URL
+  await page.goto(BASE + 'derefer.php?u=' + encodeURIComponent('http://x"><b id=xss2>y</b>'));
+  if (await page.$('#xss2')) fail('security: derefer.php not escaped');
+  // Subnetz-Parameter wird gefiltert
+  await page.goto(BASE + `game.php?m=subnet&subnet=${encodeURIComponent('1<b id=xss4>')}&sid=${sid}`);
+  if (await page.$('#xss4')) fail('security: subnet parameter not escaped');
   await logout(page, sid);
 
   async function attack(sid, script) {

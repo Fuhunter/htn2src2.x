@@ -20,6 +20,37 @@ if ($htnlan_installed) {
 	exit;
 }
 
+// Installations-Token: Nur wer Zugriff auf den Server hat, darf installieren.
+// Das Token steht in HTN_INSTALL_TOKEN oder wird beim ersten Aufruf zufällig in
+// data/install.token erzeugt (und ins Server-Log geschrieben:
+// docker compose logs web | grep "Installations-Token").
+$install_token = (string)getenv('HTN_INSTALL_TOKEN');
+if ($install_token === '') {
+	$tf = __DIR__.'/data/install.token';
+	if (!is_file($tf)) {
+		@file_put_contents($tf, bin2hex(random_bytes(12)));
+		@chmod($tf, 0600);
+		error_log('HTN.Lan Installations-Token: '.trim((string)@file_get_contents($tf)).' (steht auch in data/install.token)');
+	}
+	$install_token = trim((string)@file_get_contents($tf));
+}
+if ($install_token === '') {
+	echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>HTN.LAN</title></head><body>data/ ist nicht beschreibbar - Installation nicht möglich.</body></html>';
+	exit;
+}
+$given_token = (string)($_POST['install_token'] ?? ($_COOKIE['htn_install_token'] ?? ''));
+if (!hash_equals($install_token, $given_token)) {
+	echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>HTN.LAN Installation</title></head><body>';
+	echo '<h2>HTN.Lan Installation</h2>';
+	if ($given_token !== '') echo '<p style="color:red">Falsches Installations-Token.</p>';
+	echo '<p>Bitte das Installations-Token eingeben. Es steht in <i>data/install.token</i> auf dem Server ';
+	echo '(bzw. in der Umgebungsvariable HTN_INSTALL_TOKEN) und im Server-Log.</p>';
+	echo '<form method="post" action="install.php"><input type="password" name="install_token" size="30"> <input type="submit" value="Weiter"></form>';
+	echo '</body></html>';
+	exit;
+}
+setcookie('htn_install_token', $install_token, array('httponly' => true, 'samesite' => 'Strict', 'path' => '/'));
+
 $step = (string)($_GET['step'] ?? '');
 if ($step == '') { $step = '1'; }
 $do = (string)($_GET['do'] ?? '');

@@ -24,6 +24,8 @@ services:
       HTN_DB_USER: htn
       HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
       HTN_DB_NAME: htnlan
+      # Token für install.php (leer = zufällig, steht im Log: docker compose logs web | grep Token)
+      HTN_INSTALL_TOKEN: ${HTN_INSTALL_TOKEN:-}
     volumes:
       - game-data:/var/www/html/data
       - captcha-data:/var/www/html/verifyimgs

@@ -27,13 +27,13 @@ if($action=='login')
  
  if((int)@file_get('data/calc-time.dat')<=time() || @file_get('data/calc-running.dat')=='yes' && ($_POST['bypass'] ?? '')!=1)
  {
-  $pwd = htmlentities(($_REQUEST['pwd'] ?? ''));
-  $nick = htmlentities(($_REQUEST['nick'] ?? ''));
+  $pwd = htmlspecialchars((string)($_REQUEST['pwd'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $nick = htmlspecialchars((string)($_REQUEST['nick'] ?? ''), ENT_QUOTES, 'UTF-8');
   $server = (int)($_REQUEST['server'] ?? '');
-  $save = ($_POST['save'] ?? '');
-  $key = ($_POST['key'] ?? '');
-  $chars = ($_POST['chars'] ?? '');
-  $ipcheck = ($_REQUEST['noipcheck'] ?? '');
+  $save = htmlspecialchars((string)($_POST['save'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $key = htmlspecialchars((string)($_POST['key'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $chars = htmlspecialchars((string)($_POST['chars'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $ipcheck = htmlspecialchars((string)($_REQUEST['noipcheck'] ?? ''), ENT_QUOTES, 'UTF-8');
   $stat=@file_get('data/calc-stat.dat');
   echo '<html>
   <head>

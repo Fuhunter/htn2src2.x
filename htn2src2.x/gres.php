@@ -489,6 +489,9 @@ function getPCPoints($pc,$mode='byid')
 function GetIP() 
 {
   //------------------------- Get IP -------------------------------
+  // X-Forwarded-For/Client-IP sind vom Client frei wählbar: nur hinter einem eigenen
+  // Reverse-Proxy auswerten (HTN_TRUST_PROXY=1).
+  if(getenv('HTN_TRUST_PROXY')!=='1') return array('ip'=>(string)($_SERVER['REMOTE_ADDR'] ?? ''), 'proxy'=>'');
   $proxy='';
   if(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) 
   {
@@ -514,7 +517,7 @@ function GetIP()
     }
   }
   if($ip != ($_SERVER['REMOTE_ADDR'] ?? '')) $ip = ($_SERVER['REMOTE_ADDR'] ?? '') . ' (' . $ip . ')';
-  $r['ip']=$ip; $r['proxy']=$proxy;
+  $r['ip']=preg_replace('/[^0-9a-fA-F.:, ()]/','',(string)$ip); $r['proxy']=preg_replace('/[^0-9a-fA-F.:, ()]/','',(string)$proxy);
   return $r;
 }
 

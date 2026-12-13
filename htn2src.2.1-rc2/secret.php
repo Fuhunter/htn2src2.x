@@ -218,7 +218,7 @@ while($x=db_fetch_assoc($r1))
   if($done_ips[$x['ip']] == 1) continue;
   
   $done_ips[$x['ip']]=1;
-  $r2=db_query('SELECT usr_id FROM logins WHERE ip=\''.$x['ip'].'\' AND ip!=\'195.93.60.108\';');
+  $r2=db_query('SELECT usr_id FROM logins WHERE ip=\''.db_escape($x['ip']).'\' AND ip!=\'195.93.60.108\';');
   $xid=@db_result($r2,0,'usr_id');
   if($xid != $uid)
   {

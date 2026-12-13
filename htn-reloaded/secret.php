@@ -213,14 +213,14 @@ $done_ips=array();
 $r1=db_raw_query('SELECT ip FROM logins WHERE usr_id='.$uid.';');
 while($x=db_fetch_assoc($r1))
 {
-  if($done_ips[$x['ip']] == 1) continue;
+  if(($done_ips[$x['ip']] ?? 0) == 1) continue;
   
   $done_ips[$x['ip']]=1;
-  $r2=db_raw_query('SELECT usr_id FROM logins WHERE ip=\''.$x['ip'].'\' AND ip!=\'195.93.60.108\';');
+  $r2=db_raw_query('SELECT usr_id FROM logins WHERE ip=\''.db_escape($x['ip']).'\' AND ip!=\'195.93.60.108\';');
   $xid=@db_result($r2,0,'usr_id');
   if($xid != $uid)
   {
-    $result[$xid]+=db_num_rows($r2);
+    $result[$xid]=($result[$xid] ?? 0)+db_num_rows($r2);
   }
   #while($x2=mysql_fetch_assoc($r2))
   #{
@@ -237,8 +237,8 @@ echo '<div class="content"><h2>IPs untersuchen</h2><div id="secret-login_ips"><h
 <table><tr><th>Name</th><th>Wie oft</th></tr>';
 foreach($result as $k=>$v)
 {
-  $r=db_query('SELECT name FROM users WHERE id=\''.$k.'\' LIMIT 1;');
-  if(db_num_rows($r) == 1) $name='<a href="user.php?page=info&sid='.$sid.'&user='.$k.'">'.@db_result($r,0,'name').'</a>'; else $name=$k;
+  $r=db_query('SELECT name FROM users WHERE id=\''.(int)$k.'\' LIMIT 1;');
+  if(db_num_rows($r) == 1) $name='<a href="user.php?page=info&sid='.$sid.'&user='.(int)$k.'">'.htmlspecialchars((string)@db_result($r,0,'name')).'</a>'; else $name=htmlspecialchars((string)$k);
   echo '<tr><td>'.$name.'</td><td>'.$v.'</td></tr>'.LF;
 }
 echo '</table></div></div>';

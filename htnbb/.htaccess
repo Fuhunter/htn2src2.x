@@ -3,7 +3,7 @@ AddDefaultCharset UTF-8
 DirectoryIndex index.php
 
 # Interne Dateien nicht ausliefern
-<FilesMatch "^(make_admin\.php|sql\.sql|README\.md)$">
+<FilesMatch "^(make_admin\.php|sql\.sql|README\.md|Dockerfile|docker-compose\.yml|\.dockerignore|\.gitignore)$|\.(yml|sh|sql)$">
   Require all denied
 </FilesMatch>
 RedirectMatch 404 ^.*/(core|modules|templates|migrations|tests|docker)(/.*)?$

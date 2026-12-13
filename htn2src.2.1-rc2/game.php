@@ -583,9 +583,7 @@ switch($action)
   $checkz = ($_REQUEST['z'] ?? ''); 
   if($pc['upgrcode'] != $checkz) die("<html><head><meta http-equiv=\"refresh\" content=\"2;url=game.php?page=upgradelist&sid=$sid\"></head><body>Upgrade bereits erstellt. Tipp: Bitte nicht &ouml;fter als einmal den Upgradelink anklicken!");
   
-  $upgrcode = uniqid(mt_rand(), true);
-  $upgrcode = sha1($upgrcode);
-  $upgrcode = substr($upgrcode, mt_rand(0, 32), 32);
+  $upgrcode = bin2hex(random_bytes(16));
   
   db_query('UPDATE pcs SET upgrcode=\'' . $upgrcode . '\' WHERE id=\'' . $pcid . '\' LIMIT 1');
     
@@ -1124,7 +1122,7 @@ switch($action)
   
   case 'subnet': // ------------------------- SUBNET ------------------------
   
-  $subnet=($_REQUEST['subnet'] ?? '');
+  $subnet=preg_replace('/[^a-z0-9]/i','',(string)($_REQUEST['subnet'] ?? '')); // wird ungefiltert ausgegeben
   if($subnet=='') $subnet=subnetfromip($pc['ip']);
   if((int)$subnet==0) 
   {

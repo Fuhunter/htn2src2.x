@@ -2,3 +2,4 @@ config.local.php
 calc-running.dat
 calc-stat.dat
 work.txt
+install.token

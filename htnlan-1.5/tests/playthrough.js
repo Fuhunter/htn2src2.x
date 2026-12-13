@@ -24,6 +24,9 @@
  */
 const { chromium } = require('playwright');
 const { execSync } = require('child_process');
+// Installations-Token: HTN_INSTALL_TOKEN (Docker) oder data/install.token (lokal)
+const INSTALL_TOKEN = () => process.env.HTN_INSTALL_TOKEN ||
+  require('fs').readFileSync(require('path').join(__dirname, '..', 'data', 'install.token'), 'utf8').trim();
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8104/').replace(/\/?$/, '/');
 const MYSQL = process.env.HTN_MYSQL || 'mysql -h127.0.0.1 -uhtn -phtnpass htn_lan';
@@ -79,6 +82,14 @@ async function install(page) {
   console.log('Install');
   await go(page, 'pub.php', 'start (redirects to installer)');
   if (!/install\.php/.test(page.url())) { fail('fresh game does not start the installer'); return; }
+  // Ohne Installations-Token kein Zugriff auf den Installer
+  await go(page, 'install.php?step=2', 'installer without token');
+  if (/name="pass"/.test(await page.content())) fail('installer is usable without install token');
+  await page.fill('input[name=install_token]', 'wrong-token');
+  await submitForm(page, 'form[action="install.php"]', 'installer: wrong token');
+  if (!/Falsches Installations-Token/.test(await page.content())) fail('wrong install token not rejected');
+  await page.fill('input[name=install_token]', INSTALL_TOKEN());
+  await submitForm(page, 'form[action="install.php"]', 'installer: token');
   await go(page, 'install.php?step=2', 'installer: database form');
   if (process.env.HTN_INSTALL_DB_USER) await page.fill('input[name=name]', process.env.HTN_INSTALL_DB_USER);
   if (process.env.HTN_INSTALL_DB_PASSWORD) await page.fill('input[name=pass]', process.env.HTN_INSTALL_DB_PASSWORD);
