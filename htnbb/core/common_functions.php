@@ -625,6 +625,28 @@ function bb_autologin_token($nick, $password_hash)
 }
 
 /**
+ * CSRF-Token für zustandsändernde Aktionen (an die Session gebunden).
+ **/
+function bb_csrf_token()
+{
+  global $usr;
+  $sess = ($usr instanceof user ? (string)$usr->sess_id . '|' . (int)$usr->id : '');
+  return substr(hash_hmac('sha256', 'csrf|' . $sess, DB_PASSWORD . '<-|csrf|->' . DB_NAME), 0, 32);
+}
+
+/**
+ * Bricht ab, wenn das CSRF-Token (GET oder POST, Parameter "ct") fehlt oder falsch ist.
+ **/
+function bb_csrf_check()
+{
+  $given = (string)($_POST['ct'] ?? ($_GET['ct'] ?? ''));
+  if($given === '' || !hash_equals(bb_csrf_token(), $given))
+  {
+    message_die('Ungültiges Sicherheits-Token. Bitte lade die Seite neu und versuche es erneut.');
+  }
+}
+
+/**
  * Setzt (oder löscht, bei $value === false) einen Cookie des Boards.
  * Host-only (kein Domain-Attribut, funktioniert also auch mit Port im Host), HttpOnly, SameSite=Lax.
  **/

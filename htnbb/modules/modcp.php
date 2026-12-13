@@ -51,6 +51,8 @@ class htnbb_module_modcp extends i_htnbb_module
       message_die('Keine Berechtigung.');
     }
     
+    bb_csrf_check();
+    
     db_query('UPDATE topics SET locked = IF(locked = 1, 0, 1) WHERE id = ' . $topic_id . ' LIMIT 1');
     
     bb_redir('browse', array('topic', $topic_id), 'rnd=' . random_string(8));
@@ -78,6 +80,7 @@ class htnbb_module_modcp extends i_htnbb_module
     
     if(isset($_POST['forum']))
     {
+      bb_csrf_check();
       $new_forum_id = (int)$_POST['forum'];
       
       $new_forum = db_query_fetch('SELECT id, last_post_id, last_post_time FROM forums WHERE id = ' . $new_forum_id);
@@ -151,6 +154,8 @@ class htnbb_module_modcp extends i_htnbb_module
     {
       message_die('Keine Berechtigung.');
     }
+    
+    bb_csrf_check();
     
     /*include 'core/memcache.php';
     htnbb_memcache_delete_thread($topic_id); // make sure cache stays up2date */

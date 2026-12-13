@@ -78,7 +78,7 @@ class htnbb_module_admincp extends i_htnbb_module
     
     $r_groups = db_query('SELECT id, name, hidden, undeletable, rank_icon, rank_name FROM `groups`');
     
-    if(getifset($_GET, 'save') == 1)
+    if(getifset($_GET, 'save') == 1 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && bb_csrf_check() === null)
     {
       while($group = $r_groups->fetch_object())
       {
@@ -135,7 +135,7 @@ class htnbb_module_admincp extends i_htnbb_module
       $perms[$perm->forum_id][$perm->action] = 1;
     }
     
-    if(getifset($_GET, 'save') == 1)
+    if(getifset($_GET, 'save') == 1 && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST' && bb_csrf_check() === null)
     {
       foreach($perms as $forum_id => $forum_perms)
       {

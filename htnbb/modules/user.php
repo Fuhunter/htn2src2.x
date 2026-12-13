@@ -365,47 +365,46 @@ class htnbb_module_user extends i_htnbb_module
   {
     global $user_logged_in, $error_occured, $error_msg, $ignore_errors;
     
-    $nick = trim(getifset($_POST, 'nick'));
-    $email = trim(getifset($_POST, 'email'));
+    $nick = trim((string)getifset($_POST, 'nick'));
+    $email = trim((string)getifset($_POST, 'email'));
+    
+    // Schritt 2: Bestätigungslink aus der Mail -> erst jetzt wird das Passwort geändert
+    if(isset($_GET['confirm']))
+    {
+      $uid = (int)$_GET['confirm'];
+      $exp = (int)($_GET['exp'] ?? 0);
+      $key = (string)($_GET['k'] ?? '');
+      $user = ($uid > 0 ? user::load($uid) : false);
+      if(!$user || $exp < time() || !hash_equals(lostpassword_token($user, $exp), $key))
+      {
+        message_die('Dieser Link ist ungültig oder abgelaufen.');
+      }
+      include 'core/initial_password_generator.php';
+      $new_pw = generate_initial_password();
+      $user->set_val('password', bb_password_hash($new_pw));
+      message_die('Dein neues Passwort lautet: ' . htmlspecialchars($new_pw) . '<br />Bitte ändere es nach dem Login.', 'info', 'Information');
+    }
     
     if(getifset($_GET, 'sent') == 1)
     {
-      $user = user::load($nick, 'name');
-      
       if(MAIL_DISABLED)
       {
         message_die('Auf diesem Server ist der Mailversand abgeschaltet. Bitte wende dich an einen Administrator.');
       }
-      elseif(!$user)
-      {
-        handle_error('Einen Account mit diesem Nickname gibt es nicht.');
-      }
-      elseif(strcasecmp($user->email, $email) != 0)
-      {
-        handle_error('Die eingegebene Email-Adresse stimmt nicht mit der zu diesem Account gespeicherten überein.');
-      }
       
-      if(!$error_occured)
+      $user = user::load($nick, 'name');
+      
+      // Mail nur verschicken, wenn Nick und Adresse passen; die Antwort verrät das aber nicht.
+      if($user && $email != '' && strcasecmp($user->email, $email) == 0)
       {
-        include 'core/initial_password_generator.php';
-
-        $new_pw = generate_initial_password();
+        $exp = time() + 3600;
+        $link = bb_base_url() . bb_url('user', 'lostpassword', 'confirm=' . (int)$user->id . '&exp=' . $exp . '&k=' . lostpassword_token($user, $exp), false);
         
-        $success = bb_mail($user->email, BOARD_TITLE . ': Neues Passwort', 'Hallo ' . $user->name . ',' . LF . LF .
-          'Du hast ein neues Passwort angefordert. Hier kommt es:' . LF . LF . 'Benutzername: ' . $user->name . LF .
-          'Passwort: ' . $new_pw . LF);
-        
-        if($success)
-        {
-          $user->set_val('password', bb_password_hash($new_pw));
-          message_die('Rufe jetzt deine Emails ab, dort findest du dein neues Passwort.', 'info', 'Information');
-        }
-        else
-        {
-          message_die('Die eMail konnte nicht verschickt werden, da ein Fehler auftrat!');
-        }
-        
+        bb_mail($user->email, BOARD_TITLE . ': Neues Passwort', 'Hallo ' . $user->name . ',' . LF . LF .
+          'Für deinen Account wurde ein neues Passwort angefordert. Wenn du das warst, öffne innerhalb einer Stunde diesen Link:' . LF . LF .
+          $link . LF . LF . 'Wenn nicht, ignoriere diese Mail einfach; dein Passwort bleibt unverändert.' . LF);
       }
+      message_die('Falls Nickname und Email-Adresse zusammenpassen, wurde dir ein Bestätigungslink geschickt. Dein Passwort wird erst geändert, wenn du ihn öffnest.', 'info', 'Information');
     }
     
     include(SHOW_TEMPLATE_FILE);
@@ -454,5 +453,10 @@ class htnbb_module_user extends i_htnbb_module
   
 }
 
-
-?>
+/**
+ * Token für den Passwort-Bestätigungslink. Wird mit der Passwortänderung ungültig (einmalig nutzbar).
+ **/
+function lostpassword_token($user, $exp)
+{
+  return substr(hash_hmac('sha256', 'lostpw|' . (int)$user->id . '|' . (int)$exp, $user->password . '<-|lp|->' . DB_PASSWORD . DB_NAME), 0, 40);
+}

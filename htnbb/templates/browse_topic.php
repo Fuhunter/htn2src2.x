@@ -40,7 +40,7 @@ if($user_logged_in)
 
 if(in_array(A_CLOSE_TOPIC, $permissions))
 {
-  $menu_line .= ' | <a href="' . bb_url('modcp', 'toggleclosedtopic', 'topic=' . $topic_id) . '">Thema ' . ($topic->locked ? ' wiedereröffnen' : 'schließen') . '</a>';
+  $menu_line .= ' | <a href="' . bb_url('modcp', 'toggleclosedtopic', 'topic=' . $topic_id . '&ct=' . bb_csrf_token()) . '">Thema ' . ($topic->locked ? ' wiedereröffnen' : 'schließen') . '</a>';
 }
 
 if(in_array(A_MOVE_TOPICS, $permissions))
@@ -122,7 +122,7 @@ while($post = ($is_memcached ? current($memcache_data->reply_data) : $r_posts->f
   }
   if($others_post_deletion_permitted)
   {
-    echo '&nbsp;' . htnhtml::small_gray_icon('delete', bb_url('modcp', 'delete', ($post->id == $topic->first_post_id ? 'topic='.$topic->id : 'post='.$post->id)), ($post->id == $topic->first_post_id ? 'ganzes Topic' : 'Post').' löschen', true, 'Wirklich löschen?');
+    echo '&nbsp;' . htnhtml::small_gray_icon('delete', bb_url('modcp', 'delete', ($post->id == $topic->first_post_id ? 'topic='.$topic->id : 'post='.$post->id) . '&ct=' . bb_csrf_token()), ($post->id == $topic->first_post_id ? 'ganzes Topic' : 'Post').' löschen', true, 'Wirklich löschen?');
   }
   if($reply_permitted)
   {
