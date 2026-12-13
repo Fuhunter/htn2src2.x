@@ -261,6 +261,7 @@ switch ($action)
             CS_KONVENTIONIST && $usr['clusterstat'] != CS_COADMIN)
         {
             $gres->simple_message('Du hast dazu keine Rechte!');
+            exit;
         }
 
 

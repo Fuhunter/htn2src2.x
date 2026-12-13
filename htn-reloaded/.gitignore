@@ -12,3 +12,4 @@
 /data/reloadsperre_IPs.dat
 !.gitkeep
 node_modules/
+/data/install.token

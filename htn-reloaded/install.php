@@ -59,6 +59,35 @@ if ($htn_installed) {
     exit;
 }
 
+// Installations-Token: Nur wer Zugriff auf den Server hat, darf (neu) installieren -
+// auch wenn die Datenbank gerade nicht erreichbar ist. Das Token steht in
+// HTN_INSTALL_TOKEN oder wird beim ersten Aufruf zufällig in data/install.token erzeugt
+// (und ins Server-Log geschrieben).
+$install_token = (string)getenv('HTN_INSTALL_TOKEN');
+if ($install_token === '') {
+    $tf = __DIR__ . '/data/install.token';
+    if (!is_file($tf)) {
+        if (!is_dir(__DIR__ . '/data')) @mkdir(__DIR__ . '/data', 0775, true);
+        @file_put_contents($tf, bin2hex(random_bytes(12)));
+        @chmod($tf, 0600);
+        error_log('HTN Installations-Token: ' . trim((string)@file_get_contents($tf)) . ' (steht auch in data/install.token)');
+    }
+    $install_token = trim((string)@file_get_contents($tf));
+}
+$given_token = (string)($_POST['install_token'] ?? ($_COOKIE['htn_install_token'] ?? ''));
+if ($install_token === '' || !hash_equals($install_token, $given_token)) {
+    echo '<!DOCTYPE html><html><head><meta charset="UTF-8"><title>HackTheNet Installation</title></head><body><h2>HackTheNet Installation</h2>';
+    if ($install_token === '') echo '<p>data/ ist nicht beschreibbar - Installation nicht möglich.</p>';
+    else {
+        if ($given_token !== '') echo '<p style="color:red">Falsches Installations-Token.</p>';
+        echo '<p>Bitte das Installations-Token eingeben. Es steht in <i>data/install.token</i> auf dem Server (bzw. in HTN_INSTALL_TOKEN) und im Server-Log.</p>';
+        echo '<form method="post" action="install.php"><input type="password" name="install_token" size="30"> <input type="submit" value="Weiter"></form>';
+    }
+    echo '</body></html>';
+    exit;
+}
+setcookie('htn_install_token', $install_token, array('httponly' => true, 'samesite' => 'Strict', 'path' => '/'));
+
 $step = (string)($_GET['step'] ?? '1');
 $lang = preg_match('/^[a-z]{2}$/', (string)($_POST['lang'] ?? '')) ? $_POST['lang'] : DEFAULT_LANG;
 
@@ -158,7 +187,7 @@ case '4':
     if (!filter_var($admin_mail, FILTER_VALIDATE_EMAIL)) { back_link('Ungültige E-Mail-Adresse.'); break; }
 
     if ($reinstall) {
-        if (!hash_equals((string)$db_password, (string)($_POST['pass'] ?? ''))) { back_link('Falsches Datenbank-Passwort.'); break; }
+        if ((string)$db_password === '' || !hash_equals((string)$db_password, (string)($_POST['pass'] ?? ''))) { back_link('Falsches Datenbank-Passwort.'); break; }
         $host = $db_host; $port = (int)dbPort; $user = $db_username; $pass = $db_password; $database = $database_name;
     } else {
         $host = trim((string)($_POST['host'] ?? 'localhost'));

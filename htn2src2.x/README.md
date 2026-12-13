@@ -30,13 +30,16 @@ Registrierung angezeigt. Das Admin-Panel erreicht man als `Administrator` über 
   `mysql -u root --default-character-set=utf8mb4 htn_server1 < DATABASE.DUMP.SQL`
 * Zugangsdaten in `config.php` eintragen oder per Umgebungsvariablen setzen:
   `HTN_DB_HOST`, `HTN_DB_PORT`, `HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME` (Standard `htn_server1`),
-  optional `HTN_DB_PREFIX`, `HTN_ADMIN_EMAIL`, `HTN_ACTIVATION_PER_EMAIL=0`, `HTN_TIMEZONE`, `HTN_DEBUG=1`
+  optional `HTN_DB_PREFIX`, `HTN_ADMIN_EMAIL`, `HTN_ACTIVATION_PER_EMAIL=0`, `HTN_TIMEZONE`, `HTN_DEBUG=1`,
+  `HTN_TRUST_PROXY=1` (IP aus `X-Forwarded-For`, nur hinter eigenem Reverse-Proxy)
 * Das Verzeichnis `data/` muss für den Webserver beschreibbar sein (`chown -R www-data data`)
 
 Bestehende Datenbanken aus der PHP-4-Zeit werden mit
 `mysql --default-character-set=utf8mb4 htn_server1 < migrations/001-mysql8-php85.sql` aktualisiert
 (vorher Backup!). Alte MD5-Passwörter funktionieren weiter und werden beim nächsten Login automatisch
 auf `password_hash()` umgestellt.
+Danach zusätzlich `migrations/002-security.sql` einspielen: früher ungefiltert gespeicherte PC-Namen
+werden entschärft (kann gefahrlos mehrfach laufen; neue Datenbanken aus dem Dump brauchen es nicht).
 
 ## Was wurde geändert?
 

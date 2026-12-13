@@ -60,7 +60,8 @@ class gres
     {
         //------------------------- NO!!! -------------------------------
         simple_message('Ung&uuml;ltige Anforderung!<br /><span style="font-size:10pt;">(Code: ' .
-            $code . ')</font>');
+            htmlspecialchars((string)$code) . ')</span>');
+        exit; // nach einer Ablehnung nie weiterarbeiten
     }
 
     function NiceTime($ts = 0)

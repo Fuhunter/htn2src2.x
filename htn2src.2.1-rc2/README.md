@@ -38,6 +38,7 @@ auf `password_hash()` umgestellt).
 | `HTN_NEW_IMAGES_CODE` | Geheimer Code, um `new_images.php` per Browser aufzurufen (leer = gesperrt) |
 | `HTN_TIMEZONE` | Zeitzone (Standard `Europe/Berlin`) |
 | `HTN_DEBUG=1` | SQL-Fehler im Browser anzeigen (nur zur Entwicklung) |
+| `HTN_TRUST_PROXY=1` | IP aus `X-Forwarded-For` übernehmen – nur hinter einem eigenen Reverse-Proxy setzen |
 
 Die Captcha-Bilder werden einmalig erzeugt mit `php new_images.php 1` (Server-Nummer);
 der Docker-Container macht das beim Start automatisch, wenn `HTN_VISUAL_CONFIRMATION=1` gesetzt ist.
@@ -45,6 +46,8 @@ der Docker-Container macht das beim Start automatisch, wenn `HTN_VISUAL_CONFIRMA
 Bestehende Datenbanken aus der PHP-4-Zeit werden mit
 `mysql htn_server1 < migrations/001-mysql8-php85.sql` aktualisiert. Alte MD5-Passwörter
 funktionieren weiter und werden beim nächsten Login automatisch auf `password_hash()` umgestellt.
+Danach zusätzlich `migrations/002-security.sql` einspielen: früher ungefiltert gespeicherte PC-Namen
+werden entschärft (kann gefahrlos mehrfach laufen; neue Datenbanken aus dem Dump brauchen es nicht).
 
 ## Was wurde geändert?
 
