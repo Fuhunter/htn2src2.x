@@ -35,7 +35,7 @@ class htnbb_module_search extends i_htnbb_module
    **/
   public function search()
   {
-    global $user_logged_in, $error_occured, $error_msg, $ignore_errors;
+    global $user_logged_in, $error_occured, $error_msg, $ignore_errors, $usr;
     
     $exec = (getifset($_GET, 'exec') == 1);
     $results = array();
@@ -55,7 +55,7 @@ class htnbb_module_search extends i_htnbb_module
       // und los geht's:
       $r = ($query === '' ? false : db_query('SELECT topic_id, id AS post_id, subject, text, time, (SELECT subject FROM posts p2 WHERE p2.id=(SELECT first_post_id FROM topics t2 WHERE t2.id=p.topic_id)) AS topic_subject, '.
         'MATCH (subject, text) AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) AS `rank` FROM posts p WHERE MATCH (subject, text) '.
-        'AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) ORDER BY `rank` DESC, topic_id ASC, post_id ASC LIMIT 200'));
+        'AGAINST(\'' . $pquery . '\' IN BOOLEAN MODE) AND ' . search_readable_topics_sql($usr) . ' ORDER BY `rank` DESC, topic_id ASC, post_id ASC LIMIT 200'));
       
       $results = array();
       
@@ -95,4 +95,16 @@ class htnbb_module_search extends i_htnbb_module
 }
 
 
-?>
+
+/**
+ * SQL-Bedingung: nur Beiträge aus Foren, die der Benutzer lesen darf
+ * (sonst würde die Suche Texte aus internen Foren verraten).
+ **/
+function search_readable_topics_sql($usr)
+{
+  $uid = ($usr instanceof user ? (int)$usr->id : 0);
+  $gid_sql = ($uid != 0 ? 'IN (SELECT group_id FROM user_groups WHERE user_id = ' . $uid . ')' : '= ' . (int)GUEST_GROUP);
+  return 'p.topic_id IN (SELECT t.id FROM topics t WHERE t.forum_id IN (SELECT gp.forum_id FROM group_permissions gp WHERE gp.group_id ' .
+    $gid_sql . ' AND gp.action = \'' . prepare_string_for_query(A_READ_TOPICS) . '\'))';
+}
+

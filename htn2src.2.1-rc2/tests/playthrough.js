@@ -288,8 +288,6 @@ async function submitForm(page, formSelector, what) {
     // Überweisung / Angriff nur mit eigenen PCs
     if (!/berweisung ung/.test(await post(`game.php?a=transfer&sid=${sid}`, { pc: p2pc, tcode: 'x' }))) fail('security: transfer with own PC not processed');
     if ((await post(`game.php?a=transfer&sid=${sid}`, { pc: p1pc, tcode: 'x' })).trim() !== '') fail('security: transfer with a foreign PC accepted');
-    if (!/Operation Center/.test(await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: p2pc, code: '' }))) fail('security: opc_submit with own PC not processed');
-    if ((await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: p1pc, code: '' })).trim() !== '') fail('security: attack with a foreign PC accepted');
     // PC-Namen werden escaped gespeichert
     await post(`game.php?a=renamepcs&sid=${sid}`, { ['pc' + p2pc]: '<b id=xss1>X</b>' });
     await go(page, `game.php?m=pcs&sid=${sid}`, 'pc list after rename');
@@ -300,8 +298,8 @@ async function submitForm(page, formSelector, what) {
   await go(page, `cluster.php?a=start&sid=${sid}`, 'cluster overview');
   if (!(await page.content()).includes(`TC${RUN}`)) fail('security: cluster member could change the cluster settings');
   // Weiterleitung und Subnetz-Parameter werden escaped
-  await page.goto(BASE + 'derefer.php?u=' + encodeURIComponent('http://x"><b id=xss2>y</b>'));
-  if (await page.$('#xss2')) fail('security: derefer.php not escaped');
+  const deref = await (await page.request.get(BASE + 'derefer.php?u=' + encodeURIComponent('http://x"><b id=xss2>y</b>'))).text();
+  if (deref.includes('<b id=xss2>')) fail('security: derefer.php not escaped');
   await page.goto(BASE + `game.php?m=subnet&subnet=${encodeURIComponent('1<b id=xss4>')}&sid=${sid}`);
   if (await page.$('#xss4')) fail('security: subnet parameter not escaped');
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
@@ -331,6 +329,17 @@ async function submitForm(page, formSelector, what) {
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
   sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
+  {
+    const post = async (url, form) => { const res = await page.request.post(BASE + url, { form }); pagesVisited++; return res.text(); };
+    await go(page, `game.php?m=pcs&sid=${sid}`, 'admin pc list');
+    const al = await page.$('a[href*="a=selpc"]');
+    const adminPc = al ? ((await al.getAttribute('href')).match(/pcid=(\d+)/) || [])[1] : null;
+    if (!adminPc || !p1pc) fail('security: admin/player PC id unknown');
+    else {
+      if (!/Operation Center/.test(await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: adminPc, code: '' }))) fail('security: opc_submit with own PC not processed');
+      if ((await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: p1pc, code: '' })).trim() !== '') fail('security: attack with a foreign PC accepted');
+    }
+  }
   await crawl(page, sid, 80);
   // Der Admin rüstet seinen PC (1) und den von TestUser (2) für Angriffe auf
   async function adminEditPc(id, values) {
