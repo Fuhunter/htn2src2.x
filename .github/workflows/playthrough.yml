@@ -12,11 +12,14 @@ jobs:
       matrix:
         include:
           - { project: htn2src.2.0-RC5, path: / }
-#          - { project: htn2src.2.1-rc2, path: / }  # enabled when ported
-#          - { project: htn2src2.x,      path: / }  # enabled when ported
+          - { project: htn2src.2.1-rc2, path: /, dbcmd: 'docker compose exec -T db mysql -uhtn -phtn htn_server1 -N -e' }
+          - { project: htn2src2.x,      path: /, sql: 'docker compose exec -T db mysql -uhtn -phtn htn_server1' }
 #          - { project: htn-reloaded,    path: / }  # enabled when ported
           - { project: htnlan-1.5,      path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htnlan' }
           - { project: htnbb,           path: /forum/ }
+    env:
+      # 2.1-rc2: also test the anti-bot images (off by default)
+      HTN_VISUAL_CONFIRMATION: '1'
     defaults:
       run:
         working-directory: ${{ matrix.project }}
@@ -53,6 +56,10 @@ jobs:
           HTN_MAKE_ADMIN: docker compose exec -T web php /var/www/html/forum/make_admin.php
           # htnlan: the test reads captcha solutions from the database
           HTN_MYSQL: ${{ matrix.mysql }}
+          # 2.1-rc2: the test reads captcha solutions from the database
+          HTN_TEST_DB_CMD: ${{ matrix.dbcmd }}
+          # 2.x: the test reads registration codes from the database
+          HTN_SQL: ${{ matrix.sql }}
         run: node tests/playthrough.js
 
       - name: No PHP errors, warnings or deprecations

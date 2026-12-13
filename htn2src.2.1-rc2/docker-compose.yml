@@ -27,6 +27,12 @@ services:
       HTN_TIMEZONE: ${HTN_TIMEZONE:-Europe/Berlin}
     volumes:
       - game-data:/var/www/html/data
+    healthcheck:
+      # beim ersten Start mit Captcha werden erst die Bilder erzeugt
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/"]
+      interval: 5s
+      start_period: 120s
+      retries: 30
     depends_on:
       db:
         condition: service_healthy
