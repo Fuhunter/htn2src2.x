@@ -168,6 +168,7 @@ if (time()>=$newround+$round_duration-(60*60) && $newround>0) {
 	$sql="TRUNCATE TABLE `verify_imgs`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
 	$sql="TRUNCATE TABLE `win`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
 	$sql="INSERT INTO `win` VALUES(1, 1, 0, ".$new_round.", 0, ".$new_round.", 0, '');";
+	$db_result=db_raw_query($sql) OR die('Fehler win: '.db_error());
 	if (($_GET['adminsql'] ?? '')=="") {
 		$sql="INSERT INTO `clusters` VALUES (2, \"Administratoren\", \"::root::\", \"00:12 Der Cluster wird durch Administrator gegr&uuml;ndet!\", 1, 19, \"\", 3595, \"\", \"\", \"Wichtig\", \"Allgemein\", \"Alte Beitr&auml;ge\", \"yes\", 0, \"\", 0, 0, 0, \"Only Admins\", \"\", \"\", \"\", \"nein\");"; 
 		$db_result=db_raw_query($sql) OR die('Fehler cluster: '.db_error()); 

@@ -84,7 +84,7 @@ switch($action)
   $pccnt=count($a); # Anzahl PCs
   
   $da = false;  // Distributed Attack verfügbar?
-  $sql = db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).';');
+  $sql = db_query('SELECT * FROM pcs WHERE owner='.(int)($usr['id']).';');
   while($x = db_fetch_assoc($sql))
   {
     processupgrades($x);
@@ -759,7 +759,7 @@ if($found==true) {
   }
   else
   {
-    $sql=db_query('SELECT id,name,ip,country,points,credits,rh,lrh FROM pcs WHERE owner='.db_escape($usr['id']).$ord.';');
+    $sql=db_query('SELECT id,name,ip,country,points,credits,rh,lrh FROM pcs WHERE owner='.(int)($usr['id']).$ord.';');
   }
   while($x=db_fetch_assoc($sql))
   {
@@ -1157,7 +1157,7 @@ if($found==true) {
       $c=getcluster($dat[1]);
       $c['money']+=$dat[3];
       $c['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] spendet dem Cluster '.$dat[3].' Credits.'.LF.$c['events'];
-      db_query('UPDATE clusters SET money=\''.db_escape($c['money']).'\',events=\''.db_escape($c['events']).'\' WHERE id='.db_escape($c['id']));
+      db_query('UPDATE clusters SET money=\''.db_escape($c['money']).'\',events=\''.db_escape($c['events']).'\' WHERE id='.(int)($c['id']));
       $msg='Dem Cluster '.$c['code'].' wurden '.$dat['2'].' Credits &uuml;berwiesen!';
     }
         

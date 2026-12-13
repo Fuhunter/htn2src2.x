@@ -421,7 +421,7 @@ switch($action)
         if($usr['lastmail']+15 <= $ts || $localhost || $usrid==1) 
         {
           
-          $r=db_query('SELECT mail FROM mails WHERE user='.db_escape($recip['id']).' AND box=\'in\'');
+          $r=db_query('SELECT mail FROM mails WHERE user='.(int)($recip['id']).' AND box=\'in\'');
           $cnt=db_num_rows($r);
           if($cnt<getmaxmailsforuser('in',$recip['bigacc'])) 
           {
@@ -443,7 +443,7 @@ switch($action)
               for($i=0;$i<$cnt;$i++) 
               {
                 $id=db_result($r,$i,'mail');
-                db_query('DELETE FROM mails WHERE mail='.db_escape($id));
+                db_query('DELETE FROM mails WHERE mail='.(int)($id));
               }
             }
             
@@ -727,7 +727,7 @@ switch($action)
   break;
   
   case 'transmit3': //------------------------- TRANSMIT 3 -------------------------------
-  $fn=$DATADIR.'/tmp/mail_transmit_'.($_REQUEST['code'] ?? '').'.txt';
+  $fn=$DATADIR.'/tmp/mail_transmit_'.preg_replace('/[^a-z0-9]/i', '', (string)($_REQUEST['code'] ?? '')).'.txt';
   if(file_exists($fn)==false) 
   {
     simple_message('FEHLER!'); exit; 
@@ -836,7 +836,7 @@ function getcheckedmail_str($boxid,$prefix='c')
   
   foreach ($a as $item) 
   {
-    $s.='mail='.db_escape($item).' OR ';
+    $s.='mail='.(int)($item).' OR ';
   }
   $s=substr($s,0,strlen($s)-4);
   

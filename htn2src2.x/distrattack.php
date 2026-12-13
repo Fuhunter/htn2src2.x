@@ -221,14 +221,14 @@ switch($action)
   
   case 'create_final': // -------------------------------- CREATE FINAL -------------------------------
   
-  $fn=$DATADIR.'/tmp/da_'.($_POST['code'] ?? '').'.txt';
+  $fn=$DATADIR.'/tmp/da_'.preg_replace('/[^a-z0-9]/i', '', (string)($_POST['code'] ?? '')).'.txt';
   if(file_exists($fn)==false) exit;
   echo '<div class="ok"><h3>Aktion ausgef&uuml;hrt</h3>'.LF.'<p>Die Distributed Attack wurde erstellt.</p>'.LF.'</div>'."\n";
   list($target,$credits,$item)=explode('|',file_get($fn));
   @unlink($fn);
   db_query('INSERT INTO distr_attacks VALUES(\'0\', \''.db_escape($clusterid).'\', \''.$pcid.'\', \''.$usrid.'\', \''.db_escape($target).'\', \''.db_escape($item).'\');');
   $id=db_insert_id();
-  db_query('INSERT INTO da_participants SET relative='.db_escape($id).', pc='.db_escape($pc['id']).', ip=\''.db_escape($pc['ip']).'\', owner='.$usrid.', owner_name=\''.db_escape($usr['name']).'\';');
+  db_query('INSERT INTO da_participants SET relative='.(int)($id).', pc='.(int)($pc['id']).', ip=\''.db_escape($pc['ip']).'\', owner='.$usrid.', owner_name=\''.db_escape($usr['name']).'\';');
   #echo mysql_error();
   $pc['credits']-=$credits;
   db_query('UPDATE pcs SET credits='.db_escape($pc['credits']).' WHERE id='.$pcid.';');
@@ -248,7 +248,7 @@ switch($action)
     echo '<form action="distrattack.php?sid='.$sid.'&amp;da='.$a['id'].'&amp;page=join2" method="post">'."\n";
     echo '<table>';
     $gcnt=0;
-    $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).' ORDER BY points DESC;');
+    $sql=db_query('SELECT * FROM pcs WHERE owner='.(int)($usr['id']).' ORDER BY points DESC;');
     while($x=db_fetch_assoc($sql))
     {
       if(isavailh('da',$x)!=true) continue;
@@ -353,7 +353,7 @@ switch($action)
   <table>';
   
   $gcnt=0;
-  $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).';');
+  $sql=db_query('SELECT * FROM pcs WHERE owner='.(int)($usr['id']).';');
   while($x=db_fetch_assoc($sql))
   {
     if(isavailh('da',$x)!=true) continue;
@@ -418,7 +418,7 @@ switch($action)
   $gcnt=0;
   while($a=db_fetch_assoc($r)) 
   {
-    $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).';');
+    $sql=db_query('SELECT * FROM pcs WHERE owner='.(int)($usr['id']).';');
     while($xpc=db_fetch_assoc($sql))
     {
       if(($_POST['pc'.$xpc['id']] ?? '')!=1) continue;
@@ -455,7 +455,7 @@ switch($action)
     if(isset($a['id'])==true && $a['cluster']==$clusterid) 
     {
       db_query('DELETE FROM distr_attacks WHERE id='.(int)$a['id'].' LIMIT 1;');
-      db_query('DELETE FROM da_participants WHERE relative='.db_escape($a['id']).';');
+      db_query('DELETE FROM da_participants WHERE relative='.(int)($a['id']).';');
       echo '<div class="important"><h3>Abgebrochen</h3><p>Distributed Attack abgebrochen!</p></div>';
     }
   }
@@ -611,7 +611,7 @@ switch($action)
         }
       }
       
-      db_query('DELETE FROM da_participants WHERE relative='.$i.';');
+      db_query('DELETE FROM da_participants WHERE relative='.(int)$i.';');
     }
     else echo '<div class="error"><h3>Fehler</h3><p>Es m&uuml;ssen sich noch andere User dem Angriff anschlie&szlig;en!</p></div>';
   }

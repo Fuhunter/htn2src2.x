@@ -375,7 +375,7 @@ case 'lockacc':  // ----------------------------------- LOCK ACC ---------------
   if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   db_query('INSERT INTO logs SET type=\'lockuser\', usr_id=\''.$uid.'\', payload=\'locked by '.db_escape($usr['name']).'\';');
-  db_query('UPDATE users SET locked=\'yes\',locked_till=0,locked_by=\''.$usr['name'].'\',locked_reason=\'kein Grund angegeben\' WHERE id=\''.$uid.'\' LIMIT 1;');
+  db_query('UPDATE users SET locked=\'yes\',locked_till=0,locked_by=\''.db_escape($usr['name']).'\',locked_reason=\'kein Grund angegeben\' WHERE id=\''.$uid.'\' LIMIT 1;');
   #setuserval('locked','yes',$uid);
   header('Location: '.($_SERVER['HTTP_REFERER'] ?? ''));
 break;
@@ -412,13 +412,11 @@ case 'lockaccex2':  // ----------------------------------- LOCK ACC EX 2 -------
   }
   else
   {
-    $a=explode(' ',($_POST['till'] ?? ''));
-    $a[0]=explode('.', $a[0]);
-    $a[1]=explode(':', $a[1]);
-    // int mktime ( [int Stunde [, int Minute [, int Sekunde [, int Monat [, int Tag [, int Jahr [, int is_dst]]]]]]])
-    $ts=mktime($a[1][0], $a[1][1], $a[1][2], $a[0][1], $a[0][0], $a[0][2]);
+    // Format wie vorausgefüllt: TT.MM.JJJJ HH:MM:SS
+    $d=DateTime::createFromFormat('d.m.Y H:i:s', trim((string)($_POST['till'] ?? '')));
+    $ts=($d!==false ? $d->getTimestamp() : time()+24*60*60);
   }
-  db_query('UPDATE users SET locked=\'yes\',locked_till='.$ts.',locked_by=\''.$usr['name'].'\',locked_reason=\''.db_escape(($_POST['reason'] ?? '')).'\' WHERE id=\''.$uid.'\' LIMIT 1;');
+  db_query('UPDATE users SET locked=\'yes\',locked_till='.$ts.',locked_by=\''.db_escape($usr['name']).'\',locked_reason=\''.db_escape(($_POST['reason'] ?? '')).'\' WHERE id=\''.$uid.'\' LIMIT 1;');
   header('Location: user.php?sid='.$sid.'&user='.$uid.'&page=info');
 break;
 

@@ -498,7 +498,7 @@ switch($action)
     else $scluster='keiner';
     
     $spcs='';
-    $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($a['id']).' ORDER BY name ASC;');
+    $sql=db_query('SELECT * FROM pcs WHERE owner='.(int)($a['id']).' ORDER BY name ASC;');
     $pccnt=db_num_rows($sql);
     while($xpc=db_fetch_assoc($sql))
     {

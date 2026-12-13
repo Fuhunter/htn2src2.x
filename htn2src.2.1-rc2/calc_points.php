@@ -112,7 +112,7 @@ foreach($rank as $dat=>$points)
   #$platz++;
   $dat=explode(';', $dat);
   $dat[2]=(int)$dat[2];
-  db_query('INSERT INTO rank_users VALUES(0, \''.$dat[0].'\', \''.$dat[1].'\', '.$points.', \''.$dat[2].'\');');
+  db_query('INSERT INTO rank_users VALUES(0, \''.(int)$dat[0].'\', \''.db_escape($dat[1]).'\', '.(int)$points.', \''.$dat[2].'\');');
   db_query('UPDATE users SET points='.$points.', `rank`='.db_insert_id().' WHERE id='.$dat[0].' LIMIT 1;');
 }
 

@@ -320,7 +320,7 @@ if($hijack) {
 if (count($userpcs) >= 10) {
 
  $usrname = $usr['name'];
- $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 5) {
          $e.='Du musst mindestens 5 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -328,7 +328,7 @@ if (count($userpcs) >= 10) {
 if (count($userpcs) >= 20) {
 
  $usrname = $usr['name'];
- $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 10) {
          $e.='Du musst mindestens 10 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -336,7 +336,7 @@ if (count($userpcs) >= 20) {
 if (count($userpcs) >= 50) {
 
  $usrname = $usr['name'];
- $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 25) {
          $e.='Du musst mindestens 25 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -344,7 +344,7 @@ if (count($userpcs) >= 50) {
 if (count($userpcs) >= 100) {
 
  $usrname = $usr['name'];
- $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 50) {
          $e.='Du musst mindestens 50 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -352,7 +352,7 @@ if (count($userpcs) >= 100) {
 if (count($userpcs) >= 500) {
 
  $usrname = $usr['name'];
- $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 250) {
          $e.='Du musst mindestens 250 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -729,7 +729,7 @@ if($scan==1) { // ------------ SCAN ------------
       echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich! '.idtoname($key).' blockiert bis '.nicetime($t).'!</span><br />';
       $s='Auf deinen PC 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein erfolgreicher Angriff ver&uuml;bt: '.idtoname($key).' ist blockiert bis '.nicetime($t).'!<br />';
       #$remote2[di]=$key; $remote2[dt]=$t;
-      db_query('UPDATE pcs SET di=\''.db_escape($key).'\', dt=\''.db_escape($t).'\' WHERE id='.db_escape($remote['id']).';');
+      db_query('UPDATE pcs SET di=\''.db_escape($key).'\', dt=\''.db_escape($t).'\' WHERE id='.(int)($remote['id']).';');
     }
     else
     {
@@ -813,7 +813,7 @@ if($scan==1) { // ------------ SCAN ------------
         $remote2['lmupd']=time();
         $max=getmaxbb($remote2);
         if($remote2['credits']>$max) $remote2['credits']=$max;
-        db_query('UPDATE pcs SET lmupd=\''.db_escape($remote2['lmupd']).'\', credits=\''.db_escape($remote2['credits']).'\' WHERE id='.db_escape($remote2['id']).';');
+        db_query('UPDATE pcs SET lmupd=\''.db_escape($remote2['lmupd']).'\', credits=\''.db_escape($remote2['credits']).'\' WHERE id='.(int)($remote2['id']).';');
         $remote['credits']=$remote2['credits'];
       }
 
@@ -835,8 +835,8 @@ if($scan==1) { // ------------ SCAN ------------
         $remote2['credits']-=$credits;
         $local['credits']+=$credits;
         if($local['credits']>0 && $remote2['credits']>0) {
-          db_query('UPDATE pcs SET credits=\''.db_escape($remote2['credits']).'\' WHERE id='.db_escape($remote2['id']).';');
-          db_query('UPDATE pcs SET credits=\''.db_escape($local['credits']).'\' WHERE id='.db_escape($local['id']).';');
+          db_query('UPDATE pcs SET credits=\''.db_escape($remote2['credits']).'\' WHERE id='.(int)($remote2['id']).';');
+          db_query('UPDATE pcs SET credits=\''.db_escape($local['credits']).'\' WHERE id='.(int)($local['id']).';');
         }
         echo '<span style="color:green;"><b>Der Angriff war erfolgreich! Du hast '.$credits.' Credits geklaut!</b></span><br /><br />';
         $s='Von deinem Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurden '.$credits.' Credits geklaut!<br />';
@@ -1105,14 +1105,14 @@ addtoattacklist();
 break;
 
 case 'chtext':
-$fn=$DATADIR.'/tmp/defacement_'.($_REQUEST['code'] ?? '').'.txt';
+$fn=$DATADIR.'/tmp/defacement_'.preg_replace('/[^a-z0-9]/i', '', (string)($_REQUEST['code'] ?? '')).'.txt';
 $i=@file_get($fn);
 $u=getuser($i);
 @unlink($fn);
 if($u['name'] != '') {
   $s=($_POST['text'] ?? '');
   if(strlen($s)>1024) $s=substr($s,0,1024);
-  db_query('UPDATE users SET infotext=\''.db_escape($s).'\' WHERE id='.db_escape($u['id']));
+  db_query('UPDATE users SET infotext=\''.db_escape($s).'\' WHERE id='.(int)($u['id']));
   header('Location: user.php?a=info&user='.$i.'&sid='.$sid);
 }
 break;

@@ -407,7 +407,7 @@ function AddSysMsg($user, $msg, $save=true)
       setuserval('newmail',$u['newmail'],$user);
       if($user==$usrid) $usr=$u;
     }
-    $r=db_query('SELECT * FROM sysmsgs WHERE user='.db_escape($user).' ORDER BY time ASC');
+    $r=db_query('SELECT * FROM sysmsgs WHERE user='.(int)($user).' ORDER BY time ASC');
     $max=15;
     $cnt=db_num_rows($r);
     if($cnt>$max) 
@@ -416,7 +416,7 @@ function AddSysMsg($user, $msg, $save=true)
       for($i=0;$i<$cnt;$i++) 
       {
         $id=db_result($r,$i,'msg');
-        db_query('DELETE FROM sysmsgs WHERE msg='.db_escape($id));
+        db_query('DELETE FROM sysmsgs WHERE msg='.(int)($id));
       }
     }
   }

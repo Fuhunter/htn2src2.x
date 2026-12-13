@@ -699,7 +699,9 @@ switch($action)
   break;
   
   case 'transmit3': //------------------------- TRANSMIT 3 -------------------------------
-  $fn=$DATADIR.'/tmp/mail_transmit_'.($_REQUEST['code'] ?? '').'.txt';
+  $code=(string)($_REQUEST['code'] ?? '');
+  if(!preg_match('/^[a-z0-9]+$/i', $code)) { simple_message('FEHLER!'); exit; }
+  $fn=$DATADIR.'/tmp/mail_transmit_'.$code.'.txt';
   if(file_exists($fn)==false) 
   {
     simple_message('FEHLER!'); exit; 
@@ -797,7 +799,7 @@ function getcheckedmail_str($boxid,$prefix='c')
 {
   global $usrid;
   
-  settype($a,'array');
+  settype($a,'array'); $s='';
   $result=db_query('SELECT mail FROM mails WHERE user=\''.$usrid.'\' AND box=\''.db_escape($boxid).'\'');
   
   while ($data=db_fetch_assoc($result)) 

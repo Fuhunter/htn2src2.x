@@ -6,9 +6,17 @@ set_time_limit(1200);
 define('IN_HTN',1);
 include 'gres.php';
 
-$secret_code = 'sdap432i';
-
-if(($_GET['code'] ?? '') != $secret_code) exit;
+// Erzeugt die 1000 Captcha-Bilder (GD). Aufruf per CLI: php new_images.php [server]
+// oder per HTTP mit ?code=<HTN_CAPTCHA_CODE> (nur wenn die Umgebungsvariable gesetzt ist).
+if (PHP_SAPI === 'cli') {
+    $_GET['server'] = $argv[1] ?? 1;
+} else {
+    $secret_code = (string)getenv('HTN_CAPTCHA_CODE');
+    if ($secret_code === '' || !hash_equals($secret_code, (string)($_GET['code'] ?? ''))) {
+        http_response_code(403);
+        exit;
+    }
+}
 
 $server = (int)($_GET['server'] ?? '');
 if($server == 0) $server = 1;
@@ -83,7 +91,7 @@ for($i=0; $i<1000; $i++)
   print_char(mt_rand(60, 70));
   
   imagepng($hImg, 'data/_server' . $server . '/verifyimgs/' . ($i+1) . '.png');
-  db_query('INSERT INTO verifyimgs SET id=' . ($i+1) . ', chars=\''. $chars . '\'');
+  db_query('INSERT INTO verifyimgs SET id=' . ($i+1) . ', `chars`=\''. db_escape($chars) . '\'');
   
 }
 die('ok');

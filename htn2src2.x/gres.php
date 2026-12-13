@@ -607,7 +607,7 @@ function delete_account($usrid)
     $c=$usr['cluster'];
     if($c!='') 
     {
-      $c=@db_num_rows(@db_query('SELECT * FROM users WHERE cluster='.db_escape($c)));
+      $c=@db_num_rows(@db_query('SELECT * FROM users WHERE cluster='.(int)($c)));
       if($c < 2) 
       {
         deletecluster($c,true);
@@ -618,7 +618,7 @@ function delete_account($usrid)
         $admins=@db_num_rows($r);
         if($usr['clusterstat']==1000 && $admins<2) 
         {
-          $r=db_query('SELECT * FROM users WHERE cluster='.db_escape($usr['cluster']).';');
+          $r=db_query('SELECT * FROM users WHERE cluster='.(int)($usr['cluster']).';');
           db_query('UPDATE users SET clusterstat=1000 WHERE id='.db_result($r,0,'id').';');
         }
       }

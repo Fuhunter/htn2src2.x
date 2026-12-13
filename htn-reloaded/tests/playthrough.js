@@ -11,8 +11,14 @@
  * is checked afterwards by tests/check-log.sh.
  *
  *   HTN_URL=http://localhost:8080/ node tests/playthrough.js
+ *
+ * If the server runs with HTN_VISUAL_CONFIRMATION=1 (hourly anti-bot captcha),
+ * set HTN_TEST_CAPTCHA_SQL to a command that runs SQL on the game database,
+ * e.g. "mysql -N -uhtn -phtnpass -h127.0.0.1 htn2". The test then reads the
+ * captcha code server-side and solves it. Off by default.
  */
 const { chromium } = require('playwright');
+const { execFileSync } = require('child_process');
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8080/').replace(/\/?$/, '/');
 const RUN = Date.now().toString(36).slice(-5);
@@ -42,9 +48,29 @@ async function check(page, what) {
   return true;
 }
 
+const CAPTCHA_SQL = process.env.HTN_TEST_CAPTCHA_SQL || '';
+let captchasSolved = 0;
+
+async function solveCaptcha(page) {
+  if (!CAPTCHA_SQL || !(await page.$('#confirm-session'))) return;
+  const sid = sidOf(page) || '';
+  if (!/^[0-9a-f]+$/.test(sid)) return;
+  const img = await page.getAttribute('#confirm-session img', 'src');
+  const r = await page.request.get(BASE + img);
+  if (r.headers()['content-type'] !== 'image/png' || (await r.body()).length < 100) fail('captcha image missing');
+  const parts = CAPTCHA_SQL.split(' ');
+  const code = execFileSync(parts[0], [...parts.slice(1), '-e',
+    `SELECT v.chars FROM users u JOIN verifyimgs v ON v.id=u.verifyimg WHERE u.sid='${sid}'`]).toString().trim();
+  await page.fill('input[name=chars]', code);
+  await Promise.all([page.waitForNavigation(), page.click('#confirm-session input[type=submit]')]);
+  if (await page.$('#confirm-session') || /falsch abgetippt/.test(await page.content())) fail('captcha not accepted');
+  else captchasSolved++;
+}
+
 async function go(page, url, what) {
   const resp = await page.goto(url.startsWith('http') ? url : BASE + url);
   if (resp && resp.status() >= 500) fail(`${what}: HTTP ${resp.status()}`);
+  await solveCaptcha(page);
   await check(page, what || url);
 }
 
@@ -78,6 +104,7 @@ async function login(page, nick, pwd) {
     await Promise.all([page.waitForNavigation(), page.click('#public-login input[type=submit]')]);
     // Beim ersten Login nach UPDATE_INTERVAL berechnet der Server die Punkte
     if (/Kalkulation der Punktest/.test(await page.content())) continue;
+    await solveCaptcha(page);
     await check(page, `login ${nick}`);
     const sid = sidOf(page);
     if (!sid) fail(`login ${nick} failed: ${page.url()}`);
@@ -133,6 +160,12 @@ async function submitForm(page, formSelector, what) {
   let sid = await login(page, p1, pw1);
   console.log(`Play as ${p1}`);
   await crawl(page, sid, 120);
+
+  // Seiten, die nicht verlinkt sind
+  await go(page, `forschung.php?page=start&sid=${sid}`, 'forschung');
+  await go(page, `search.php?sid=${sid}`, 'search form');
+  await go(page, `distrattack.php?a=list&sid=${sid}`, 'distributed attacks');
+  await go(page, `cboard.php?sid=${sid}`, 'cluster board without cluster');
 
   // PC auswählen und Upgrades starten
   await go(page, `game.php?m=start&sid=${sid}`, 'overview');
@@ -272,6 +305,7 @@ async function submitForm(page, formSelector, what) {
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   await browser.close();
+  if (CAPTCHA_SQL) console.log(`captchas solved: ${captchasSolved}`);
   console.log(`\n${pagesVisited} page loads, ${failures.length} failures`);
   process.exit(failures.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });

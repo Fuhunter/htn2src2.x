@@ -49,7 +49,7 @@ case 3: // PC von aktivem User aus dem Mittelfeld der Rangliste Credits schenken
   if(!$vpc) break;
   $plus=mt_rand(2000, 10000);
   $creds=$vpc['credits']+$plus;
-  db_query('UPDATE pcs SET credits=\''.db_escape($creds).'\' WHERE id='.db_escape($vpc['id']).';');
+  db_query('UPDATE pcs SET credits=\''.db_escape($creds).'\' WHERE id='.(int)($vpc['id']).';');
   addsysmsg($victim['id'], 'Auf deinen PC 10.47.'.$vpc['ip'].' ('.$vpc['name'].') wurde durch einen Wurm, der im Moment im Netz kursiert,
   die Summe von '.$plus.' Credits &uuml;berwiesen!');
   db_query('INSERT INTO logs SET type=\'worm_pcsendmoney\', usr_id=\''.db_escape($victim['id']).'\', payload=\'gave '.db_escape($plus).' credits to pc '.db_escape($vpc['id']).'\';');

@@ -1,0 +1,2 @@
+# Spieldaten (Registrierungen, Logins, Punkteberechnung) niemals direkt ausliefern
+Require all denied

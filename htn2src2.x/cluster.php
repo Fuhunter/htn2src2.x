@@ -244,13 +244,13 @@ if (($_POST['new'] ?? '') == "1") {
 					$anz2=db_num_rows($result);
 					db_query('UPDATE users SET newmail=\''.$anz.','.$anz2.'\' WHERE id=\''.$row['id'].'\';');
 				}
-           		$r=db_query('SELECT mail FROM mails WHERE user='.db_escape($usrid).' AND box=\'out\' ORDER BY time ASC');
+           		$r=db_query('SELECT mail FROM mails WHERE user='.(int)($usrid).' AND box=\'out\' ORDER BY time ASC');
            		$cnt=db_num_rows($r); $max=getmaxmails('out');
            		if($cnt>$max) {
               		$cnt=$cnt-$max;
               		for($i=0;$i<$cnt;$i++) {
                 	$id=db_result($r,$i,'mail');
-                	db_query('DELETE FROM mails WHERE mail='.db_escape($id));
+                	db_query('DELETE FROM mails WHERE mail='.(int)($id));
               		}
             	}
 				db_query('UPDATE users SET lastmail=\''.time().'\' WHERE id=\''.db_escape($usrid).'\'');
@@ -291,11 +291,11 @@ if (($_POST['new'] ?? '') == "1") {
 		</tr>
 		<tr id="messages-compose-subject">
 		<th>Betreff:</th>
-		<td><input name="subject" type="text" value="'.($_REQUEST['subject'] ?? '').'" /></td>
+		<td><input name="subject" type="text" value="'.safeentities((string)($_REQUEST['subject'] ?? '')).'" /></td>
 		</tr>
 		<tr id="messages-compose-text">
 		<th>Text:</th>
-		<td><textarea name="text" rows="5" cols="50" value="'.($_REQUEST['text'] ?? '').'></textarea></td>
+		<td><textarea name="text" rows="5" cols="50">'.safeentities((string)($_REQUEST['text'] ?? '')).'</textarea></td>
 		</tr>
 		<tr id="messages-compose-confirm">
 		<td colspan="2"><input type="submit" value="Absenden" /></td>
@@ -356,7 +356,7 @@ $c=explode('-',($_REQUEST['convent'] ?? ''));
 $c[0]=(int)$c[0];
 $c[1]=(int)$c[1];
 
-$sql='FROM cl_pacts WHERE cluster='.$clusterid.' AND partner='.db_escape($c[1]).' AND convent='.db_escape($c[0]).' LIMIT 1';
+$sql='FROM cl_pacts WHERE cluster='.$clusterid.' AND partner='.(int)($c[1]).' AND convent='.(int)($c[0]).' LIMIT 1';
 $r=db_query('SELECT * '.$sql.';');
 if(@db_num_rows($r)==1) {
   db_query('DELETE '.$sql.';');
@@ -365,7 +365,7 @@ if(@db_num_rows($r)==1) {
   $dat=getcluster($c[1]);
 
   $dat['events']=nicetime4().' Der Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] hat <i>'.$convent.'</i> mit euch annulliert!'.LF.$dat['events'];
-  db_query('UPDATE clusters SET events=\''.db_escape($dat['events']).'\' WHERE id='.db_escape($dat['id']));
+  db_query('UPDATE clusters SET events=\''.db_escape($dat['events']).'\' WHERE id='.(int)($dat['id']));
 
   $cluster['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] annulliert <i>'.$convent.'</i> mit dem Cluster [cluster='.$dat['id'].']'.$dat['code'].'[/cluster]!'.LF.$cluster['events'];
 
@@ -430,7 +430,7 @@ if($usr['clusterstat']==CS_ADMIN || $usr['clusterstat']==CS_WARLORD ||
 
 $dat=getcluster(($_POST['partner'] ?? ''),'code');
 if($dat==false) {
-  $error='Ein Cluster mit dem Code '.($_POST['partner'] ?? '').' existiert nicht!';
+  $error='Ein Cluster mit dem Code '.safeentities((string)($_POST['partner'] ?? '')).' existiert nicht!';
 } elseif($dat['id']==$clusterid) {
   $error='Du kannst keinen Vertrag mit dem eigenen Cluster abschlie&szlig;en!';
 } else {
@@ -439,7 +439,7 @@ if($dat==false) {
   $convent=cvCodeToString($type);
   $cname=htmlspecialchars($dat['code']);
   $dat['events']=nicetime4().' Der Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] hat <i>'.$convent.'</i> mit euch eingetragen.'.LF.$dat['events'];
-  db_query('UPDATE clusters SET events=\''.db_escape($dat['events']).'\' WHERE id='.db_escape($dat['id']));
+  db_query('UPDATE clusters SET events=\''.db_escape($dat['events']).'\' WHERE id='.(int)($dat['id']));
   db_query('INSERT INTO cl_pacts VALUES ('.$clusterid.', '.db_escape($type).', '.db_escape($dat['id']).');');
   $cluster['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] tr&auml;gt <i>'.$convent.'</i> mit dem Cluster [cluster='.$dat['id'].']'.$cname.'[/cluster] ein.'.LF.$cluster['events'];
   db_query('UPDATE clusters SET events=\''.db_escape($cluster['events']).'\' WHERE id='.$clusterid);
@@ -460,7 +460,7 @@ if(time() < $transfer_ts && $server == $t_limit_server && $tax>100)
 if($tax >= 0)
 {
   $cluster['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] setzt Mitgliedsbeitrag auf '.db_escape($tax).' Credits pro Tag'.LF.$cluster['events'];
-  db_query('UPDATE clusters SET events=\''.db_escape($cluster['events']).'\',tax='.db_escape($tax).' WHERE id='.$clusterid);
+  db_query('UPDATE clusters SET events=\''.db_escape($cluster['events']).'\',tax='.(int)($tax).' WHERE id='.$clusterid);
   header('Location: cluster.php?page=finances&sid='.$sid.'&ok='.urlencode('Die &Auml;nderungen wurden &uuml;bernommen.'));
 } else {
   header('Location: cluster.php?page=finances&sid='.$sid.'&error='.urlencode('Bitte eine Zahl eingeben.'));
@@ -625,13 +625,13 @@ if($usr['clusterstat']==CS_ADMIN)
     $uix=$udat['id'];
     if($uix==$usrid) continue;
     if(($_POST['kick'.$uix] ?? '')=='yes') { # User aus dem Cluster schmei&szlig;en?
-      db_query('UPDATE users SET cluster=\'\',cm=\'\',clusterstat=0 WHERE id='.db_escape($uix));
+      db_query('UPDATE users SET cluster=\'\',cm=\'\',clusterstat=0 WHERE id='.(int)($uix));
       $cluster['events']=nicetime4().' [usr='.$udat['id'].']'.$udat['name'].'[/usr] wird durch [usr='.$usrid.']'.$usr['name'].'[/usr] aus dem Cluster ausgeschlossen.'.LF.$cluster['events'];
       addsysmsg($udat['id'],'Du wurdest durch [usr='.$usrid.']{'.$usr['name'].'[/usr] aus dem Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] ausgeschlossen!');
     } else {
       $stat=(int)($_REQUEST['stat'.$uix] ?? '');
       if($udat['clusterstat']!=$stat) {
-        db_query('UPDATE users SET clusterstat=\''.db_escape($stat).'\' WHERE id='.db_escape($uix));
+        db_query('UPDATE users SET clusterstat=\''.db_escape($stat).'\' WHERE id='.(int)($uix));
         $cluster['events']=nicetime4().' [usr='.$udat['id'].']'.$udat['name'].'[/usr] erh&auml;lt durch [usr='.$usrid.']'.$usr['name'].'[/usr] den Status '.cscodetostring($stat).'.'.LF.$cluster['events'];
       }
     }
@@ -875,9 +875,9 @@ $x=GetCluster((int)($_REQUEST['cluster'] ?? ''));
 if($x!==false)
 {
 
-$r=db_query('SELECT * FROM cl_reqs WHERE cluster='.db_escape($x['id']).' AND dealed=\'yes\' AND user='.$usrid);
+$r=db_query('SELECT * FROM cl_reqs WHERE cluster='.(int)($x['id']).' AND dealed=\'yes\' AND user='.$usrid);
 if(@db_num_rows($r)<1) { simple_message('Der Antrag ist abgelaufen!'); exit; }
-db_query('DELETE FROM cl_reqs WHERE cluster='.db_escape($x['id']).' AND dealed=\'yes\' AND user='.$usrid);
+db_query('DELETE FROM cl_reqs WHERE cluster='.(int)($x['id']).' AND dealed=\'yes\' AND user='.$usrid);
 
 
 $members = db_num_rows(db_query('SELECT id FROM users WHERE cluster=\''.db_escape($x['id']).'\''));
@@ -891,7 +891,7 @@ if($members < MAX_CLUSTER_MEMBERS)
   }
   
   $x['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] tritt dem Cluster bei.'.LF.$x['events'];
-  db_query('UPDATE clusters SET events=\''.db_escape($x['events']).'\' WHERE id='.db_escape($x['id']).';');
+  db_query('UPDATE clusters SET events=\''.db_escape($x['events']).'\' WHERE id='.(int)($x['id']).';');
   
   setuserval('cm','');
   setuserval('cluster',$x['id']);
@@ -1312,21 +1312,21 @@ $cluster['money']-=$dat[2];
 if($dat[0]=='user') {
   $recip=getpc($dat[1]);
   $recip['credits']+=$dat[3];
-  db_query('UPDATE pcs SET credits=\''.db_escape($recip['credits']).'\' WHERE id='.db_escape($dat[1]));
+  db_query('UPDATE pcs SET credits=\''.db_escape($recip['credits']).'\' WHERE id='.(int)($dat[1]));
   $s='Der Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] hat dir '.$dat[2].' Credits auf deinen PC 10.47.'.$recip['ip'].' ('.$recip['name'].') &uuml;berwiesen.';
   if($dat[2]!=$dat[3]) $s.=' Abz&uuml;glich der Geb&uuml;hren hast du '.$dat[3].' Credits erhalten!';
   addsysmsg($recip['owner'],$s);
   $recip_usr=getUser($recip['owner']);
   $cluster['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] hat '.$dat[2].' Credits an [usr='.$recip_usr['id'].']'.$recip_usr['name'].'[/usr] überwiesen.'.LF.$cluster['events'];
-  db_query('UPDATE clusters SET money=\''.db_escape($cluster['money']).'\',events=\''.db_escape($cluster['events']).'\' WHERE id='.db_escape($cluster['id']));
+  db_query('UPDATE clusters SET money=\''.db_escape($cluster['money']).'\',events=\''.db_escape($cluster['events']).'\' WHERE id='.(int)($cluster['id']));
   $msg='&Uuml;berweisung an 10.47.'.$recip['ip'].' ('.$recip['name'].') ausgef&uuml;hrt!';
 } elseif($dat[0]=='cluster') {
   $c=getcluster($dat[1]);
   $c['money']+=$dat[3];
   $cluster['events']=nicetime4().' [usr='.$usrid.']'.$usr['name'].'[/usr] überweist '.$dat[3].' Credits an den Cluster [cluster='.$c['id'].']'.$c['code'].'[/cluster]'.LF.$cluster['events'];
   $c['events']=nicetime4().' Der Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] überweist dem Cluster '.$dat[3].' Credits.'.LF.$c['events'];
-  db_query('UPDATE clusters SET money=\''.db_escape($c['money']).'\',events=\''.db_escape($c['events']).'\' WHERE id='.db_escape($dat[1]));
-  db_query('UPDATE clusters SET money=\''.db_escape($cluster['money']).'\',events=\''.db_escape($cluster['events']).'\' WHERE id='.db_escape($cluster['id']));
+  db_query('UPDATE clusters SET money=\''.db_escape($c['money']).'\',events=\''.db_escape($c['events']).'\' WHERE id='.(int)($dat[1]));
+  db_query('UPDATE clusters SET money=\''.db_escape($cluster['money']).'\',events=\''.db_escape($cluster['events']).'\' WHERE id='.(int)($cluster['id']));
   $msg='Dem Cluster '.$c['code'].' wurden '.$dat[2].' Credits &uuml;berwiesen!';
 }
 db_query('INSERT INTO transfers VALUES(\''.$clusterid.'\', \'cluster\', \'' . $usrid . '\', \''.db_escape($dat[1]).'\', \''.db_escape($dat[0]).'\', \''.db_escape($recip['owner']).'\', \''.db_escape($dat[3]).'\', \''.time().'\');');
@@ -1399,7 +1399,7 @@ $r=db_query('SELECT * FROM cl_reqs WHERE cluster='.$clusterid.' AND dealed=\'no\
 while($data=db_fetch_assoc($r))
 {
   $u=getuser($data['user']);
-  if($u===false) { db_query('DELETE FROM cl_reqs WHERE user='.db_escape($data['user']).';'); continue; }
+  if($u===false) { db_query('DELETE FROM cl_reqs WHERE user='.(int)($data['user']).';'); continue; }
   echo '<tr><th><a href="user.php?page=info&sid='.$sid.'&user='.$u['id'].'" class="il">'.$u['name'].'</a></th>';
   echo '<td>'.$u['points'].'</td><td><tt>'.$data['comment'].'</tt></td>';
   echo '<td><input type="radio" name="u'.$u['id'].'" value="yes" /></td>';
@@ -1429,10 +1429,10 @@ while($data=db_fetch_assoc($r))
   $chs=($_POST['u'.$u['id']] ?? '');
   if($chs=='yes') {
     addsysmsg($u['id'],'Dein Aufnahmeantrag in den Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] wurde angenommen!<br />Klicke <a href="cluster.php?sid=%sid%&page=join&cluster='.$clusterid.'">hier</a> um deinen jetzigen Cluster zu verlassen und '.$cluster['code'].' beizutreten.');
-    $acstr.='user='.db_escape($u['id']).' OR ';
+    $acstr.='user='.(int)($u['id']).' OR ';
   } elseif($chs=='no') {
     addsysmsg($u['id'],'Dein Aufnahmeantrag in den Cluster [cluster='.$clusterid.']'.$cluster['code'].'[/cluster] wurde abgelehnt!');
-    $delstr.='user='.db_escape($u['id']).' OR ';
+    $delstr.='user='.(int)($u['id']).' OR ';
   }
 }
 
@@ -1485,7 +1485,7 @@ function conventlist($cid) { // ----------- CONVENTLIST -----------
 global $STYLESHEET, $REMOTE_FILES_DIR, $DATADIR, $clusterid,$cluster,$sid;
 $s=''; # PHP 8: Variablen initialisieren
 
-$r=db_query('SELECT cl_pacts.convent,clusters.code,clusters.id FROM (cl_pacts RIGHT JOIN clusters ON cl_pacts.partner=clusters.id) WHERE cl_pacts.cluster='.db_escape($cid).' ORDER BY clusters.code ASC;');
+$r=db_query('SELECT cl_pacts.convent,clusters.code,clusters.id FROM (cl_pacts RIGHT JOIN clusters ON cl_pacts.partner=clusters.id) WHERE cl_pacts.cluster='.(int)($cid).' ORDER BY clusters.code ASC;');
 #echo db_error();
 if (db_num_rows($r)>0) {
 $s='<table>'.LF.'<tr>'.LF.'<th>Cluster</th>'.LF.'<th>Vertrag</th>'.LF.'</tr>'."\n";

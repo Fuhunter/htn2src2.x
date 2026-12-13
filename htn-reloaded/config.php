@@ -21,7 +21,7 @@ $db_password = '';
 # VERSCHIEDENE EINSTELLUNGEN:
 $admin_email = 'admin@localhost'; // Email-Adresse des Administrators!
 $account_activation_per_email = false; // Account-Freischaltung per Email ?
-$enable_visual_confirmation = false; // Anti-Bot-Bildchen?
+$enable_visual_confirmation = false; // Anti-Bot-Bildchen? (Env: HTN_VISUAL_CONFIRMATION=1, Bilder vorher mit "php new_images.php" erzeugen)
 // Um Anti-Bot-Bildchen generieren zu lassen, /new_images.php?code=sdap432i aufrufen.
 
 $GAME_MODE = '2.1';
@@ -54,6 +54,7 @@ date_default_timezone_set(getenv('HTN_TIMEZONE') ?: 'Europe/Berlin');
 
 # Debug-Modus: zeigt SQL-Fehler im Browser an.
 if (!defined('HTN_DEBUG')) define('HTN_DEBUG', getenv('HTN_DEBUG') === '1');
+if (getenv('HTN_VISUAL_CONFIRMATION') !== false) $enable_visual_confirmation = getenv('HTN_VISUAL_CONFIRMATION') === '1';
 
 // Zugangs Konstanten (für include/dbpdo.php)
 if (!defined('dbname')) {

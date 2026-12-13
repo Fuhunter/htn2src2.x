@@ -247,7 +247,7 @@ switch($action)
   }
   
   echo '<tr>
-  <td colspan="4" id="ranking-'.$type.'-search">'.$st.' suchen: '.$hf.'<input name="'.$type.'" value="'.($_REQUEST[$type] ?? '').'" maxlength="50" /> <input type="submit" value="OK" /></td>
+  <td colspan="4" id="ranking-'.$type.'-search">'.$st.' suchen: '.$hf.'<input name="'.$type.'" value="'.safeentities((string)($_REQUEST[$type] ?? '')).'" maxlength="50" /> <input type="submit" value="OK" /></td>
   </tr>
   <tr>
   <td colspan="4">'.$xxx.'</td>
