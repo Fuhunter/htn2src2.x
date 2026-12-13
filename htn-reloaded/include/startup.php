@@ -2,17 +2,14 @@
 // Alle Fehler anzeigen
 //error_reporting (E_ALL);
 
-define ('DIRSEP', DIRECTORY_SEPARATOR);
-$site_path = dirname(__FILE__) . DIRSEP . '..' .DIRSEP;
-define ('site_path', $site_path);
+if (!defined('DIRSEP')) define('DIRSEP', DIRECTORY_SEPARATOR);
+$site_path = dirname(__FILE__) . DIRSEP . '..' . DIRSEP;
+if (!defined('site_path')) define('site_path', $site_path);
 
-function __autoload($class_name) {
-	$filename = strtolower($class_name) . '.php';
-	$file = site_path . 'include' . DIRSEP . $filename;
-//echo $file;
-	if (file_exists($file) == false) { 
-		return false;
+// Klassen aus include/<klasse>.php automatisch laden
+spl_autoload_register(function ($class_name) {
+	$file = site_path . 'include' . DIRSEP . strtolower($class_name) . '.php';
+	if (is_file($file)) {
+		include_once $file;
 	}
-
-	include ($file);
-}
+});

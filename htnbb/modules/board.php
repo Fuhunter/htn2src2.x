@@ -53,7 +53,7 @@ class htnbb_module_board extends i_htnbb_module
       ORDER BY forum_categories.sort_index ASC, forums.categorie ASC, forums.sort_index ASC
     ');
     
-    $r_online_users = db_query('SELECT id, name, is_admin, invisible FROM users WHERE sess_lastcall > ' . (time() - SESSION_INACTIVE_TIME) . ($usr->is_admin ? '' : ' AND invisible = 0') . ' ORDER BY name ASC');
+    $r_online_users = db_query('SELECT id, name, is_admin, invisible FROM users WHERE sess_lastcall > ' . (time() - SESSION_INACTIVE_TIME) . ($user_logged_in && $usr->is_admin ? '' : ' AND invisible = 0') . ' ORDER BY name ASC');
     
     $stats = db_query_fetch('SELECT (SELECT COUNT(*) FROM posts) AS post_count,
       (SELECT COUNT(*) FROM topics) AS topic_count,
@@ -85,7 +85,7 @@ class htnbb_module_board extends i_htnbb_module
       {
         // Antwort
         $tmp = db_query_fetch('SELECT forum_id, first_post_id, locked FROM topics WHERE id = ' . $topic_id . ' LIMIT 1');
-        $forum_id = $tmp->forum_id;
+        $forum_id = ($tmp ? $tmp->forum_id : 0);
         if(!$forum_id)
         {
           message_die('Antwort erstellen nicht möglich: Thema nicht vorhanden.');
@@ -96,7 +96,8 @@ class htnbb_module_board extends i_htnbb_module
         if($quote)
         {
           $qpost = db_query_fetch('SELECT topic_id, text, (SELECT name FROM users WHERE users.id = posts.poster_id LIMIT 1) AS poster_name FROM posts WHERE id = ' . $post_id . ' LIMIT 1');
-          $qforum = db_get_first_row('SELECT forum_id FROM topics WHERE id = '. $qpost->topic_id);
+          if(!$qpost) message_die('Diesen Beitrag gibt es nicht.');
+          $qforum = db_get_first_row('SELECT forum_id FROM topics WHERE id = '. (int)$qpost->topic_id);
           if(!is_permitted_u($usr, $qforum, A_READ_TOPICS)) exit;
           $quote = '[quote][b]Original von ' . $qpost->poster_name . '[/b]' . LF . $qpost->text . '[/quote]';
         }
@@ -129,7 +130,7 @@ class htnbb_module_board extends i_htnbb_module
           message_die('Dieses Thema ist gesperrt. Hier können keine Antworten mehr geschrieben werden.');
         }
         
-        if($post->poster_id != $usr->id && !is_permitted_u($usr, $topic->forum_id, A_EDIT_OTHERS_POSTS))
+        if((!$user_logged_in || $post->poster_id != $usr->id) && !is_permitted_u($usr, $topic->forum_id, A_EDIT_OTHERS_POSTS))
         {
           message_die('Du kannst nur deine eigenen Beiträge bearbeiten.');
         }
@@ -240,7 +241,7 @@ class htnbb_module_board extends i_htnbb_module
         }
         elseif($edit)
         {
-          if($post->poster_id == $usr->id) $sql .= ', edit_count = edit_count + 1, last_edit_time = ' . time();
+          if($user_logged_in && $post->poster_id == $usr->id) $sql .= ', edit_count = edit_count + 1, last_edit_time = ' . time();
           $sql .= ' WHERE id = ' . (int)$post_id . ' LIMIT 1';
         }
         else
@@ -272,7 +273,7 @@ class htnbb_module_board extends i_htnbb_module
             ', last_post_user = ' . ($user_logged_in ? $usr->id : 0) . ', last_post_time = ' . time() . ' WHERE id = ' . $forum_id);
           
           set_setting('global_last_post_time', time());
-          $usr->set_val('unread_post_data_last_update', time());
+          if($user_logged_in) $usr->set_val('unread_post_data_last_update', time());
           
           // flag;
           // 1 = Alle ungelesenen Beiträge gelesen, Email schicken bei neuer Antwort
@@ -284,17 +285,14 @@ class htnbb_module_board extends i_htnbb_module
             
             while($watcher = $r_abos->fetch_object())
             {
-              if($watcher->id == $usr->id) continue;
+              if($user_logged_in && $watcher->id == $usr->id) continue;
               
               $mail_body = 'Hallo ' . $watcher->name . ', ' . LF . LF . ' du wolltest bei Antworten zum Thema ' .
                 '"' . $topic_title . '" im HackTheNet-Forum benachrichtigt werden.' . LF . LF .
                 'Hier der Link zur ersten ungelesenen Antwort: ' . LF .
-                'http://' . $_SERVER['HTTP_HOST'] . bb_url('browse', array('post', $new_post_id)) . LF . LF;
+                bb_base_url() . bb_url('browse', array('post', $new_post_id), '', false) . LF . LF;
               
-              $ignore_errors = true;
-              // bool mail ( string to, string subject, string message [, string additional_headers [, string additional_parameters]])
-              $success = @mail($watcher->email, 'Benachrichtigung bei Antwort: ' . $topic_title, $mail_body, FROM_MAIL_HEADER);
-              $ignore_errors = false;
+              bb_mail($watcher->email, 'Benachrichtigung bei Antwort: ' . $topic_title, $mail_body);
               
             }
             
@@ -361,29 +359,31 @@ class htnbb_module_board extends i_htnbb_module
     
     if(getifset($_GET, 'doit') == 1)
     {
-      $nick = trim($_POST['nick']);
-      $password = trim($_POST['password']);
+      $nick = trim((string)($_POST['nick'] ?? ''));
+      $password = trim((string)($_POST['password'] ?? ''));
       $autologin = (getifset($_POST, 'autologin') == '1');
       $nocookies = (getifset($_POST, 'nocookies') == '1');
       
-      $correct_pw = db_get_first_row('SELECT password FROM users WHERE name = \'' . prepare_string_for_query($nick) . '\' LIMIT 1');
+      $login_user = db_query_fetch('SELECT id, name, password FROM users WHERE name = \'' . prepare_string_for_query($nick) . '\' LIMIT 1');
       
-      if(!$correct_pw)
+      if(!$login_user)
       {
         handle_error('Unbekannter Benutzername!');
       }
-      elseif($correct_pw !== sha1($password))
+      elseif(!bb_password_check($password, $login_user->password, $login_user->id))
       {
         handle_error('Falsches Passwort!');
       }
       else
       {
+        $nick = $login_user->name;
+        $correct_pw = db_get_first_row('SELECT password FROM users WHERE id = ' . (int)$login_user->id); // evtl. gerade neu gehasht
         // Login OK
         $sess_id = random_string($nocookies ? 10 : 16);
         // bool setcookie ( string name [, string value [, int expire [, string path [, string domain [, bool secure]]]]] )
         if(!$nocookies)
         {
-          setcookie(SESSION_ID_COOKIE_NAME, $sess_id, time() + 86400, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
+          bb_setcookie(SESSION_ID_COOKIE_NAME, $sess_id, time() + 86400);
           $session_mode = 'cookie';
         }
         else
@@ -394,12 +394,12 @@ class htnbb_module_board extends i_htnbb_module
         
         if($autologin && !$nocookies)
         {
-          setcookie(SAVE_LOGIN_COOKIE_NAME, $nick . '|' . sha1($nick . '<-|%|->' . $correct_pw), time() + 86400 * 32, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
+          bb_setcookie(SAVE_LOGIN_COOKIE_NAME, $nick . '|' . bb_autologin_token($nick, $correct_pw), time() + 86400 * 32);
         }
         
         db_query('UPDATE users SET sess_id = \'' . prepare_string_for_query($sess_id) . '\', sess_ipmask = \'' .
-          prepare_string_for_query(bb_ipmask($_SERVER['REMOTE_ADDR'])) . '\', sess_lastcall = ' . time() . ' WHERE '.
-          'name = \'' . prepare_string_for_query($nick) . '\' LIMIT 1');
+          prepare_string_for_query(bb_ipmask($_SERVER['REMOTE_ADDR'] ?? '')) . '\', sess_lastcall = ' . time() . ' WHERE '.
+          'id = ' . (int)$login_user->id . ' LIMIT 1');
         
         bb_redir('board', 'index');
       }
@@ -417,8 +417,8 @@ class htnbb_module_board extends i_htnbb_module
     
     if($usr instanceof user)
     {
-      setcookie(SAVE_LOGIN_COOKIE_NAME, false, time() + 86400 * 32, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
-      setcookie(SESSION_ID_COOKIE_NAME, false, time() + 86400, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
+      bb_setcookie(SAVE_LOGIN_COOKIE_NAME, false);
+      bb_setcookie(SESSION_ID_COOKIE_NAME, false);
       $sid = '';
       db_query('UPDATE users SET sess_id = \'\', sess_lastcall = ' . time() . ' WHERE id = ' . (int)$usr->id . ' LIMIT 1');
     }

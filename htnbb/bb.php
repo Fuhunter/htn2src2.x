@@ -57,7 +57,7 @@ $ignore_errors = false;
  * Wird der böse Internet Explorer verwendet?
  * @global bool $is_IE
  **/
-$is_IE = (bool)(substr_count($_SERVER['HTTP_USER_AGENT'], 'MSIE') > 0);
+$is_IE = (bool)(substr_count($_SERVER['HTTP_USER_AGENT'] ?? '', 'MSIE') > 0);
 
 /**
  * Handle zur Datenbankverbindung (MySQLi-Objekt)
@@ -86,12 +86,7 @@ require 'core/layout.php';
 require 'core/burningboard.inc.php';
 
 
-// Deutsche Zeit + UTF-8-Zeichensatz global einstellen
-setlocale(LC_TIME, 'de_DE.utf-8');
-if(function_exists('date_default_timezone_set'))
-{
-  date_default_timezone_set('Europe/Berlin');
-}
+// Zeitzone wird in core/config.php gesetzt, deutsche Datumsnamen liefert htn_strftime()
 ini_set('include_path', dirname(__FILE__) . '/');
 
 /**
@@ -102,9 +97,8 @@ define('SHOW_TEMPLATE_FILE', 'core/show_template.php');
 
 if(DEBUG_MODE == 1)
 {
-  error_reporting(E_ALL | E_STRICT);
+  error_reporting(E_ALL);
   ini_set('display_errors', 'On');
-  ini_set('track_errors', 1);
 }
 #else
 #{
@@ -140,22 +134,19 @@ unset($tmp, $r_settings);
 
 
 /**
- * Magische Callback-Funktion __autoload.
+ * Autoloader.
  * Sorgt dafür, dass die Include-Dateien für noch nicht verwendete Klassen
  * automatisch eingebunden werden.
  **/
-function __autoload($classname)
+spl_autoload_register(function($classname)
 {
-  $filename = 'core/' . $classname . '.class.php';
+  if(!preg_match('/^\w+$/', $classname)) return;
+  $filename = __DIR__ . '/core/' . $classname . '.class.php';
   if(file_exists($filename))
   {
     include $filename;
   }
-  else
-  {
-    trigger_error('Attempting to load inexistent class <em>'.$classname.'</em>!', E_USER_ERROR);
-  }
-}
+});
 
 
 /**
@@ -166,8 +157,8 @@ function htn_shutdown()
   global $db;
   
   flush();
-  $db->close();
-  unset($db);
+  if($db instanceof mysqli) $db->close();
+  $db = NULL;
 }
 
 // Dafür sorgen, dass am Ende des Scriptes schön aufgeräumt wird
@@ -267,10 +258,10 @@ class htn_module_page
   /**
    * @return void
    **/
-  public function __construct(&$my_module, $id, $title = '', $admin_only = false)
+  public function __construct($my_module, $id, $title = '', $admin_only = false)
   {
     $this->m_id = $id;
-    $this->m_my_module = &$my_module;
+    $this->m_my_module = $my_module;
     if($id !== NULL)
     {
       $this->m_title = $title;
@@ -321,8 +312,9 @@ $_modules = array(
 /********                         BEGINN DER GRUNDSÄTZLICHEN MODUL-VERWALTUNG                      ********/
 /**********************************************************************************************************/
 
-$module_id = getifset($_GET, '_m');
-$module_page = getifset($_GET, '_p');
+$module_id = (string)getifset($_GET, '_m');
+$module_page = (string)getifset($_GET, '_p');
+$path_info = array();
 
 /*
     [REQUEST_URI] => /prebeta/bb.php/pub/home
@@ -339,12 +331,12 @@ if(!isset($_modules[$module_id]))
   $path_info = getifset($_SERVER, 'PATH_INFO');
   if(empty($path_info))
   {
-    $path_info = substr($_SERVER['REQUEST_URI'], strlen($_SERVER['SCRIPT_NAME']));
-    $qs_len = strlen($_SERVER['QUERY_STRING']);
+    $path_info = substr($_SERVER['REQUEST_URI'] ?? '', strlen($_SERVER['SCRIPT_NAME'] ?? ''));
+    $qs_len = strlen($_SERVER['QUERY_STRING'] ?? '');
     if($qs_len > 0) $path_info = substr($path_info, 0, -$qs_len - 1);
     unset($qs_len);
   }
-  $path_info = explode('/', substr($path_info, 1));
+  $path_info = explode('/', substr((string)$path_info, 1));
   if(count($path_info) >= 2)
   {
     $path_info[count($path_info) - 1] = str_replace('.' . VIRTUAL_FILE_EXTENSION, '', $path_info[count($path_info) - 1]);
@@ -381,7 +373,7 @@ if($_page === false)
 
 if(count($_module->virtual_url_rewrite_params) > 0)
 {
-  if(count($path_info) > 2)
+  if(is_array($path_info) && count($path_info) > 2)
   {
     for($i = 2; $i < count($path_info); $i++)
     {
@@ -453,14 +445,15 @@ elseif(!$usr = user::load($sid, 'sess_id'))
 
 if($usr instanceof user)
 {
-  if($usr->sess_ipmask != bb_ipmask(client_ip()))
+  if($usr->sess_ipmask != bb_ipmask($_SERVER['REMOTE_ADDR'] ?? ''))
   {
     if($session_mode == 'cookie')
     {
       // Session-Cookie löschen
-      setcookie(SESSION_ID_COOKIE_NAME, false, 0, FORUM_BASEDIR.'/');
+      bb_setcookie(SESSION_ID_COOKIE_NAME, false);
     }
     $user_logged_in = false;
+    $usr = false;
   }
 }
 
@@ -469,27 +462,27 @@ if($user_logged_in == false)
 {
   if(isset($_COOKIE[SAVE_LOGIN_COOKIE_NAME]))
   {
-    list($nick, $hash) = explode('|', $_COOKIE[SAVE_LOGIN_COOKIE_NAME]);
-    if(!$nick || !$hash) exit;
-    $password = db_get_first_row('SELECT password FROM users WHERE name = \'' . prepare_string_for_query($nick) . '\' LIMIT 1');
-    #echo $hash . ' xxx ' . sha1($nick . '<-|%|->' . $password);
-    if($hash == sha1($nick . '<-|%|->' . $password))
+    $tmp = explode('|', (string)$_COOKIE[SAVE_LOGIN_COOKIE_NAME], 2);
+    $nick = $tmp[0];
+    $hash = $tmp[1] ?? '';
+    $password = ($nick !== '' && $hash !== '' ? db_get_first_row('SELECT password FROM users WHERE name = \'' . prepare_string_for_query($nick) . '\' LIMIT 1') : false);
+    if($password && hash_equals(bb_autologin_token($nick, $password), $hash))
     {
       $sid = random_string(16);
       db_query('UPDATE users SET sess_id = \'' . prepare_string_for_query($sid) . '\', sess_ipmask = \'' .
-        prepare_string_for_query(bb_ipmask($_SERVER['REMOTE_ADDR'])) . '\', sess_lastcall = ' . time() . ' WHERE '.
+        prepare_string_for_query(bb_ipmask($_SERVER['REMOTE_ADDR'] ?? '')) . '\', sess_lastcall = ' . time() . ' WHERE '.
         'name = \'' . prepare_string_for_query($nick) . '\' LIMIT 1');
       $user_logged_in = true;
       $usr = user::load($sid, 'sess_id');
-      setcookie(SESSION_ID_COOKIE_NAME, $sid, time() + 86400, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
+      bb_setcookie(SESSION_ID_COOKIE_NAME, $sid, time() + 86400);
       $session_mode = 'cookie';
     }
     else
     {
-      setcookie(SESSION_ID_COOKIE_NAME, false, time() + 86400, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
-      setcookie(SAVE_LOGIN_COOKIE_NAME, false, time() + 86400 * 32, FORUM_BASEDIR.'/', $_SERVER['HTTP_HOST']);
+      bb_setcookie(SESSION_ID_COOKIE_NAME, false);
+      bb_setcookie(SAVE_LOGIN_COOKIE_NAME, false);
     }
-    unset($password, $nick, $hash);
+    unset($password, $nick, $hash, $tmp);
   }
   if($user_logged_in == false)
   {
@@ -507,9 +500,13 @@ if($user_logged_in === 'n/a' || $user_logged_in === true)
     
     if($usr->sess_lastcall <= time() - 7200)
     {
-      $usr->set_val('sess_id', random_string(10));
+      $usr->set_val('sess_id', random_string(16));
       
-      if(count($_POST) == 0)
+      if($session_mode == 'cookie')
+      {
+        bb_setcookie(SESSION_ID_COOKIE_NAME, $usr->sess_id, time() + 86400);
+      }
+      elseif(count($_POST) == 0)
       {
         unset($_GET['sid']);
         $_GET['sid'] = $usr->sess_id;
@@ -550,7 +547,7 @@ if($_page->admin_only && ($user_logged_in ? $usr->is_admin : 0) != 1)
 
 if(isset($unread_post_data) && $user_logged_in)
 {
-  $unread_post_data = @unserialize($unread_post_data);
+  $unread_post_data = @unserialize((string)$unread_post_data, array('allowed_classes' => false));
   
   if(!is_array($unread_post_data))
   {

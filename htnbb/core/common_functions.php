@@ -12,118 +12,30 @@ if( !defined('IN_BB') ) die('Hacking attempt!');
 if( !defined('CONFIG_LOADED') ) die('config file not loaded');
 
 
-class mysql_crap
-{
-  public function __get($prop)
-  {
-    switch($prop)
-    {
-    case 'insert_id':
-      return mysql_insert_id();
-    case 'error':
-      return mysql_error();
-    case 'errno':
-      return mysql_errno();
-    default:
-      trigger_error('unknown property '.__CLASS__.'::'.$prop);
-    }
-  }
-  
-  public function query($sql)
-  {
-    return new mysql_crap_result($sql);
-  }
-  
-  public function close()
-  {
-    mysql_close();
-  }
-  
-  public function real_escape_string($str)
-  {
-    return mysql_real_escape_string($str);
-  }
-  
-}
-
-class mysql_crap_result
-{
-  private $handle;
-  
-  function __construct($query)
-  {
-    $this->handle = mysql_query($query);
-  }
-  
-  public function __get($prop)
-  {
-    switch($prop)
-    {
-    case 'num_rows':
-      return mysql_num_rows($this->handle);
-    default:
-      trigger_error('unknown property '.__CLASS__.'::'.$prop);
-    }
-  }
-  
-  public function fetch_assoc()
-  {
-    return mysql_fetch_assoc($this->handle);
-  }
-  
-  public function fetch_object()
-  {
-    return mysql_fetch_object($this->handle);
-  }
-  
-  public function fetch_row()
-  {
-    return mysql_fetch_row($this->handle);
-  }
-  
-  public function __destruct()
-  {
-    $this->free();
-  }
-  
-  public function data_seek($row_number)
-  {
-    return mysql_data_seek($this->handle, $row_number);
-  }
-  
-  public function free()
-  {
-    #mysql_free_result($this->handle);
-  }
-  
-}
-
 /**
- * Stellt die Verbindung zum MySQL-Server her
+ * Stellt die Verbindung zum MySQL-Server her (mysqli).
+ * Zugangsdaten kommen aus core/config.php, die wiederum Umgebungsvariablen
+ * (HTN_DB_HOST, HTN_DB_PORT, HTN_DB_USER, HTN_DB_PASSWORD, HTN_DB_NAME, HTN_DB_SOCKET) auswertet.
  **/
 function db_connect()
 {
-  global $db, $ignore_errors;
+  global $db;
   
-  $ignore_errors = true;
-  /*$db = mysqli_init(); // neues MySQLi-Objekt erstellen
+  mysqli_report(MYSQLI_REPORT_OFF);
+  $db = mysqli_init();
   $db->options(MYSQLI_OPT_LOCAL_INFILE, false); // keine lokalen Dateien laden
-  $db->options(MYSQLI_OPT_CONNECT_TIMEOUT, 3); // Timeout setzen
-  $db->options(MYSQLI_INIT_COMMAND, 'SET NAMES \'UTF8\'');
-  $db->options(MYSQLI_INIT_COMMAND, 'SET collation_connection = utf8_general_ci');
-  $db->real_connect('localhost', DB_USER, DB_PASSWORD); // Und los gehts ...
-  $ignore_errors = false;
-  
-  $db->select_db(DB_NAME); */
-  
-  if($db->errno != 0 || mysqli_connect_errno() != 0) message_die('Verbindung zur Datenbank konnte nicht aufgebaut werden!<br />(<em>'.mysqli_connect_error().'</em>)');
-  
-  $db = new mysql_crap;
-  
-  mysql_connect('localhost', DB_USER, DB_PASSWORD);
-  mysql_query('SET NAMES \'UTF8\'');
-  #mysql_query('SET collation_connection = utf8_general_ci');
-  mysql_select_db(DB_NAME);
+  $db->options(MYSQLI_OPT_CONNECT_TIMEOUT, 3);
+  $ok = @$db->real_connect(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, DB_PORT, (DB_SOCKET !== '' ? DB_SOCKET : null));
+  if(!$ok)
+  {
+    error_log('htnBB: database connection failed: ' . mysqli_connect_error());
+    $db = NULL;
+    http_response_code(503);
+    die('<p><strong>Verbindung zur Datenbank konnte nicht aufgebaut werden!</strong></p>');
+  }
+  $db->set_charset('utf8mb4');
+  // Das Board stammt aus MySQL-4.1-Zeiten: kein Strict Mode.
+  $db->query("SET SESSION sql_mode = 'NO_ENGINE_SUBSTITUTION'");
 }
 
 
@@ -242,12 +154,9 @@ function db_query_fetch($query)
  * @param $chars Länge des Strings
  **/
 function random_string($chars = 6)
-{  
-  $s = uniqid(mt_rand(), true);
-  $s = sha1($s);
-  $s = substr($s, mt_rand(0, 40 - $chars), $chars);
-  
-  return $s;
+{
+  // kryptographisch sicher (wird u.a. für Session-IDs verwendet)
+  return substr(bin2hex(random_bytes((int)ceil($chars / 2))), 0, $chars);
 }
 
 
@@ -257,40 +166,13 @@ function random_string($chars = 6)
  **/
 function client_ip()
 {
-  if(isset($_SERVER['HTTP_X_FORWARDED_FOR']))
+  // X-Forwarded-For kann jeder Client fälschen: nur hinter einem eigenen Reverse-Proxy
+  // (HTN_TRUST_PROXY=1) auswerten und nur eine gültige IP-Adresse übernehmen.
+  $r = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+  if(getenv('HTN_TRUST_PROXY') === '1' && ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '') != '')
   {
-    if(isset($_SERVER['HTTP_CLIENT_IP']))
-    {
-      $proxy = $_SERVER['HTTP_CLIENT_IP'];
-    }
-    else
-    {
-      $proxy = $_SERVER['REMOTE_ADDR'];
-    }
-    $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-  }
-  else
-  {
-    if(isset($_SERVER['HTTP_CLIENT_IP']))
-    {
-      $ip = $_SERVER['HTTP_CLIENT_IP'];
-    }
-    else
-    {
-      $ip = $_SERVER['REMOTE_ADDR'];
-    }
-  }
-  $r = $ip;
-  if( $ip != $_SERVER['REMOTE_ADDR'] )
-  {
-    $r = $_SERVER['REMOTE_ADDR'] . ' / ' . $r;
-  }
-  if(isset($proxy))
-  {
-    if($proxy != $_SERVER['REMOTE_ADDR'] && $proxy != $ip)
-    {
-      $r .= ' via proxy ' . $proxy;
-    }
+    $fwd = trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+    if(filter_var($fwd, FILTER_VALIDATE_IP)) $r = $r . ' / ' . $fwd;
   }
   return $r;
 }
@@ -327,37 +209,15 @@ function client_hostname()
 /**
  * HTN-Debug-Mode-Error-Handler-Callback-Funktion
  **/
-function htn_error_handler($type, $text, $file, $line, $vardump)
+function htn_error_handler($type, $text, $file = '', $line = 0)
 {
-  global $usr, $user_logged_in, $ignore_errors;
+  global $ignore_errors;
   
-  if($ignore_errors) return;
+  // mit @ unterdrückte Fehler oder bewusst ignorierte Fehler (z.B. bei mail())
+  if($ignore_errors || !(error_reporting() & $type)) return true;
   
-  $do_exit = false;
-  $dealed = false;
-  
-  if($type == E_NOTICE)
-  {
-    if(DEBUG_MODE == 1)
-    {
-      echo '<p><strong>Notice</strong>: '.$text.' in <em>'.basename($file).'</em> in line '.$line.'</p>';
-    }
-    $dealed = true;
-  }
-  elseif(DEBUG_MODE == 0)
-  {
-    echo '<p><strong>FEHLER! Der Spiel-Administrator wurde informiert!</p></strong>';
-    $do_exit = true;
-  }
-  
-  if(!$dealed)
-  {
-    $str = 'Fehler vom Typ '.$type.' in '.basename($file).' in Zeile '.$line.': '.$text.LF;
-    #$str .= 'VARIABLEN: ' . print_r($vardump, true) . LF.'BACKTRACE: ' . print_r(debug_backtrace(), true);
-    inform_admin($str);
-  }
-  
-  if($do_exit) exit;
+  // Alles andere übernimmt PHPs eigene Fehlerbehandlung (error_log, display_errors).
+  return false;
 }
 
 /**
@@ -370,18 +230,12 @@ function inform_admin($errmsg = '', $no_output = false)
   
   if($ignore_errors !== true)
   {
-    /*if($_SERVER['HTTP_HOST'] != 'htn25.lh')
+    // Fehler ins PHP-Fehlerlog schreiben; SQL und Fehlertext nur im Debug-Modus anzeigen
+    error_log('htnBB: ' . str_replace("\n", ' | ', trim($errmsg)));
+    if(DEBUG_MODE == 1 && $no_output == false)
     {
-      if(DEBUG_MODE == 1 && $no_output == false)
-      {
-        echo '<p><strong>FEHLER! Der Spiel-Administrator wurde informiert!</strong></p>';
-      }
-      mail(ADMIN_EMAIL, 'FEHLER IM HTN BB!', $errmsg, FROM_MAIL_HEADER);
+      echo '<pre>' . htmlspecialchars($errmsg) . '</pre>';
     }
-    else
-    {*/
-      echo $errmsg;
-    #}
   }
 }
 
@@ -445,12 +299,9 @@ function getifset($haystack, $needle, $default = '')
  **/
 function getifvalue($haystack, $needle, $default = '')
 {
-  if( is_array($haystack) == false || isset($haystack[$needle]) == false)
+  if(!is_array($haystack) || empty($haystack[$needle]))
   {
-    if(empty($haystack[$needle]) == true)
-    {
-      return $default;
-    }
+    return $default;
   }
   return $haystack[$needle];
 }
@@ -472,11 +323,21 @@ function bb_url($module_id, $page, $params = '', $html = true)
   
   $url = FORUM_BASEDIR . '/bb.php/' . $module_id . '/' .
     $page . '.' . VIRTUAL_FILE_EXTENSION . ($session_mode == 'url' && $sid != '' ? '?sid=' . $sid : '') .
-    ($params == '' ? '' : ($params{0} == '#' ? '' : ($session_mode == 'url' && $sid != '' ? '&' : '?')) . $params);
+    ($params == '' ? '' : ($params[0] == '#' ? '' : ($session_mode == 'url' && $sid != '' ? '&' : '?')) . $params);
   
   if($html) $url = htmlspecialchars($url);
   
   return $url;
+}
+
+/**
+ * Basis-URL des Servers (Schema + Host), für Links in Mails
+ **/
+function bb_base_url()
+{
+  $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
+  $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+  return ($https ? 'https' : 'http') . '://' . $host;
 }
 
 function wiki_url($entry)
@@ -492,7 +353,7 @@ function wiki_url($entry)
 function bb_redir($htnfile, $x, $params = '')
 {
   header('Location: ' . bb_url($htnfile, $x, $params, false));
-  #header('Refresh: 0; URL=' . bb_url($htnfile, $x, $params, false));
+  exit;
 }
 
 
@@ -516,7 +377,7 @@ function numfmt($num, $precision = 0)
 function check_string($str, $pattern_mode)
 {
   $patterns['username'] = '/^[\w\-_äöüß\|\+\@\*\!\.\°\=\[\]]+$/i';
-  $patterns['email'] = '/^[0-9a-z]+([-_.]?[0-9a-z])*@[0-9a-z]+((\.|-|--)[0-9a-z]+)*\.[a-z]{2,4}$/i';
+  $patterns['email'] = '/^[0-9a-z]+([-_.+]?[0-9a-z])*@[0-9a-z]+((\.|-|--)[0-9a-z]+)*\.[a-z]{2,}$/i';
   $patterns['url'] = '/(http|ftp|https):\/\/[\w]+(.[\w]+)([\w\-\.,@?^;=%&:\/~\+#]*[\w\-\@?^=%&\/~\+#])?/i';
   $patterns['numbers'] = '/^[0-9]+$/i';
   $patterns['alphanumeric'] = '/^[a-z0-9]+$/i';
@@ -524,8 +385,9 @@ function check_string($str, $pattern_mode)
   if(!isset($patterns[$pattern_mode]))
   {
     trigger_error('Wrong pattern in '.__METHOD__, E_USER_WARNING);
+    return false;
   }
-  return (bool)preg_match($patterns[$pattern_mode], $str);
+  return (bool)preg_match($patterns[$pattern_mode], (string)$str);
 }
 
 /**
@@ -586,7 +448,7 @@ function prepare_string_for_query($str, $nowildcards = false)
 {
   global $db;
   
-  $str = str_replace("\r\n", "\n", $str);
+  $str = str_replace("\r\n", "\n", (string)$str);
   $str = $db->real_escape_string($str);
   if( $nowildcards )
   {
@@ -708,17 +570,150 @@ function get_execution_time()
  **/
 function dereferer($url, $htmlencode = true)
 {
-  global $session_mode;
+  // Früher über derefer.php (die im Archiv fehlt), damit die Session-ID nicht im Referer
+  // landet. Heute erledigt das rel="noreferrer" an den Links (siehe bbcode_parser).
+  return ($htmlencode ? htmlspecialchars($url) : $url);
+}
+
+
+/**
+ * Passwort-Hash erzeugen (bcrypt/argon über password_hash)
+ **/
+function bb_password_hash($password)
+{
+  return password_hash($password, PASSWORD_DEFAULT);
+}
+
+/**
+ * Prüft ein Passwort gegen den gespeicherten Hash. Alte SHA1-Hashes (40 Hex-Zeichen)
+ * werden akzeptiert und bei erfolgreichem Login durch password_hash() ersetzt.
+ * @return bool
+ **/
+function bb_password_check($password, $stored, $user_id = 0)
+{
+  $stored = (string)$stored;
+  if($stored === '') return false;
   
-  if($session_mode != 'cookie')
+  if($stored[0] === '$')
   {
-    $url = urlencode($url);
-    return FORUM_BASEDIR . '/derefer.php?url=' . ($htmlencode ? htmlspecialchars($url) : $url);
+    if(!password_verify($password, $stored)) return false;
+    if($user_id > 0 && password_needs_rehash($stored, PASSWORD_DEFAULT))
+    {
+      db_query('UPDATE users SET password = \'' . prepare_string_for_query(bb_password_hash($password)) . '\' WHERE id = ' . (int)$user_id . ' LIMIT 1');
+    }
+    return true;
   }
-  else
+  
+  if(strlen($stored) == 40 && hash_equals($stored, sha1($password)))
   {
-    return ($htmlencode ? htmlspecialchars($url) : $url);
+    if($user_id > 0)
+    {
+      db_query('UPDATE users SET password = \'' . prepare_string_for_query(bb_password_hash($password)) . '\' WHERE id = ' . (int)$user_id . ' LIMIT 1');
+    }
+    return true;
   }
+  return false;
+}
+
+/**
+ * Token für den "Eingeloggt bleiben"-Cookie. Hängt vom Passwort-Hash ab, wird also
+ * bei einer Passwortänderung ungültig.
+ **/
+function bb_autologin_token($nick, $password_hash)
+{
+  return hash_hmac('sha256', $nick, $password_hash . '<-|%|->' . DB_NAME);
+}
+
+/**
+ * CSRF-Token für zustandsändernde Aktionen (an die Session gebunden).
+ **/
+function bb_csrf_token()
+{
+  global $usr;
+  $sess = ($usr instanceof user ? (string)$usr->sess_id . '|' . (int)$usr->id : '');
+  return substr(hash_hmac('sha256', 'csrf|' . $sess, DB_PASSWORD . '<-|csrf|->' . DB_NAME), 0, 32);
+}
+
+/**
+ * Bricht ab, wenn das CSRF-Token (GET oder POST, Parameter "ct") fehlt oder falsch ist.
+ **/
+function bb_csrf_check()
+{
+  $given = (string)($_POST['ct'] ?? ($_GET['ct'] ?? ''));
+  if($given === '' || !hash_equals(bb_csrf_token(), $given))
+  {
+    message_die('Ungültiges Sicherheits-Token. Bitte lade die Seite neu und versuche es erneut.');
+  }
+}
+
+/**
+ * Setzt (oder löscht, bei $value === false) einen Cookie des Boards.
+ * Host-only (kein Domain-Attribut, funktioniert also auch mit Port im Host), HttpOnly, SameSite=Lax.
+ **/
+function bb_setcookie($name, $value, $expires = 0)
+{
+  if(headers_sent()) return false;
+  if($value === false)
+  {
+    $value = '';
+    $expires = 1;
+  }
+  return setcookie($name, (string)$value, array(
+    'expires' => $expires,
+    'path' => FORUM_BASEDIR . '/',
+    'secure' => (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off'),
+    'httponly' => true,
+    'samesite' => 'Lax',
+  ));
+}
+
+/**
+ * Verschickt eine Mail. Zeilenumbrüche im Betreff werden entfernt (Header-Injection).
+ * Mit MAIL_DISABLED wird gar nichts verschickt.
+ * @return bool
+ **/
+function bb_mail($to, $subject, $body)
+{
+  global $ignore_errors;
+  
+  if(MAIL_DISABLED) return false;
+  $subject = str_replace(array("\r", "\n"), ' ', $subject);
+  if(!check_string($to, 'email')) return false;
+  
+  $ignore_errors = true;
+  $ok = @mail($to, '=?UTF-8?B?' . base64_encode($subject) . '?=', $body, FROM_MAIL_HEADER);
+  $ignore_errors = false;
+  return $ok;
+}
+
+/**
+ * Ersatz für das in PHP 8.1 als veraltet markierte strftime(), mit deutschen Tages-
+ * und Monatsnamen. Unterstützt: %a %A %b %B %d %e %m %y %Y %H %M %S %x %X %%
+ **/
+function htn_strftime($format, $ts = null)
+{
+  static $days = array('Sonntag','Montag','Dienstag','Mittwoch','Donnerstag','Freitag','Samstag');
+  static $months = array(1=>'Januar','Februar','März','April','Mai','Juni','Juli','August','September','Oktober','November','Dezember');
+  if ($ts === null) $ts = time();
+  $ts = (int)$ts;
+  $map = array(
+    '%a' => mb_substr($days[(int)date('w', $ts)], 0, 2),
+    '%A' => $days[(int)date('w', $ts)],
+    '%b' => mb_substr($months[(int)date('n', $ts)], 0, 3),
+    '%B' => $months[(int)date('n', $ts)],
+    '%d' => date('d', $ts),
+    '%e' => date('j', $ts),
+    '%m' => date('m', $ts),
+    '%y' => date('y', $ts),
+    '%Y' => date('Y', $ts),
+    '%H' => date('H', $ts),
+    '%M' => date('i', $ts),
+    '%S' => date('s', $ts),
+    '%x' => date('d.m.Y', $ts),
+    '%X' => date('H:i:s', $ts),
+    '%%' => '%',
+  );
+  return strtr($format, $map);
 }
 
 

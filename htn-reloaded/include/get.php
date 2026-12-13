@@ -67,48 +67,46 @@ class get
     function get_Cluster($val, $by = 'id')
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM clusters WHERE ' . mysql_escape_string($by) .
-            ' LIKE \'' . mysql_escape_string($val) . '\' LIMIT 1');
-        return ((int)@mysql_num_rows($r) > 0 ? mysql_fetch_assoc($r) : false);
+        $r = $dbc->db_query('SELECT * FROM clusters WHERE `' . preg_replace('/[^a-z_]/', '', (string)$by) .
+            '` = \'' . db_escape((string)$val) . '\' LIMIT 1');
+        return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
     
     function get_news()
     {
         $dbc = new dbc();
         $r = $dbc->db_query('SELECT * FROM news ORDER BY Datum DESC');
-        return ((int)@mysql_num_rows($r) > 0 ? mysql_fetch_assoc($r) : false);
+        return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
     
     function get_pwd($id)
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . mysql_escape_string($id) . '');
-        return ((int)@mysql_num_rows($r) > 0 ? mysql_fetch_assoc($r) : false);
+        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . (int)$id);
+        return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
 
     function get_User($val, $by = 'id')
     {
         $dbc = new dbc();
-        $val = str_replace('_', '\_', $val);
-        $val = str_replace('%', '\%', $val);
-        $r = $dbc->db_query('SELECT * FROM users WHERE ' . mysql_escape_string($by) .
-            ' LIKE \'' . mysql_escape_string($val) . '\' LIMIT 1');
-        return ((int)@mysql_num_rows($r) > 0 ? mysql_fetch_assoc($r) : false);
+        $r = $dbc->db_query('SELECT * FROM users WHERE `' . preg_replace('/[^a-z_]/', '', (string)$by) .
+            '` = \'' . db_escape((string)$val) . '\' LIMIT 1');
+        return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
     
     function get_lang($id)
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . mysql_escape_string($id) . '');
-        return ((int)@mysql_num_rows($r) > 0 ? mysql_fetch_assoc($r) : false);
+        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . (int)$id);
+        return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
 
     function get_PC($id, $by = 'id')
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM pcs WHERE ' . mysql_escape_string($by) .
-            ' LIKE \'' . mysql_escape_string($id) . '\' LIMIT 1');
-        return ((int)@mysql_num_rows($r) > 0 ? mysql_fetch_assoc($r) : false);
+        $r = $dbc->db_query('SELECT * FROM pcs WHERE `' . preg_replace('/[^a-z_]/', '', (string)$by) .
+            '` = \'' . db_escape((string)$id) . '\' LIMIT 1');
+        return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
 
     function get_Country($type, $val)
@@ -118,13 +116,13 @@ class get
         reset($countrys);
         if ($type != 'id')
         {
-            while (list($bez, $item) = each($countrys)):
+            foreach ($countrys as $bez => $item):
                 if ($item[$type] == $val)
                 {
                     return $item;
                     break;
                 }
-            endwhile;
+            endforeach;
         } else
         {
             if (isset($countrys[$val]))
@@ -139,8 +137,8 @@ class get
         global $STYLESHEET, $DATADIR;
         global $cpu_levels, $ram_levels;
         if ($mode == 'byid')
-            $pcdat = @mysql_fetch_assoc(db_query('SELECT * FROM pcs WHERE id=\'' .
-                mysql_escape_string($pc) . '\''));
+            $pcdat = @db_fetch_assoc(db_query('SELECT * FROM pcs WHERE id=\'' .
+                db_escape($pc) . '\''));
         else
             $pcdat = $pc;
         $pcpoints = 0;
@@ -164,30 +162,21 @@ class get
     function get_IP()
     {
         //------------------------- Get IP -------------------------------
-        if ($_SERVER['HTTP_X_FORWARDED_FOR'])
+        // X-Forwarded-For/Client-IP kann jeder Client fälschen: nur hinter einem eigenen
+        // Reverse-Proxy (HTN_TRUST_PROXY=1) auswerten und nur gültige IP-Adressen übernehmen.
+        $ip = (string)($_SERVER['REMOTE_ADDR'] ?? '');
+        $proxy = '';
+        if (getenv('HTN_TRUST_PROXY') === '1' && ($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '') != '')
         {
-            if ($_SERVER['HTTP_CLIENT_IP'])
+            $fwd = trim(explode(',', (string)$_SERVER['HTTP_X_FORWARDED_FOR'])[0]);
+            if (filter_var($fwd, FILTER_VALIDATE_IP))
             {
-                $proxy = $_SERVER['HTTP_CLIENT_IP'];
-            } else
-            {
-                $proxy = $_SERVER['REMOTE_ADDR'];
-            }
-            $ip = $_SERVER['HTTP_X_FORWARDED_FOR'];
-        } else
-        {
-            if ($_SERVER['HTTP_CLIENT_IP'])
-            {
-                $ip = $_SERVER['HTTP_CLIENT_IP'];
-            } else
-            {
-                $ip = $_SERVER['REMOTE_ADDR'];
+                $proxy = $ip;
+                $ip = $fwd;
             }
         }
-        if ($ip != $_SERVER['REMOTE_ADDR'])
-            $ip = $_SERVER['REMOTE_ADDR'] . ' (' . $ip . ')';
-        $r['ip'] = $ip;
-        $r['proxy'] = $proxy;
+        $r['ip'] = substr($ip, 0, 60);
+        $r['proxy'] = substr($proxy, 0, 60);
         return $r;
     }
     function get_nextramlevel($stage)
@@ -225,21 +214,21 @@ class get
         global $server;
         if ($db == '')
             $db = dbname($server);
-        $sql = 'SHOW TABLE STATUS FROM ' . mysql_escape_string($db) . ' LIKE \'' .
-            mysql_escape_string($table) . '\';';
+        $sql = 'SHOW TABLE STATUS FROM ' . db_escape($db) . ' LIKE \'' .
+            db_escape($table) . '\';';
         #echo $sql;
-        $r = mysql_db_query($db, $sql);
+        $r = db_db_query($db, $sql);
         #echo mysql_error();
-        return mysql_fetch_assoc($r);
+        return db_fetch_assoc($r);
     }
 
     public function get_OnlineUserCnt($server)
     {
         $dbcn = new dbc();
-        $r = mysql_db_query($dbcn->dbname($server),
+        $r = db_db_query($dbcn->dbname($server),
             'SELECT COUNT(id) FROM users WHERE sid_lastcall > ' . (time() -
             SID_ONLINE_TIMEOUT));
-        $tmp = mysql_fetch_row($r);
+        $tmp = db_fetch_row($r);
         return $tmp[0];
     }
     function get_gdph($_pc = '')
@@ -249,8 +238,8 @@ class get
         global $STYLESHEET, $DATADIR, $pc;
         if ($_pc == '')
             $_pc = $pc;
-        return $gres->calc_mph($_pc[ads], DPH_ADS) + $gres->calc_mph($_pc[dialer],
-            DPH_DIALER) + $gres->calc_mph($_pc[auctions], DPH_AUCTIONS) + $gres->calc_mph($_pc[bankhack],
+        return $gres->calc_mph($_pc['ads'], DPH_ADS) + $gres->calc_mph($_pc['dialer'],
+            DPH_DIALER) + $gres->calc_mph($_pc['auctions'], DPH_AUCTIONS) + $gres->calc_mph($_pc['bankhack'],
             DPH_BANKHACK);
     }
 
@@ -260,7 +249,7 @@ class get
         global $STYLESHEET, $DATADIR, $pc;
         if ($_pc == '')
             $_pc = $pc;
-        $max = floor((float)$_pc[bb] * 13130);
+        $max = floor((float)$_pc['bb'] * 13130);
         return $max;
     }
 
@@ -520,19 +509,19 @@ class get
         $dbc = new dbc();
 
         settype($a, 'array');
-        $result = $dbc->db_query('SELECT mail FROM mails WHERE user=\'' . $usrid . '\' AND box=\'' .
-            mysql_escape_string($boxid) . '\'');
+        $result = $dbc->db_query('SELECT mail FROM mails WHERE user=\'' . (int)$usrid . '\' AND box=\'' .
+            db_escape($boxid) . '\'');
 
-        while ($data = mysql_fetch_assoc($result))
+        while ($data = db_fetch_assoc($result))
         {
             $k = $prefix . $data['mail'];
-            if ($_REQUEST[$k] == 1)
+            if (($_REQUEST[$k] ?? '') == 1)
                 array_push($a, $data['mail']);
         }
 
         foreach ($a as $item)
         {
-            $s .= 'mail=' . mysql_escape_string($item) . ' OR ';
+            $s .= 'mail=' . db_escape($item) . ' OR ';
         }
         $s = substr($s, 0, strlen($s) - 4);
 

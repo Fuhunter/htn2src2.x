@@ -1,9 +1,11 @@
-<Files *res.php>
-order deny,allow
-deny  from all
-</Files>
+DirectoryIndex index.php
 
-<IfModule mod_php4.c>
-php_flag magic_quotes_runtime Off
-php_flag magic_quotes_gpc Off
-</IfModule>
+# Interne Include-Dateien nicht direkt ausliefern
+<FilesMatch "^(dbres|gres|config|calc_points|worm|fill|fillcountry|multi|news|ingame|layout|new_images)\.php$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(sql|SQL|log|md|yml|yaml|sh|token)$|^(Dockerfile|\.dockerignore|\.gitignore)$">
+  Require all denied
+</FilesMatch>
+
+AddDefaultCharset UTF-8

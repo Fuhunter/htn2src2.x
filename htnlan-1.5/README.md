@@ -1,6 +1,63 @@
 # htnlan_1.5
 HTN.LAN 1.5 by Schnitzel.
 
+**Diese Version wurde auf PHP 8.5 und MySQL 8.4 portiert** (Branch `dev`).
+Spiellogik, Texte und Aussehen sind unverändert (abgesehen von Bugfixes); die ursprüngliche Anleitung folgt weiter unten.
+
+## Schnellstart mit Docker
+
+```sh
+docker compose up -d --build
+```
+
+Danach <http://localhost:8080/install.php> aufrufen. Die Datenbank `htnlan` ist zunächst leer, das
+Installations-Script spielt `DATABASE.DUMP.SQL` ein (Datenbank-Server `db`, Benutzer `htn`, Passwort `htn`
+sind schon vorausgefüllt), legt den Admin-Account an, füllt die Subnetze und erzeugt die Anti-Bot-Bilder.
+Konfiguration und Laufzeitdaten landen im Volume für `data/`, die Bilder im Volume für `verifyimgs/`.
+
+## Installation ohne Docker
+
+* PHP 8.5 (mindestens 8.1) mit `mysqli` und `gd`, Apache 2.4 mit `AllowOverride All`
+* MySQL 8.0/8.4; der Datenbank-Benutzer braucht alle Rechte auf die Spiel-Datenbank
+* `data/` und `verifyimgs/` müssen für den Webserver beschreibbar sein (`chown -R www-data data verifyimgs`)
+* `install.php` aufrufen; die Einstellungen werden in `data/config.local.php` gespeichert
+* Umgebungsvariablen (optional, haben Vorrang): `HTN_DB_HOST`, `HTN_DB_PORT`, `HTN_DB_SOCKET`, `HTN_DB_USER`,
+  `HTN_DB_PASSWORD`, `HTN_DB_NAME` (Standard `htnlan`), `HTN_TIMEZONE`, `HTN_DEBUG=1`
+* Neue Runde: `newround.php?pw=<New-Round-Passwort>` (z.B. per Cronjob), startet erst nach Rundenende
+
+Eine bestehende Datenbank aus der PHP-4-Zeit wird mit
+`mysql htnlan < migrations/001-mysql8-php85.sql` aktualisiert (InnoDB, utf8mb4, MySQL-8-taugliche Spalten).
+Alte MD5-Passwörter funktionieren weiter und werden beim nächsten Login auf `password_hash()` umgestellt.
+
+## Was wurde geändert?
+
+* `ext/mysql` → `mysqli` (`dbres.php`), UTF-8 statt ISO-8859-1, Schema als `DATABASE.DUMP.SQL` (InnoDB, utf8mb4)
+* Entfernte PHP-Features ersetzt: `each()`, `ereg*()`, Short-Open-Tags, Call-Time-Pass-by-Reference,
+  nackte Array-Keys, `strftime()`, PHP-4-Konstruktoren, `(double)`-Casts u.a.
+* Installer neu geschrieben (Konfiguration als `data/config.local.php` statt `config.php` zu überschreiben)
+* Sicherheit: `password_hash()`, sichere Session-IDs, kein Passwort im Cookie, `eval()` auf Cookie-Daten entfernt,
+  kein Login ohne Passwort für localhost, `data/` gesperrt, Links/BBCode und Weiterleitungen geprüft,
+  SQL-Werte escaped, `phpinfo` entfernt, Hilfs-Scripte (`fill.php`, `multi.php`, ...) nicht direkt aufrufbar
+* Externes Werbe-Script auf der Startseite entfernt
+
+## Tests
+
+`tests/playthrough.js` installiert das Spiel und spielt es in einem echten Browser durch (Registrierung
+mit Anti-Bot-Bild, Login, alle Seiten, Upgrades, Mails, Cluster gründen/beitreten, Board, Optionen,
+Passwort ändern, Angriffe, Statistik) und prüft jede Seite auf PHP-Fehler. Erwartet eine leere Datenbank;
+die Anti-Bot-Zeichen liest der Test per `HTN_MYSQL` aus der Datenbank:
+
+```sh
+npm install --no-save playwright && npx playwright install chromium
+HTN_URL=http://localhost:8080/ HTN_MYSQL='docker compose exec -T db mysql -uhtn -phtn htnlan' \
+  HTN_CHECK_HTACCESS=1 node tests/playthrough.js
+docker compose logs web 2>&1 | grep "PHP " && echo "PHP-Fehler gefunden"
+```
+
+---
+
+## Originale Anleitung
+
     
 ### Anforderungen von HTN.LAN:
 

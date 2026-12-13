@@ -5,7 +5,7 @@
 include 'templates/_admin_navi.php';
 echo '<div class="subnavi_content">';
 
-echo '<form action="' . bb_url('admincp', 'groups', 'save=1') . '" method="post"><table>';
+echo '<form action="' . bb_url('admincp', 'groups', 'save=1') . '" method="post"><input type="hidden" name="ct" value="' . bb_csrf_token() . '" /><table>';
 echo '<tr class="head"><th>Name</th><th>Rang-Name</th><th>Rang-Symbol-Datei</th><th><abbr title="Versteckt">V</abbr></th><th>Rechte</th><th><abbr title="Löschen">L</abbr></th></tr>';
 
 while($group = $r_groups->fetch_object())

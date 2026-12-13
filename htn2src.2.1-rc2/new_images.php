@@ -4,13 +4,20 @@ ignore_user_abort(0);
 set_time_limit(1200);
 
 define('IN_HTN',1);
+if(PHP_SAPI == 'cli') chdir(__DIR__);
 include 'gres.php';
 
-$secret_code = 'sdap432i';
-
-if($_GET['code'] != $secret_code) exit;
-
-$server = (int)$_GET['server'];
+// Aufruf entweder auf der Kommandozeile (php new_images.php [server])
+// oder per Browser mit dem in config.php gesetzten geheimen Code.
+if(PHP_SAPI == 'cli')
+{
+  $server = (int)($argv[1] ?? 1);
+}
+else
+{
+  if($new_images_code == '' || !hash_equals($new_images_code, (string)($_GET['code'] ?? ''))) exit;
+  $server = (int)($_GET['server'] ?? '');
+}
 if($server == 0) $server = 1;
 db_select(dbname($server));
 db_query('TRUNCATE TABLE verifyimgs');
@@ -24,18 +31,18 @@ function print_char($x)
 {
   global $hImg, $fonts, $chars, $clr_ix;
   
-  switch(mt_rand(0,2))
+  switch(random_int(0,2))
   {
   case 0:
-    $char=chr(mt_rand(65, 90));
+    $char=chr(random_int(65, 90));
     $hFont=mt_rand(0,count($fonts)-1);
     break;
   case 1:
-    $char=mt_rand(0, 9);
+    $char=random_int(0, 9);
     $hFont=0;
     break;
   case 2:
-    $char=chr(mt_rand(97, 122));
+    $char=chr(random_int(97, 122));
     $hFont=mt_rand(0,count($fonts)-1);
     break;
   }
@@ -83,9 +90,7 @@ for($i=0; $i<1000; $i++)
   print_char(mt_rand(60, 70));
   
   imagepng($hImg, 'data/_server' . $server . '/verifyimgs/' . ($i+1) . '.png');
-  db_query('INSERT INTO verifyimgs SET id=' . ($i+1) . ', chars=\''. $chars . '\'');
-  
-  imagedestroy($hImg);
+  db_query('INSERT INTO verifyimgs SET id=' . ($i+1) . ', chars=\''. db_escape($chars) . '\'');
 }
 die('ok');
 

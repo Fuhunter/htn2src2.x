@@ -1,5 +1,4 @@
-<?
-
+<?php 
 if($error_occured)
 {
   echo htnhtml::error_box('Fehler', $error_msg);

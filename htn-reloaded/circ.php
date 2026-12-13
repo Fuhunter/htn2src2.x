@@ -16,16 +16,17 @@ $layout->createlayout_bottom();
 
 $uix = $usr['id'];
 $user = $get->get_User($uix);
-$cluster = $get->get_cluster($uix['cluster']);
+$cluster = $get->get_cluster($user['cluster']);
+if (!$cluster) $cluster = array('name' => 'htn');
 
 ?>
 <applet code=IRCApplet.class archive="irc/irc.jar,irc/pixx.jar" width=640 height=400>
 <param name="CABINETS" value="irc.cab,securedirc.cab,pixx.cab">
 
-<param name="nick" value="<?=$user['name'];?>">
-<param name="alternatenick" value="<?=$user['name'];?>_alt">
+<param name="nick" value="<?php echo htmlspecialchars($user['name']); ?>">
+<param name="alternatenick" value="<?php echo htmlspecialchars($user['name']); ?>_alt">
 <param name="name" value="Java User">
-<param name="host" value="<?=$name['irc_server'];?>">
+<param name="host" value="<?php echo htmlspecialchars((string)$name['irc_server']); ?>">
 <param name="gui" value="pixx">
 
-<param name="command1" value="join #<?=$cluster['name'];?>">
+<param name="command1" value="join #<?php echo htmlspecialchars(preg_replace('/[^a-z0-9_-]/i', '', $cluster['name'])); ?>">

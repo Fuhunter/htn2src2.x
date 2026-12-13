@@ -7,13 +7,14 @@
 
 define('IN_HTN', 1);
 $FILE_REQUIRES_PC = TRUE;
-include('ingame.php');
+include_once 'ingame.php';
+$msg=''; # PHP 8: Variablen initialisieren
 
-$action = $_REQUEST['page'];
-if($action == '') $action = $_REQUEST['mode'];
-if($action == '') $action = $_REQUEST['action'];
-if($action == '') $action = $_REQUEST['a'];
-if($action == '') $action = $_REQUEST['m'];
+$action = ($_REQUEST['page'] ?? '');
+if($action == '') $action = ($_REQUEST['mode'] ?? '');
+if($action == '') $action = ($_REQUEST['action'] ?? '');
+if($action == '') $action = ($_REQUEST['a'] ?? '');
+if($action == '') $action = ($_REQUEST['m'] ?? '');
 
 if($pc['mk']<1) { no_(); exit; }
 if($pc['blocked']>time()) { exit; }
@@ -25,7 +26,7 @@ switch($action) {
 
 case 'opc': // --------------- Operation Center -----------------------
 if(isset($_REQUEST['xpc'])) {
-$pci=$_REQUEST['xpc'];
+$pci=($_REQUEST['xpc'] ?? '');
 $a=explode(',',$usr['pcs']);
 $found=false;
 for($i=0;$i<count($a);$i++) {
@@ -170,7 +171,7 @@ echo '<p><b>Geld: '.$bucks.' Credits</b></p><br />
 <table>
 <tr><th>Angriffs-Script erstellen</th></tr>
 <tr><td>
-<textarea name="code" cols=70 rows=6>'.$_POST['code'].'</textarea>'.$bigacc.'
+<textarea name="code" cols=70 rows=6>'.htmlspecialchars((string)($_POST['code'] ?? '')).'</textarea>'.$bigacc.'
 </td></tr>
 <tr><th><input type="hidden" name="pcid" value="'.$pcid.'" />
 <input type="reset" value="  Reset  " /> <input type=submit value=" Weiter " /></th></tr>
@@ -183,8 +184,8 @@ break;
 
 case 'opc_submit': // --------------- OPC Submit -----------------------
 
-$pc=getpc((int)$_POST['pcid']);
-if($pc===false) exit;
+$pc=getpc((int)($_POST['pcid'] ?? ''));
+if($pc===false || $pc['owner']!=$usrid) exit; // nur eigene PCs
 
 if(!isattackallowed($b,$d)) exit;
 
@@ -196,7 +197,7 @@ echo '<div id="attacks-attack2">';
 $emsg=''; $opt=''; $e='';
 $target=''; $scan=0; $trojan=0; $smash=0; $block=0; $hijack=0; $king=0;
 
-$code=str_replace(chr(9),'',$_POST['code']);
+$code=str_replace(chr(9),'',($_POST['code'] ?? ''));
 while(strpos($code,'  ')!=false) {
   $code=str_replace('  ',' ',$code);
 }
@@ -216,7 +217,7 @@ for($i=0;$i<count($lines);$i++) {
         case 'BLOCK': $block=1; break;
         case 'HIJACK': $hijack=1; break;
         default:
-          $emsg.='Unbekannter Befehl: <i>'.join($lines[$i],' ').'</i><br />';
+          $emsg.='Unbekannter Befehl: <i>'.htmlspecialchars(join(' ',$lines[$i])).'</i><br />';
         break;
         }
       break;
@@ -245,7 +246,7 @@ for($i=0;$i<count($lines);$i++) {
             break;
           } else $msg.=$aa;
         }
-        if(msg!='') {
+        if($msg!='') {
           $msg=substr($msg,3);
           $msg=substr($msg,0,strpos($msg,'}'));
         }
@@ -253,34 +254,42 @@ for($i=0;$i<count($lines);$i++) {
       break;
 
       default:
-        $emsg.='Unbekannter Befehl: <i>'.join($lines[$i],' ').'</i><br />';
+        $emsg.='Unbekannter Befehl: <i>'.htmlspecialchars(join(' ',$lines[$i])).'</i><br />';
       break;
     }
   }
 }
 
-$opt=strtoupper(trim($opt));
+$opt=strtoupper(trim((string)$opt));
 $msg=htmlentities(trim($msg));
 $msg=str_replace('|',' ',$msg);
 
 if(strlen($msg)>512) $msg=substr($msg,0,512);
 $text='';
 $target=trim($target," \n\r\x0b\0\t");
-if(eregi('^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$',$target)==true) {
+if(preg_match('~^10\.47\.([0-9]{2,3})\.([0-9]{1,3})$~',(string)$target)) {
   $target=getpc(substr($target,6),'ip');
   if($target===false) $e.='Ung&uuml;ltige Ziel-Adresse: Der PC existiert nicht!<br />';
-} else $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />';
+} else { $target=false; $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />'; }
 
-if(is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
-if($localhost==false) { if($target[owner]==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
+if($target!==false && is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
+if($localhost==false && $target!==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
 
-$target_owner=mysql_fetch_assoc(mysql_query("SELECT * FROM users WHERE id='".$target['owner']."'"));
-$showvertraege=mysql_query("SELECT * FROM cl_pacts WHERE cluster=".$usr[cluster]." && partner=".$target_owner['cluster']." && convent!=1");
-$kill_friends=mysql_fetch_assoc(mysql_query("SELECT * FROM clusters WHERE id='".$usr[cluster]."'"));
+$target_owner=($target!==false ? db_fetch_assoc(db_query("SELECT * FROM users WHERE id='".(int)$target['owner']."'")) : false);
+if($target_owner===false) $target_owner=array('cluster'=>0);
+$showvertraege=db_query("SELECT * FROM cl_pacts WHERE cluster=".(int)$usr['cluster']." AND partner=".(int)$target_owner['cluster']." AND convent!=1");
+$kill_friends=db_fetch_assoc(db_query("SELECT * FROM clusters WHERE id='".(int)$usr['cluster']."'"));
+if($kill_friends===false) $kill_friends=array('battle'=>0);
+# Warnung bei Angriffen auf Vertragspartner oder Clusterkollegen (Cluster-Einstellung "battle"=2)
+$friend_warning='';
+if($kill_friends['battle'] == "2" && (int)$usr['cluster']>0) {
+  if(db_num_rows($showvertraege)>0) $friend_warning='Vertragspartner';
+  if($usr['cluster'] == $target_owner['cluster']) $friend_warning='Clustermitglied';
+}
 
 if ( $kill_friends['battle'] == "1" ) {
-	if (@mysql_num_rows($showvertraege)>0) { $e.='Du kannst keine Vertragspartner angreifen!'; }
-	if ($usr[cluster] == $target_owner[cluster]) { $e.='Du kannst keine Clusterkollegen angreifen!'; }
+	if (@db_num_rows($showvertraege)>0) { $e.='Du kannst keine Vertragspartner angreifen!'; }
+	if ($usr['cluster'] == $target_owner['cluster']) { $e.='Du kannst keine Clusterkollegen angreifen!'; }
 }
 
 if($scan & isavailh('scan',$pc)==false) $e.='Der Scan ist noch nicht verf&uuml;gbar!<br />';
@@ -311,7 +320,7 @@ if($hijack) {
 if (count($userpcs) >= 10) {
 
  $usrname = $usr['name'];
- $abfragex=@mysql_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 5) {
          $e.='Du musst mindestens 5 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -319,7 +328,7 @@ if (count($userpcs) >= 10) {
 if (count($userpcs) >= 20) {
 
  $usrname = $usr['name'];
- $abfragex=@mysql_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 10) {
          $e.='Du musst mindestens 10 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -327,7 +336,7 @@ if (count($userpcs) >= 20) {
 if (count($userpcs) >= 50) {
 
  $usrname = $usr['name'];
- $abfragex=@mysql_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 25) {
          $e.='Du musst mindestens 25 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -335,7 +344,7 @@ if (count($userpcs) >= 50) {
 if (count($userpcs) >= 100) {
 
  $usrname = $usr['name'];
- $abfragex=@mysql_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 50) {
          $e.='Du musst mindestens 50 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -343,7 +352,7 @@ if (count($userpcs) >= 100) {
 if (count($userpcs) >= 500) {
 
  $usrname = $usr['name'];
- $abfragex=@mysql_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.$usrname.'" AND points = "1024"'));
+ $abfragex=@db_num_rows(db_query('SELECT * FROM pcs WHERE owner_name = "'.db_escape($usrname).'" AND points = "1024"'));
  if ($abfragex < 250) {
          $e.='Du musst mindestens 250 PCs voll ausgebauen, damit du weiter PCs hijacken kannst!';
      }
@@ -387,13 +396,13 @@ if($trojan)
 }
 
 # Durch Trojaner deaktivierte Items beachten!!
-if($target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
+if($target!==false && $target['di']!='' && $target['dt']>time() && $trojan==1 && substr($opt,0,10)=='DEACTIVATE')
 {
   $e.='Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />';
 }
 
-$owner=@getuser($target['owner']);
-if($owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters können nicht angegriffen werden!';
+$owner=($target!==false ? @getuser($target['owner']) : false);
+if($owner!==false && $owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters kÃ¶nnen nicht angegriffen werden!';
 
 if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_count($owner['pcs'],',')<2)
 {
@@ -404,9 +413,9 @@ if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_co
         #echo 'my_points=$usr['points'], enemy_points=$owner['points'], pc_points=$target['points']';
         
         if( $enemy_points <= ($my_points * (10/100)) ) {
-          $r=db_query('SELECT * FROM `attacks` WHERE `from_usr`=\''.mysql_escape_string($owner['id']).'\' AND `to_usr`=\''.$usrid.'\' AND `type`<>\'scan\';');
+          $r=db_query('SELECT * FROM `attacks` WHERE `from_usr`=\''.db_escape($owner['id']).'\' AND `to_usr`=\''.$usrid.'\' AND `type`<>\'scan\';');
           
-          if(mysql_num_rows($r)==0) {
+          if(db_num_rows($r)==0) {
             $e.='Von diesem PC aus ('.$my_points.' Punkte) kannst du diesen PC ('.$enemy_points.' Punkte) nicht hijacken!<br />';
           }
         }
@@ -424,37 +433,27 @@ if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_co
 
 $c=GetCountry('id',$pc['country']);
 $country=$c['name']; $out=$c['out']*9;
-$c=GetCountry('id',$target['country']);
+$c=GetCountry('id',($target!==false ? $target['country'] : $pc['country']));
 $country2=$c['name']; $in=$c['in']*9;
 $cost=$in+$out;
 if($country==$country2) $cost=0;
 
 if($pc['credits']-$cost<0 && $country!=$country2) $e.='Nicht gen&uuml;gend Credits! Dieser Angriff w&uuml;rde '.$cost.' Credits kosten, du hast aber nur '.$pc['credits'].' Credits!<br />';
 
-if(($e=='' && $scan==0) & ($owner['points']<MIN_ATTACK_POINTS && $owner['login_time']+MIN_INACTIVE_TIME>time())) $e.='Du kannst keinen User mit weniger als '.$MIN_ATTACK_POINTS.' Punkten angreifen, der sich in den letzten 3 Tagen eingeloggt hat!<br />';
+# PHP 8: MIN_ATTACK_POINTS war nie definiert, die Regel hat daher nie gegriffen.
+#if(($e=='' && $scan==0) & ($owner['points']<MIN_ATTACK_POINTS && $owner['login_time']+MIN_INACTIVE_TIME>time())) $e.='Du kannst keinen User mit weniger als '.$MIN_ATTACK_POINTS.' Punkten angreifen, der sich in den letzten 3 Tagen eingeloggt hat!<br />';
 
 if($e=='')
 {
-if ( $kill_friends['battle'] == "2")  {
- 	if (@mysql_num_rows($showvertraege)>0) { 
-	$text='<h3>Angriff best&auml;tigen <font color="red">!!! Achtung angriff gegen einen Vertragspartner !!!</font></h3><table>
-	<tr><th>Angriffsdetails</th></tr>
-	<tr><td>
-    <ul><li><b>Der Angriff richtet sich gegen 10.47.'.$target['ip'].' ('.$target['name'].'). Dieser Rechner geh&ouml;rt ';
-	}
- 	if ($usr['cluster'] == $target_owner['cluster']) { 
-	$text='<h3>Angriff best&auml;tigen <font color="red">!!! Achtung angriff gegen einen Clustermitglied !!!</font></h3><table>
-	<tr><th>Angriffsdetails</th></tr>
-	<tr><td>
-	<ul><li><b>Der Angriff richtet sich gegen 10.47.'.$target['ip'].' ('.$target['name'].'). Dieser Rechner geh&ouml;rt ';
-	}
-}
-else {
-  $text='<h3>Angriff best&auml;tigen</h3><table>
+  if($friend_warning!='') {
+    $text='<h3>Angriff best&auml;tigen <font color="red">!!! Achtung, Angriff gegen einen '.$friend_warning.' !!!</font></h3><table>';
+  } else {
+    $text='<h3>Angriff best&auml;tigen</h3><table>';
+  }
+  $text.='
 <tr><th>Angriffsdetails</th></tr>
 <tr><td>
 <ul><li><b>Der Angriff richtet sich gegen 10.47.'.$target['ip'].' ('.$target['name'].'). Dieser Rechner geh&ouml;rt ';
-}
 if($owner!==false) $text.='<a href="user.php?a=info&amp;user='.$target['owner'].'&amp;sid='.$sid.'" target="_blank">'.$owner['name'].'</a>';
 else $text.='niemandem';
   $text.='.</b></li>';
@@ -487,24 +486,17 @@ else $text.='niemandem';
   if($hijack) $text.='<li>Es wird <tt>REMOTE HIJACK</tt> eingesetzt.</li>';
   if($king) $text.='<li><br /><br />Der KING ist der KING!</li>';
   $acode=random_string(16);
-  file_put($DATADIR.'/tmp/attack_'.$acode.'.txt', implode('|', array($target[id], $scan, $trojan, $smash, $block, $hijack, $opt, $msg, $cost, $pc['id'])));
-  db_query('UPDATE users SET acode=\''.mysql_escape_string($acode).'\' WHERE id=\''.$usrid.'\' LIMIT 1;');
+  file_put($DATADIR.'/tmp/attack_'.$acode.'.txt', implode('|', array($target['id'], $scan, $trojan, $smash, $block, $hijack, $opt, $msg, $cost, $pc['id'])));
+  db_query('UPDATE users SET acode=\''.db_escape($acode).'\' WHERE id=\''.$usrid.'\' LIMIT 1;');
   $text.='<input type="hidden" name="acode" value="'.$acode.'">';
 
   $text.='</ul></td></tr>
 <tr><th>
 <input type="button" value="Abbrechen" onclick="location.replace(\'battle.php?sid='.$sid.'&a=opc#codebox\');" />';
-if ( $kill_friends['battle'] == "2")  {
- 	if (@mysql_num_rows($showvertraege)>0) { 
-	$text.='<input type="submit" value="Trotzdem angreifen!" /></th></tr>';
-	}
- 	if ($usr['cluster'] == $target_owner['cluster']) { 
-	$text.='<input type="submit" value="Trotzdem angreifen!" /></th></tr>';
-	}
-}
-else {
+if($friend_warning!='') {
+  $text.='<input type="submit" value="Trotzdem angreifen!" /></th></tr>';
+} else {
   $text.='<input type="submit" value="  Angriff !!  " /></th></tr>';
-}
 }
 $text.='</table>';
   $a="pre_execute";
@@ -534,7 +526,7 @@ break;
 
 case 'pre_execute': // ---------------------- PRE_EXECUTE -----------------------
 
-$code=$_POST[acode];
+$code=($_POST['acode'] ?? '');
 
 if(file_exists($DATADIR.'/tmp/attack_'.$code.'.txt')==false || $code!=$usr['acode']) { simple_message('Angriff ung&uuml;ltig. Bitte neu erstellen!'); exit; }
 
@@ -545,11 +537,11 @@ if($pcidnew!=$pcid) { $pc=getpc($pcidnew); $pcid=$pcidnew; }
 if(!isattackallowed($b,$d)) exit;
 
 if($cost>0):
-  $pc[credits]-=$cost;
+  $pc['credits']-=$cost;
   db_query('UPDATE pcs SET credits='.$pc['credits'].' WHERE id='.$pcid.';');
 endif;
 
-$delay=110-((int)$pc[lan]*10);
+$delay=110-((int)$pc['lan']*10);
 $javascript='
 <script language="JavaScript" type="text/javascript">
 function anim(z) {
@@ -587,7 +579,7 @@ break;
 
 case 'execute': // --------------------------------- EXECUTE ---------------------------------
 
-$code=$_REQUEST['acode'];
+$code=($_REQUEST['acode'] ?? '');
 
 $fn=$DATADIR.'/tmp/attack_'.$code.'.txt'; if(!file_exists($fn) || $code!=$usr['acode']) { no_('be1a'); exit; }
 list($target,$scan,$trojan,$smash,$block,$hijack,$opt,$msg,$cost,$pcidnew)=explode('|',file_get($fn));
@@ -601,8 +593,8 @@ if($localhost!=true || $usrid!=30 ) @unlink($fn);
 if(trim($msg)!='') $msg='<br />Der Angreifer hat folgende Nachricht f&uuml;r dich:<br /><tt>'.nl2br($msg).'</tt>';
 
 $ts=time();
-db_query('UPDATE pcs SET la=\''.mysql_escape_string($ts).'\' WHERE id='.$pcid);
-db_query('UPDATE users SET la=\''.mysql_escape_string($ts).'\' WHERE id='.$usrid);
+db_query('UPDATE pcs SET la=\''.db_escape($ts).'\' WHERE id='.$pcid);
+db_query('UPDATE users SET la=\''.db_escape($ts).'\' WHERE id='.$usrid);
 $pc['la']=$ts;
 $usr['la']=$ts;
 
@@ -622,20 +614,21 @@ $s=$remote['di']; if($s!='' && (int)$remote['dt']>time()) $remote[$s]=0;
 $s=$local['di']; if($s!='' && (int)$local['dt']>time()) $local[$s]=0;
 
 
-function getDefend($s) {
+# PHP 8: Die Formeln sind Closures statt eval()-Strings
+function getDefend($formula) {
   global $remote,$local,$pc,$usr,$usrid;
-  $x = eval('return '.$s.';');
+  $x = $formula($remote);
   #echo "<pre>defend=$x " . eval('return "'. $s . '";') . "</pre>";
   #$x = eval('return ' . eval('return "'. $s . '";') . ';');
   #echo "<pre>defend=$x " . eval('return "'. $s . '";') . "</pre>";
   $x += mt_rand(-5, 10);
-  if($remote['blocked']>time()) $x=$x*0.8;
+  if((int)$remote['blocked']>time()) $x=$x*0.8;
   if(is_norankinguser($usrid)) echo " $x ";
   return $x;
 }
-function getAttack($s) {
+function getAttack($formula) {
   global $remote,$local,$pc,$usr,$usrid;
-  $x = eval('return '.$s.';');
+  $x = $formula($local);
   $x += mt_rand(-10, 10);
   #echo "<pre>attack=$x " . eval('return "'. $s . '";') . "</pre>";
   if(is_norankinguser($usrid)) echo " $x ";
@@ -647,16 +640,16 @@ function getsuccess($attack,$defend,$margin=50) {
   $noticed=0;
   $success=0;
   mt_srand();
-  if($attack<$defend) { # Angriff schwächer
-    if($attack+$margin<$defend) { # Angriff viel schwächer
+  if($attack<$defend) { # Angriff schwÃ¤cher
+    if($attack+$margin<$defend) { # Angriff viel schwÃ¤cher
       $success=0;  $noticed=1;
-    } else { # kein großer Unterschied
+    } else { # kein groÃŸer Unterschied
       $success=mt_rand(0,1);  $noticed=1;
     }
-  } else { # Angriff stärker
-    if($attack-$margin>$defend) { # Angriff viel stärker
+  } else { # Angriff stÃ¤rker
+    if($attack-$margin>$defend) { # Angriff viel stÃ¤rker
       $success=1;  $noticed=0;
-    } else { # kein großer Unterschied
+    } else { # kein groÃŸer Unterschied
       $success=1;  $noticed=1;
     }
   }
@@ -671,8 +664,8 @@ function getsuccess($attack,$defend,$margin=50) {
 
 if($scan==1) { // ------------ SCAN ------------
 
-  $defend = getDefend('($remote[ids] + $remote[fw]) * 10');
-  $attack = getAttack('$local[ips] * 20 + $local[mk]');
+  $defend = getDefend(function($remote) { return ((float)$remote['ids'] + (float)$remote['fw']) * 10; });
+  $attack = getAttack(function($local) { return (float)$local['ips'] * 20 + (float)$local['mk']; });
   
   $success = (int)(bool)($attack > $defend);
   $noticed = (int)(!(bool)($defend + 50 < $attack));
@@ -699,7 +692,7 @@ if($scan==1) { // ------------ SCAN ------------
     else { echo 'Du konntest aber nicht anonym bleiben!';
     addsysmsg($remote['owner'],'Auf deinen Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein Spionage-Angriff ver&uuml;bt!<br />Er war erfolgreich!<br />Der Feind konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!'.$msg); }
     echo '<br /><br />Ein Bericht wurde dir als System-Nachricht zugestellt.';
-    $owner=getuser($remote[owner]);
+    $owner=getuser($remote['owner']);
     addsysmsg($usrid,'<b>Spionage-Bericht von 10.47.'.$remote['ip'].'</b> Besitzer: [usr='.$owner['id'].']'.$owner['name'].'[/usr]<br />
     Prozessor = '.$cpu_levels[$remote['cpu']].' Mhz,<br />Arbeitsspeicher = '.$ram_levels[$remote['ram']].' MB RAM,<br /> MoneyMarket = v'.$remote['mm'].',<br /> BucksBunker = v'.$remote['bb'].',<br />
     Firewall = v'.$remote['fw'].',<br /> Anti-Virus-Programm = v'.$remote['av'].',<br /> IDS = v'.$remote['ids'].',<br />
@@ -715,8 +708,8 @@ if($scan==1) { // ------------ SCAN ------------
   {
     global $remote,$local,$target,$local2,$remote2;
     global $msg,$success,$noticed,$usr,$usrid;
-    $defend = getDefend('($remote[av] + $remote[fw]) * 15 + $remote[ids] * 5');
-    $attack = getAttack('($local[mk] + $local[sdk]) * 15 + $local[ips] * 5');
+    $defend = getDefend(function($remote) { return ((float)$remote['av'] + (float)$remote['fw']) * 15 + (float)$remote['ids'] * 5; });
+    $attack = getAttack(function($local) { return ((float)$local['mk'] + (float)$local['sdk']) * 15 + (float)$local['ips'] * 5; });
     
     $noticed = (int)(bool)($remote['ids'] * 1.1 >= $local['ips'] * 0.9);
     $success = (int)(bool)($attack > $defend);
@@ -736,7 +729,7 @@ if($scan==1) { // ------------ SCAN ------------
       echo '<span style="color:green;font-weight:bold;">Angriff erfolgreich! '.idtoname($key).' blockiert bis '.nicetime($t).'!</span><br />';
       $s='Auf deinen PC 10.47.'.$remote['ip'].' ('.$remote['name'].') wurde ein erfolgreicher Angriff ver&uuml;bt: '.idtoname($key).' ist blockiert bis '.nicetime($t).'!<br />';
       #$remote2[di]=$key; $remote2[dt]=$t;
-      db_query('UPDATE pcs SET di=\''.mysql_escape_string($key).'\', dt=\''.mysql_escape_string($t).'\' WHERE id='.mysql_escape_string($remote['id']).';');
+      db_query('UPDATE pcs SET di=\''.db_escape($key).'\', dt=\''.db_escape($t).'\' WHERE id='.(int)($remote['id']).';');
     }
     else
     {
@@ -759,8 +752,8 @@ if($scan==1) { // ------------ SCAN ------------
   }
   switch($opt) {
     case 'DEFACEMENT': // ------------ DEFACEMENT ------------
-        $defend = getDefend('($remote[fw] + $remote[av]) * 12');
-        $attack = getAttack('$local[ips] * 12 + $local[sdk] * 18');
+        $defend = getDefend(function($remote) { return ((float)$remote['fw'] + (float)$remote['av']) * 12; });
+        $attack = getAttack(function($local) { return (float)$local['ips'] * 12 + (float)$local['sdk'] * 18; });
         
         $noticed = (int)(bool)($remote['ids'] >= $local['ips']);
         $success = (int)(bool)($attack > $defend);
@@ -804,9 +797,9 @@ if($scan==1) { // ------------ SCAN ------------
 
         break;
     case 'TRANSFER': // ------------ TRANSFER ------------
-      $defend = getDefend('($remote[av] + $remote[fw]) * 19 + $remote[ids] * 3');
-      #$defend = getDefend('($av + $fw) * 30 + $ids * 5');
-      $attack = getAttack('($local[mk] + $local[sdk]) * 22 + $local[ram] * 5');
+      $defend = getDefend(function($remote) { return ((float)$remote['av'] + (float)$remote['fw']) * 19 + (float)$remote['ids'] * 3; });
+      #$defend = getDefend(function($remote) { return ($av + $fw) * 30 + $ids * 5; });
+      $attack = getAttack(function($local) { return ((float)$local['mk'] + (float)$local['sdk']) * 22 + (float)$local['ram'] * 5; });
       
       $noticed = (int)(bool)($remote['ids'] * 1.2 >= $local['ips'] * 0.8);
       $success = (int)(bool)($attack > $defend + 5);
@@ -820,7 +813,7 @@ if($scan==1) { // ------------ SCAN ------------
         $remote2['lmupd']=time();
         $max=getmaxbb($remote2);
         if($remote2['credits']>$max) $remote2['credits']=$max;
-        db_query('UPDATE pcs SET lmupd=\''.mysql_escape_string($remote2[lmupd]).'\', credits=\''.mysql_escape_string($remote2['credits']).'\' WHERE id='.mysql_escape_string($remote2['id']).';');
+        db_query('UPDATE pcs SET lmupd=\''.db_escape($remote2['lmupd']).'\', credits=\''.db_escape($remote2['credits']).'\' WHERE id='.(int)($remote2['id']).';');
         $remote['credits']=$remote2['credits'];
       }
 
@@ -842,14 +835,14 @@ if($scan==1) { // ------------ SCAN ------------
         $remote2['credits']-=$credits;
         $local['credits']+=$credits;
         if($local['credits']>0 && $remote2['credits']>0) {
-          db_query('UPDATE pcs SET credits=\''.mysql_escape_string($remote2['credits']).'\' WHERE id='.mysql_escape_string($remote2['id']).';');
-          db_query('UPDATE pcs SET credits=\''.mysql_escape_string($local['credits']).'\' WHERE id='.mysql_escape_string($local['id']).';');
+          db_query('UPDATE pcs SET credits=\''.db_escape($remote2['credits']).'\' WHERE id='.(int)($remote2['id']).';');
+          db_query('UPDATE pcs SET credits=\''.db_escape($local['credits']).'\' WHERE id='.(int)($local['id']).';');
         }
         echo '<span style="color:green;"><b>Der Angriff war erfolgreich! Du hast '.$credits.' Credits geklaut!</b></span><br /><br />';
         $s='Von deinem Rechner 10.47.'.$remote['ip'].' ('.$remote['name'].') wurden '.$credits.' Credits geklaut!<br />';
       } else {
         echo '<span style="color:red;"><b>Der Angriff war NICHT erfolgreich!</b></span><br /><br />';
-        $s='Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.'.mysql_escape_string($remote['ip']).' ('.mysql_escape_string($remote['name']).') zu klauen!<br />';
+        $s='Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.'.db_escape($remote['ip']).' ('.db_escape($remote['name']).') zu klauen!<br />';
       }
 
       if($noticed == 1)
@@ -862,7 +855,7 @@ if($scan==1) { // ------------ SCAN ------------
         echo 'Du konntest anonym bleiben!';
         $s .= 'Der Angreifer konnte leider nicht identifiziert werden!';
       }
-      addsysmsg($remote[owner],$s.$msg);
+      addsysmsg($remote['owner'],$s.$msg);
       echo '</p></div></div>';
       createlayout_bottom();
       break;
@@ -882,8 +875,8 @@ if($scan==1) { // ------------ SCAN ------------
     global $remote,$local,$target,$local2,$remote2;
     global $cpu_levels,$ram_levels,$msg,$success,$noticed,$usr,$usrid;
     
-    $defend = getDefend('($remote[av] + $remote[fw]) * 20');
-    $attack = getAttack('($local[sdk] * 2 + $local[mk]) * 19');
+    $defend = getDefend(function($remote) { return ((float)$remote['av'] + (float)$remote['fw']) * 20; });
+    $attack = getAttack(function($local) { return ((float)$local['sdk'] * 2 + (float)$local['mk']) * 19; });
   
     $noticed = (int)(bool)($remote['ids'] * 1.4 >= $local['ips'] * 0.7);
     $success = (int)(bool)($attack > $defend + mt_rand(20, 40));
@@ -895,7 +888,7 @@ if($scan==1) { // ------------ SCAN ------------
     echo '<h3>Remote Smash</h3>';
     echo '<p>';
     #echo '<tt>defend = '.$defend.' :: attack = '.$attack.'<br></tt>';
-    $s='Auf deinen PC 10.47.'.mysql_escape_string($remote['ip']).' ('.mysql_escape_string($remote['name']).') wurde ein SMASH-Angriff ver&uuml;bt! ';
+    $s='Auf deinen PC 10.47.'.db_escape($remote['ip']).' ('.db_escape($remote['name']).') wurde ein SMASH-Angriff ver&uuml;bt! ';
     if($success == 1)
     {
       $min=0;
@@ -904,7 +897,7 @@ if($scan==1) { // ------------ SCAN ------------
       else
       {
         if($key=='cpu') {
-          if($cpu_levels[$remote[cpu]]>$cpu_levels[0]) $newval=getlastcpulevel($remote['cpu']);
+          if($cpu_levels[$remote['cpu']]>$cpu_levels[0]) $newval=getlastcpulevel($remote['cpu']);
           else $min=1;
         } else {
           if($remote[$key]>1) $newval=($remote[$key]-0.5);
@@ -923,7 +916,7 @@ if($scan==1) { // ------------ SCAN ------------
         }
         savepc($target,$remote2);
         
-        if($key=='cpu') $newval=$cpu_levels[$newval]; // nur für Meldung!
+        if($key=='cpu') $newval=$cpu_levels[$newval]; // nur fÃ¼r Meldung!
         $s.=idtoname($key).' wurde zerst&ouml;rt auf '.$newval.'!<br />';
         echo idtoname($key).' zerst&ouml;rt auf '.$newval.'!</span><br />';
       }
@@ -953,8 +946,8 @@ if($scan==1) { // ------------ SCAN ------------
   }
 } elseif($block==1) {  // ------------ REMOTE BLOCK ------------
 
-  $defend = getDefend('$remote[ids] * 5 + $remote[av] * 10');
-  $attack = getAttack('$local[sdk] * 11 + $local[mk] * 11');
+  $defend = getDefend(function($remote) { return (float)$remote['ids'] * 5 + (float)$remote['av'] * 10; });
+  $attack = getAttack(function($local) { return (float)$local['sdk'] * 11 + (float)$local['mk'] * 11; });
   
   $noticed = (int)(bool)($remote['ids'] * 1.6 >= $local['ips'] * 0.5);
   $success = (int)(bool)($attack > $defend);
@@ -1004,8 +997,8 @@ if($scan==1) { // ------------ SCAN ------------
   db_query('UPDATE pcs SET lrh=\''.$ts.'\' WHERE id='.$pc['id'].';');
   
   
-  $defend = getDefend('$remote[av] * 2 + $remote[fw] * 2 + $remote[ids] + $remote[cpu] + $remote[ram]');
-  $attack = getAttack('$local[rh] * 2 + $local[sdk] * 1.5 + $local[mk] * 1.5 + $local[ips] + $local[cpu] / 1.8 + $local[ram] / 1.8');
+  $defend = getDefend(function($remote) { return (float)$remote['av'] * 2 + (float)$remote['fw'] * 2 + (float)$remote['ids'] + (float)$remote['cpu'] + (float)$remote['ram']; });
+  $attack = getAttack(function($local) { return (float)$local['rh'] * 2 + (float)$local['sdk'] * 1.5 + (float)$local['mk'] * 1.5 + (float)$local['ips'] + (float)$local['cpu'] / 1.8 + (float)$local['ram'] / 1.8; });
   
   $noticed = (int)(bool)(($remote['ids'] * 1.2 >= $local['ips'] * 0.8) && ($local['rh'] * 1.2 >= $remote['fw'] * 0.8));
   $success = (int)(bool)($attack > $defend + 10);
@@ -1026,15 +1019,15 @@ if($scan==1) { // ------------ SCAN ------------
     $s='Es wurde versucht, deinen PC 10.47.'.$remote['ip'].' ('.$remote['name'].') zu &uuml;bernehmen! Der Angriff schlug fehl!<br />';
     if($noticed==1) { $s.='Der Angreifer konnte als [usr='.$usrid.']'.$usr['name'].'[/usr] identifiziert werden!';
     } else { $s.='Der Angreifer konnte anonym bleiben!'; }
-    addsysmsg($remote[owner],$s.$msg);
+    addsysmsg($remote['owner'],$s.$msg);
 
   } else {
     echo '<span style="color:green;font-weight:bold;">Du hast den feindlichen PC &uuml;bernommen!</span><br />';
 
-    $rem_own=getuser($remote2[owner]);
+    $rem_own=getuser($remote2['owner']);
     if($rem_own!=false) {
-      $rem_own_pc_cnt=(int)@mysql_num_rows(db_query('SELECT id FROM pcs WHERE owner='.$rem_own['id'].' AND id<>'.$remote2['id'].';'));
-      #echo mysql_error();
+      $rem_own_pc_cnt=(int)@db_num_rows(db_query('SELECT id FROM pcs WHERE owner='.$rem_own['id'].' AND id<>'.$remote2['id'].';'));
+      #echo db_error();
       if($rem_own_pc_cnt==0) {
         $i=0;
         $s=time();
@@ -1053,10 +1046,10 @@ if($scan==1) { // ------------ SCAN ------------
       addsysmsg($remote['owner'],$s.$msg);
     }
 
-    # WICHTIG!! Im folgenden die Reihenfolge beachten!! Falsche RF kann TÖDLICH sein!!
+    # WICHTIG!! Im folgenden die Reihenfolge beachten!! Falsche RF kann TÃ–DLICH sein!!
     $remote=$remote2;
     $local=$local2;
-    $c=mysql_fetch_assoc(db_query('SELECT code FROM clusters WHERE id=\''.$usr['cluster'].'\';'));
+    $c=db_fetch_assoc(db_query('SELECT code FROM clusters WHERE id=\''.$usr['cluster'].'\';'));
     $remote['owner']=$usrid;
     $remote['owner_name']=$usr['name'];
     $remote['owner_points']=$usr['points'];
@@ -1068,7 +1061,7 @@ if($scan==1) { // ------------ SCAN ------------
     if($rem_own!=false) write_pc_list($rem_own['id']);
   }
   db_query('UPDATE pcs SET lrh=\''.time().'\' WHERE id='.$pc['id'].';');
-  echo mysql_error();
+  echo db_error();
 
   if($noticed==1) {
     echo '<br />Du wurdest erkannt!';
@@ -1089,8 +1082,8 @@ function addtoattacklist() {
   $opt=strtolower($opt);
 
   $ts=time();
-  $rem_own=getuser($remote2[owner]);
-  $sql='INSERT INTO attacks VALUES(0, '.$pcid.', '.$usrid.', '.(int)$usr['cluster'].', '.(int)$remote2['id'].', '.(int)$rem_own['id'].', '.(int)$rem_own['cluster'].', \''.mysql_escape_string($t).'\', \''.mysql_escape_string($opt).'\', \''.mysql_escape_string($success).'\', \''.mysql_escape_string($noticed).'\', \''.mysql_escape_string($ts).'\', \''.$payload.'\');';
+  $rem_own=getuser($remote2['owner']);
+  $sql='INSERT INTO attacks (`id`,`from_pc`,`from_usr`,`from_cluster`,`to_pc`,`to_usr`,`to_cluster`,`type`,`option`,`success`,`noticed`,`time`,`payload`) VALUES(0, '.$pcid.', '.$usrid.', '.(int)$usr['cluster'].', '.(int)$remote2['id'].', '.(int)$rem_own['id'].', '.(int)$rem_own['cluster'].', \''.db_escape($t).'\', \''.db_escape($opt).'\', \''.db_escape($success).'\', \''.db_escape($noticed).'\', \''.db_escape($ts).'\', \''.db_escape((string)$payload).'\');';
   db_query($sql);
   $cluster=getcluster($usr['cluster']);
   if($cluster!==false) {
@@ -1112,14 +1105,14 @@ addtoattacklist();
 break;
 
 case 'chtext':
-$fn=$DATADIR.'/tmp/defacement_'.$_REQUEST['code'].'.txt';
+$fn=$DATADIR.'/tmp/defacement_'.preg_replace('/[^a-z0-9]/i', '', (string)($_REQUEST['code'] ?? '')).'.txt';
 $i=@file_get($fn);
 $u=getuser($i);
 @unlink($fn);
 if($u['name'] != '') {
-  $s=$_POST['text'];
+  $s=($_POST['text'] ?? '');
   if(strlen($s)>1024) $s=substr($s,0,1024);
-  db_query('UPDATE users SET infotext=\''.mysql_escape_string($s).'\' WHERE id='.mysql_escape_string($u['id']));
+  db_query('UPDATE users SET infotext=\''.db_escape(safeentities($s)).'\' WHERE id='.(int)($u['id']));
   header('Location: user.php?a=info&user='.$i.'&sid='.$sid);
 }
 break;

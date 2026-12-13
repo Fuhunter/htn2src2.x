@@ -29,12 +29,12 @@ final class nicetime
   {
     if($ts == 0) $ts = time();
     
-    $heute = strftime('%x');
-    $gestern = strftime('%x', time()-86400);
-    $vorgestern = strftime('%x', time()-2*86400);
-    $morgen = strftime('%x', time()+86400);
-    $uebermorgen = strftime('%x', time()+2*86400);
-    switch(strftime('%x', $ts))
+    $heute = htn_strftime('%x');
+    $gestern = htn_strftime('%x', time()-86400);
+    $vorgestern = htn_strftime('%x', time()-2*86400);
+    $morgen = htn_strftime('%x', time()+86400);
+    $uebermorgen = htn_strftime('%x', time()+2*86400);
+    switch(htn_strftime('%x', $ts))
     {
       case $heute: $r = 'heute '; break;
       case $gestern: $r = 'gestern '; break;
@@ -55,7 +55,7 @@ final class nicetime
   static function Extended($ts=0)
   {
     $r = nicetime::_getstr($ts,'%A, %d. %B, um ');
-    return strftime($r.'%H:%M Uhr', $ts);
+    return htn_strftime($r.'%H:%M Uhr', $ts);
   }
   
   /**
@@ -67,7 +67,7 @@ final class nicetime
   static function Short($ts=0, $zw=' um ')
   {
     $r = nicetime::_getstr($ts,'%a, %d. %b.');
-    return strftime($r.$zw.'%X Uhr', $ts);
+    return htn_strftime($r.$zw.'%X Uhr', $ts);
   }
   
   /**
@@ -81,7 +81,7 @@ final class nicetime
   {
     $r = nicetime::_getstr($ts,'%d.%m.');
     if($seconds == false) $x = $r.$zw.'%H:%M'; else $x = $r.$zw.'%H:%M:%S';
-    return strftime($x, $ts);
+    return htn_strftime($x, $ts);
   }
   
   /**
@@ -94,7 +94,7 @@ final class nicetime
   static function Full($ts=0, $zw=' um ')
   {
     if($ts == 0) $ts = time();
-    return strftime('%d.%m.'.$zw.'%H:%M', $ts);
+    return htn_strftime('%d.%m.'.$zw.'%H:%M', $ts);
   }
   
   /**
@@ -108,7 +108,7 @@ final class nicetime
     $minutes = $hours = 0;
     $orig_duration_negative = ($seconds < 0);
     
-    $format_func = create_function('$s', 'return str_pad($s, 2, \'0\', STR_PAD_LEFT);');
+    $format_func = function($s) { return str_pad((string)$s, 2, '0', STR_PAD_LEFT); };
     
     $seconds = abs($seconds);
     $days = $seconds / 86400;

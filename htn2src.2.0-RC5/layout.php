@@ -30,10 +30,11 @@ $stylesheet=$STYLESHEET;
 if($stylesheets[$stylesheet]['id']=='' || $stylesheet=='') $stylesheet=$standard_stylesheet;
 
 $ts=time()+1;
-echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
 echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
 <html>
 <head>
+<meta name="referrer" content="same-origin" />
 <title>'.$title.'</title>
 <link rel="stylesheet" type="text/css" href="'.$STYLESHEET_BASEDIR.$stylesheet.'/style.css" />
 <script type="text/javascript">var stm=new Date(); stm.setTime('.$ts.'000); var sltm=new Date();</script>
@@ -53,7 +54,8 @@ echo '</body>
 function createlayout_top($title='HackTheNet', $nomenu=false, $pads=true)
 {
 global $usr, $javascript, $STYLESHEET, $bodytag, $localhost, $FILE_REQUIRES_PC, $pc, $pcid;
-if ($usr[sid]!='') $sid='&amp;sid='.$usr['sid'];
+$sid=''; $ads='';
+if (is_array($usr) && ($usr['sid'] ?? '')!='') $sid='&amp;sid='.$usr['sid'];
 $stylesheet=$STYLESHEET;
 if(@is_dir('styles/'.$stylesheet)==false || $stylesheet=='') $stylesheet='crystal';
 
@@ -78,9 +80,10 @@ if ($sid!='')
 
     menu_entry('game.htn?m=start'.$sid, '&Uuml;bersicht', '&Uuml;bersicht &uuml;ber alles Wichtige auf einen Blick.');
 
-    if ($usr[newmail]>0)
+    $hw='';
+    if ($usr['newmail']>0)
     {
-      $hw=($usr[newmail]==1 ? '' : 's');
+      $hw=($usr['newmail']==1 ? '' : 's');
       $hw='Du hast '.$usr['newmail'].' neue Message'.$hw;
     }
     menu_entry('mail.htn?m=start'.$sid, 'Messages', 'Hier kannst du Nachrichten verwalten und neue verfassen.', $hw, 'new-messages');
@@ -143,10 +146,11 @@ echo '</ul>
 function createlayout_bottom()
 {
 global $starttime;
+$time='';
 if($starttime>0)
 {
   $time=(float)calc_time($starttime,0,10);
-  if($t<1) $time=number_format($time*1000,1,'.',',').' ms';
+  if($time<1) $time=number_format($time*1000,1,'.',',').' ms';
   else $time=number_format($time,2,',','.').' s';
 }
   $time2=nicetime3(0,'');

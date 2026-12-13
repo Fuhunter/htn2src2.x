@@ -18,6 +18,23 @@ final class bbcode_parser
 {
   
   /**
+   * Teilt eine (HTML-kodierte) URL am ersten &quot;, &lt;, &gt; oder &#039; und gibt
+   * die URL (sauber neu kodiert) und den Rest zurück.
+   * @return array
+   **/
+  public static function split_url($url)
+  {
+    $rest = '';
+    if(preg_match('/&(?:quot|lt|gt|#0?39);/', $url, $m, PREG_OFFSET_CAPTURE))
+    {
+      $rest = substr($url, $m[0][1]);
+      $url = substr($url, 0, $m[0][1]);
+    }
+    $url = htmlspecialchars(html_entity_decode($url, ENT_QUOTES | ENT_HTML401, 'UTF-8'));
+    return array($url, $rest);
+  }
+  
+  /**
    * Ersetzt URLs im Text durch Hyperlinks.
    * @link http://php.net/function.preg-replace.php
    * @param string $text Text in dem die Links ersetzt werden sollen
@@ -28,15 +45,25 @@ final class bbcode_parser
     $NotAnchor = '(?<!"|href=|href\s=\s|href=\s|href\s=)';
     $Protocol = '(http|ftp|https):\/\/';
     $Domain = '[\w]+(.[\w]+)';
-    $Subdir = '([\w\-\.,@\?\^=%&:\/~\+#]*[\w\-\@\?\^=%&\/~\+#])?'; # (?!&quot;|&gt;|&lt;|&amp;)
+    // Der Text ist schon htmlspecialchars()-kodiert: Entities wie &amp; gehören zur URL,
+    // &quot; / &lt; / &gt; beenden sie (siehe bb_link()).
+    $Ent = '&\#?\w+;|&(?!\#?\w+;)';
+    $Subdir = '((?:' . $Ent . '|[\w\-\.,@\?\^=%:\/~\+#])*(?:' . $Ent . '|[\w\-\@\?\^=%\/~\+#]))?';
     
     #$text = preg_replace('~(http://.+?)(\s|$)~i', '[link=$1]$1[/link]$2', $text);
     
     $Expr = '/\[link\=(' . $NotAnchor . $Protocol . $Domain . $Subdir . ')\]([^\[\]]+?)\[\/link\]/i';
-    $text = preg_replace_callback($Expr, create_function('$match', 'return \'<a href="\' . dereferer($match[1], false) . \'" onclick="window.open(this.href);return false;">\' . $match[5] . \'</a>\';'), $text);
+    $text = preg_replace_callback($Expr, function($match) {
+      list($url, $rest) = bbcode_parser::split_url($match[1]);
+      if($rest !== '') return $match[0];
+      return '<a href="' . $url . '" rel="nofollow noreferrer noopener" onclick="window.open(this.href);return false;">' . $match[5] . '</a>';
+    }, $text);
     
     $Expr = '/' . $NotAnchor . $Protocol . $Domain . $Subdir . '/i';
-    $text = preg_replace_callback($Expr, create_function('$match', 'return \'<a href="\' . dereferer($match[0], false) . \'" onclick="window.open(this.href);return false;">\' . $match[0] . \'</a>\';'), $text);
+    $text = preg_replace_callback($Expr, function($match) {
+      list($url, $rest) = bbcode_parser::split_url($match[0]);
+      return '<a href="' . $url . '" rel="nofollow noreferrer noopener" onclick="window.open(this.href);return false;">' . $url . '</a>' . $rest;
+    }, $text);
     
     return $text;
   }
@@ -138,7 +165,7 @@ final class bbcode_parser
     foreach($tags as $tag)
     {
       
-      if($tag['tag']{0} != '/') // Ein Anfangstag gefunden!
+      if($tag['tag'][0] != '/') // Ein Anfangstag gefunden!
       {
         $tags_open++;
         if($tags_open > 10)
@@ -191,11 +218,12 @@ final class bbcode_parser
     // Links auf Spieler / Cluster-Profile einsetzen:
     $profil_link_tags = NULL;
     
-    $string = preg_replace_callback('/\[\[([a-zA-Z0-9-_äöüßÄÖÜ\@\.\(\) \:]*?)(?:\|(.*?))?\]\]/i', create_function('$match',
-      '$link_title = trim($match[1]); ' .
-      '$link_target = $link_title; ' .
-      'if(!empty($match[2])) $link_title = trim($match[2]); ' .
-      'return \'<a class="extlink2wiki" href="\' . htmlspecialchars(wiki_url($link_target)) . \'">\' . $link_title . \'</a> (im Wiki)\';'), $string);
+    $string = preg_replace_callback('/\[\[([a-zA-Z0-9\-_äöüßÄÖÜ\@\.\(\) \:]*?)(?:\|(.*?))?\]\]/i', function($match) {
+      $link_title = trim($match[1]);
+      $link_target = $link_title;
+      if(!empty($match[2])) $link_title = trim($match[2]);
+      return '<a class="extlink2wiki" href="' . htmlspecialchars(wiki_url($link_target)) . '">' . $link_title . '</a> (im Wiki)';
+    }, $string);
     
     // Einrückungen HTML-Tauglich machen:
     while(strpos($string, '  ') !== false)
@@ -211,8 +239,8 @@ final class bbcode_parser
     
     #echo '<pre>' . htmlspecialchars($string) . '</pre>';
     
-    $xml_parser = xml_parser_create('ISO-8859-1');
-    $xml = '<'.'?'.'xml version="1.0" encoding="ISO-8859-1"'.'?'.'><!DOCTYPE none [
+    $xml_parser = xml_parser_create('UTF-8');
+    $xml = '<'.'?'.'xml version="1.0" encoding="UTF-8"'.'?'.'><!DOCTYPE none [
    <!ENTITY nbsp "&#160;" >
    <!ENTITY lt "&#60;" >
    <!ENTITY gt "&#62;" >
@@ -234,8 +262,7 @@ final class bbcode_parser
     }
     
     #$string = '<pre>'.htmlspecialchars($xml).'</pre>';
-    unset($xml);
-    xml_parser_free($xml_parser);
+    unset($xml, $xml_parser);
     
     // Entfernte Entitäten wieder hinzufügen:
     #$string = preg_replace('/--ENT--(\#?\w+)--/i', '&\\1;', $string);

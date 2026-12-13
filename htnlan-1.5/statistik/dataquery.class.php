@@ -1,4 +1,5 @@
-<?
+<?php
+if(!defined('IN_HTN')) die('Hacking attempt');
 class dataquery{
 
 	var $tmp = "";
@@ -7,14 +8,14 @@ class dataquery{
 	var $_errno = 0;	// set errornumber
 	var $_error = "";	// set errormessage
 
-	function dataquery($sql)
+	function __construct($sql)
 	{
 		$this->_sql = trim($sql);			
-		$this->_result = mysql_query($this->_sql);	// make query
+		$this->_result = db_raw_query($this->_sql);	// make query
 		if(!$this->_result)				
 		{            
-			$this->_errno = mysql_errno();		
-			$this->_error = mysql_error();
+			$this->_errno = db_errno();		
+			$this->_error = db_error();
 		} 
 	}
 	
@@ -25,7 +26,7 @@ class dataquery{
 		$tmp = (bool)$tmp;
 		// Variable invertieren
 		$tmp = !$tmp;   
-		// und zurückgeben
+		// und zurÃ¼ckgeben
 		return $tmp;
 	}
 	
@@ -44,11 +45,11 @@ class dataquery{
 	function fetch()
 	{
 		if($this->error()) {
-			echo "Es trat ein Fehler auf. Bitte überprüfen sie ihr\n";
+			echo "Es trat ein Fehler auf. Bitte Ã¼berprÃ¼fen sie ihr\n";
 			echo "MySQL-Query.\n";
 			$return = null;
 		} else {
-			$return = mysql_fetch_assoc($this->_result);        
+			$return = db_fetch_assoc($this->_result);        
 		}
 		return $return;
 	}
@@ -58,14 +59,14 @@ class dataquery{
 		if($this->error()) {
 			$return = -1;
 	        } else {
-			$return = mysql_num_rows($this->_result);
+			$return = db_num_rows($this->_result);
 		}
 		return $return;
 	}
 	
 	function free()
 	{
-		mysql_free_result($this->_result);	// free ressources	
+		db_free_result($this->_result);	// free ressources	
 	}
 }
 

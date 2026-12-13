@@ -3,12 +3,13 @@ session_start();
 define('IN_HTN',1);
 $FILE_REQUIRES_PC = FALSE;
 include('ingame.php');
+$backwards=$cinfo=$forwards=$hf=''; # PHP 8: Variablen initialisieren
 
-$action = $_REQUEST['page'];
-if($action == '') $action = $_REQUEST['mode'];
-if($action == '') $action = $_REQUEST['action'];
-if($action == '') $action = $_REQUEST['a'];
-if($action == '') $action = $_REQUEST['m'];
+$action = ($_REQUEST['page'] ?? '');
+if($action == '') $action = ($_REQUEST['mode'] ?? '');
+if($action == '') $action = ($_REQUEST['action'] ?? '');
+if($action == '') $action = ($_REQUEST['a'] ?? '');
+if($action == '') $action = ($_REQUEST['m'] ?? '');
 
 $layout = new layout();
 $gres = new gres();
@@ -20,7 +21,7 @@ switch($action)
   
   case 'ranking': // ----------------------------------- Ranking --------------------------------
   
-  $type=$_REQUEST['type'];
+  $type=($_REQUEST['type'] ?? '');
   if($type!='user' & $type!='cluster') $type='user';
   
   $javascript='<script type="text/javascript">'."\n";
@@ -71,9 +72,9 @@ switch($action)
     </tr>
     ';
     
-    $start=(int)$_REQUEST['start'];
+    $start=(int)($_REQUEST['start'] ?? '');
     
-    $uid=(int)$_REQUEST['id'];
+    $uid=(int)($_REQUEST['id'] ?? '');
     if($uid==0) 
     {
       $uid=$usrid; $udat=$usr; 
@@ -86,25 +87,24 @@ switch($action)
     
     #$total=(int)$get->get_file('data/_server'.$server.'/rank-user-count.dat");
     $info=$get->get_tableinfo('rank_users',$dbc->dbname($server));
-    $total=$info[Rows];
-    $r=$dbc->db_query('SELECT * FROM rank_users WHERE platz>='.mysql_escape_string($start).' AND platz<'.mysql_escape_string($start).'+10;');
+    $total=$info['Rows'];
+    $r=$dbc->db_query('SELECT * FROM rank_users WHERE platz>='.db_escape($start).' AND platz<'.db_escape($start).'+10;');
     
     $cluster_cache;
-    while($data = mysql_fetch_assoc($r))
+    while($data = db_fetch_assoc($r))
     {
       $platz=$data['platz'];
       $uid=$data['id'];
       $uname=$data['name'];
-      $c=$data['cluster'];
-      $points = number_format($data['points'], 0, ',', '.');
-      if(isset($cluster_cache[$c])==false) 
+      $c=(int)$data['cluster'];
+      $points = number_format((float)$data['points'], 0, ',', '.');
+      if(!isset($cluster_cache) || !is_array($cluster_cache)) $cluster_cache=array();
+      if(!array_key_exists($c, $cluster_cache))
       {
-        $c=$get->get_cluster($c);
-        $cluster_cache[$c['id']]=$c;
+        $cluster_cache[$c]=($c>0 ? $get->get_cluster($c) : false);
       }
-      elseif($c!='') $c=$cluster_cache[$c];
-      else $c=false;
-      $ccode=$c['code'];
+      $c=$cluster_cache[$c];
+      $ccode=($c ? $c['code'] : '');
       
       if($uid==$udat['id']) 
       {
@@ -146,7 +146,8 @@ switch($action)
   else 
   {
     
-    $sorttype=(int)$_REQUEST['sorttype'];
+    $sorttype=(int)($_REQUEST['sorttype'] ?? '');
+    if($sorttype<0 || $sorttype>5) $sorttype=0;
     $sts=array('Punkte','Punkte pro Mitglied','PCs aller Mitglieder','PCs pro Mitglied','Angriffs-Erfolgsrate','Mitglieder');
     echo '
     <div id="ranking-cluster">
@@ -160,14 +161,14 @@ switch($action)
     </tr>
     ';
     
-    $start=(int)$_REQUEST['start'];
-    $cid=(int)$_REQUEST['id'];
+    $start=(int)($_REQUEST['start'] ?? '');
+    $cid=(int)($_REQUEST['id'] ?? '');
     if($cid==0) $cid=(int)$usr['cluster'];
     
     $sts=array('points','av_points','pcs','av_pcs','success_rate','members');
     $prec=array(0,      2,          0,    2,      1                ,0);
-    $r=$dbc->db_query('SELECT * FROM `rank_clusters` ORDER BY `'.mysql_escape_string($sts[$sorttype]).'` DESC;');
-    $total=mysql_num_rows($r);
+    $r=$dbc->db_query('SELECT * FROM `rank_clusters` ORDER BY `'.db_escape($sts[$sorttype]).'` DESC;');
+    $total=db_num_rows($r);
     #echo $cid;
     
     if ($total == 0)
@@ -182,7 +183,7 @@ switch($action)
       $i=0;
       while(true)
       {
-        $dat=mysql_result($r,$i,'cluster');
+        $dat=db_result($r,$i,'cluster');
         #echo $dat.' ';
         if($dat==$cid) 
         {
@@ -195,8 +196,8 @@ switch($action)
     if($start<1) $start=1;
     
     $i=$start-1;
-    mysql_data_seek($r,$start-1);
-    while($dat=mysql_fetch_assoc($r))
+    db_data_seek($r,$start-1);
+    while($dat=db_fetch_assoc($r))
     {
       $c=$get->get_cluster($dat['cluster']);
       if($c!==false) 
@@ -207,7 +208,7 @@ switch($action)
         if($sorttype==4) $zeile[2].=' %';
         $zeile[3]=htmlspecialchars($c['name']);
         $platz=$i+1;
-        if($c[id]==$cid) 
+        if($c['id']==$cid) 
         {
           $platz='<strong>'.$platz.'</strong>';
           $zeile[1]='<strong>'.$zeile[1].'</strong>';
@@ -244,13 +245,14 @@ switch($action)
   else 
   {
     $st='Cluster';
-    eval('$ch'.$sorttype.'=\' selected="selected"\';');
+    $ch0=$ch1=$ch2=$ch3=$ch4=$ch5='';
+    ${'ch'.(int)$sorttype}=' selected="selected"';
     $xxx='<select onchange="sorttype_go(this,\''.$cid.'\')"><option'.$ch0.'>Punkte</option><option'.$ch1.'>Durchschnittspunkte pro Mitglied</option><option'.$ch2.'>Anzahl von PCs aller Mitglieder</option><option'.$ch3.'>Durchschnittliche Anzahl PCs pro Mitglied</option><option'.$ch4.'>Angriffs-Erfolgsrate</option><option'.$ch5.'>Mitglieder</option></select>';
     $hf='<input type="hidden" value="'.$sorttype.'" name="sorttype" />';
   }
   
   echo '<tr>
-  <td colspan="4" id="ranking-'.$type.'-search">'.$st.' suchen: '.$hf.'<input name="'.$type.'" value="'.$_REQUEST[$type].'" maxlength="50" /> <input type="submit" value="OK" /></td>
+  <td colspan="4" id="ranking-'.$type.'-search">'.$st.' suchen: '.$hf.'<input name="'.$type.'" value="'.htmlspecialchars((string)($_REQUEST[$type] ?? ''), ENT_QUOTES, 'UTF-8').'" maxlength="50" /> <input type="submit" value="OK" /></td>
   </tr>
   <tr>
   <td colspan="4">'.$xxx.'</td>
@@ -266,11 +268,11 @@ switch($action)
   break;
   
   case 'search':
-  switch($_REQUEST['type']) 
+  switch(($_REQUEST['type'] ?? '')) 
   {
     
     case 'user':
-    $name = trim($_REQUEST['user']);
+    $name = trim(($_REQUEST['user'] ?? ''));
     #$name = str_replace('_','\_',$name);
     $u=$get->get_User($name,'name');
     
@@ -292,9 +294,9 @@ switch($action)
     break;
     
     case 'cluster':
-    $c=$get->get_cluster(trim($_REQUEST['cluster']),'code');
+    $c=$get->get_cluster(trim(($_REQUEST['cluster'] ?? '')),'code');
     
-    $st=(int)$_REQUEST['sorttype'];
+    $st=(int)($_REQUEST['sorttype'] ?? '');
     if($c!==false) 
     {
       if($c['id']==$no_ranking_cluster)

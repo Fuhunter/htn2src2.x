@@ -7,40 +7,40 @@
 				      by Schnitzel
 
 Um die HTN.LAN Version auf eurem Server laufen zu lassen 
-müsst ihr zuerst die 'DATABASE.DUMP.SQL' z.B. in
+mÃ¼sst ihr zuerst die 'DATABASE.DUMP.SQL' z.B. in
 PHPmyAdmin starten.
 
 ========================================================================
 
-Danach müsst ihr in der 'config.php' diese Daten anpassen:
+Danach mÃ¼sst ihr in der 'config.php' diese Daten anpassen:
 
  - $database_prefix='htn_server';
    Die Datenbank auf dem ihr die Daten eingelesen habt, ohne 
-   Zahl! Standartmässig ist die Datenbank 'htn_server1', also
+   Zahl! StandartmÃ¤ssig ist die Datenbank 'htn_server1', also
    'htn_server' eintragen 
 
  - $db_use_this_values=true;
    Wenn ihr bei eurem MySQL Server ein Username / Passwort eingegeben 
-   habt, müsst ihr hier true eingeben, ist es Login-Frei muss hier
+   habt, mÃ¼sst ihr hier true eingeben, ist es Login-Frei muss hier
    'false' rein. 
 
  - $db_host='localhost';
-   Hier könnt ihr den MySQL Server eintragen, standartmässig
+   Hier kÃ¶nnt ihr den MySQL Server eintragen, standartmÃ¤ssig
    'localhost' 
 
  - $db_username='root';
    Wenn ihr bei $db_use_this_values 'true' eingegeben habt,
-   dann könnt ihr hier den Username eingeben.
+   dann kÃ¶nnt ihr hier den Username eingeben.
 
  - $db_password='';
    Wenn ihr bei $db_use_this_values 'true' eingegeben habt,
-   dann könnt ihr hier das Passwort für den Username eingeben.
+   dann kÃ¶nnt ihr hier das Passwort fÃ¼r den Username eingeben.
 
 ========================================================================
 
 Nun hat es in der HTN.LAN Version in der config.php eine spezielle
 Varable: 'define('geschwindigkeit',10,false);' 
-Hier könnt ihr die Geschwindigkeits-Zahl einstellen:
+Hier kÃ¶nnt ihr die Geschwindigkeits-Zahl einstellen:
 
 '1'   - normale/originale HTN Geschwindigkeit
 '10'  - 10x schneller als original
@@ -49,16 +49,16 @@ Hier könnt ihr die Geschwindigkeits-Zahl einstellen:
 ========================================================================
 
 Speziell in dieser Version habe ich die 'fillcountry' Funktion von erazorlll
-eingefügt, damit kann man die Einzelnen Subnetze mit 0-, 1024- oder 
-Zufalls-Punkte PC's füllen oder Herrenlose PC's löschen. Die Funktion 
-findet man als Administrator 'stat <= 100' im Menü unter dem Menüpunkt: 
-'Subnetze füllen / leeren'. 
+eingefÃ¼gt, damit kann man die Einzelnen Subnetze mit 0-, 1024- oder 
+Zufalls-Punkte PC's fÃ¼llen oder Herrenlose PC's lÃ¶schen. Die Funktion 
+findet man als Administrator 'stat <= 100' im MenÃ¼ unter dem MenÃ¼punkt: 
+'Subnetze fÃ¼llen / leeren'. 
 
 ========================================================================
 
 Update von 1.1.9b oder tiefer:
 
-Wenn ihr von der Version 1.1.9b oder einer tieferen updatet, dann müsst
+Wenn ihr von der Version 1.1.9b oder einer tieferen updatet, dann mÃ¼sst
 ihr im PHPmyAdmin die update.sql anzeigen (fixt einen Fehler in der DB)
 
 ========================================================================
@@ -68,68 +68,68 @@ Viel Spass bei der HTN.LAN Version!
 ========================================================================
 
 Changelog 1.2.2:
-- Anzahl Sekunden in denen kein Geld überwiesen und der Clusterbeitrag 
-  nicht erhöht werden kann, nach der neuen Runde, eingefügt 
+- Anzahl Sekunden in denen kein Geld Ã¼berwiesen und der Clusterbeitrag 
+  nicht erhÃ¶ht werden kann, nach der neuen Runde, eingefÃ¼gt 
   (config.php, game.htn, cluster.htn)
 - PC Suche und Notiz verbessern (game.htn)
 
 
 Changelog 1.2.1:
-- MaxPlayers bei Cluster auf 32 erhöht (ingame.php)
+- MaxPlayers bei Cluster auf 32 erhÃ¶ht (ingame.php)
 - PC's nach Geld sortieren (game.htn)
 - Neue Angriffsformel (battle.htn, distrattack.htn, ingame.php)
 - layout.php auf neue Version angepasst (layout.php)
 
 Changelog 1.2.0:
-- Beschränkung bei Geldüberweisung entfernt
+- BeschrÃ¤nkung bei GeldÃ¼berweisung entfernt
 - Bei einem HJ wird das Attribut "lmupd" neu reingeschrieben (so haben die 
   PC's nicht so viel Geld)
-- Notizblok eingefügt
+- Notizblok eingefÃ¼gt
 - Sortierung der PC's wird gespeichert
-- PC Suche eingefügt (PC's können nach bestimmen Kriterien gesucht werden)
-- Angriffsstärke bei einem Hijack vermindert (SDK zählt nicht mehr)
+- PC Suche eingefÃ¼gt (PC's kÃ¶nnen nach bestimmen Kriterien gesucht werden)
+- AngriffsstÃ¤rke bei einem Hijack vermindert (SDK zÃ¤hlt nicht mehr)
 - Fehler bei abook.htn gefixt
-- Erweiterte Statistiken eingefügt
-- Member können sich aus dem Cluster selber geld schicken
-- Der Server kann über die Datei /data/serverstop.txt für eine bestimmte Zeit
+- Erweiterte Statistiken eingefÃ¼gt
+- Member kÃ¶nnen sich aus dem Cluster selber geld schicken
+- Der Server kann Ã¼ber die Datei /data/serverstop.txt fÃ¼r eine bestimmte Zeit
   (muss per UnixTimestamp eingegeben werden) gesperrt werden.
 
 ****WICHTIG****
-- Wenn ihr von der Version 1.1.9b oder einer tieferen updatet, dann müsst
-  ihr im PHPmyAdmin die update.sql auführen!!
+- Wenn ihr von der Version 1.1.9b oder einer tieferen updatet, dann mÃ¼sst
+  ihr im PHPmyAdmin die update.sql aufÃ¼hren!!
 
 Changelog 1.1.9b:
 - Riesen-Fehler mit der config.php gefixt (min_user_points war nicht definiert)
 
 Changelog 1.1.9:
-- Fehler bei DistributeAttack gelöst
+- Fehler bei DistributeAttack gelÃ¶st
 
 Changelog 1.1.8:
 - Der Server kann nun auf eine bestimmte Zeit gesperrt werden 
   (Zeit kann in der /data/newround.txt per UnixTimeStamp angeben werden,
-  Administratoren können sich trozdem einloggen!) 
+  Administratoren kÃ¶nnen sich trozdem einloggen!) 
   (gres.php, startseiten.php, login.htn)
-- neue Fillcountry Version eingefühgt, gibt jetzt keine Fehler mehr
+- neue Fillcountry Version eingefÃ¼hgt, gibt jetzt keine Fehler mehr
 
 Changelog 1.1.7:
-- Bei Passwort Änderung wird kein Mail mehr verschickt
-- Bei Accountlöschung wird auch kein Mail verschickt
+- Bei Passwort Ã„nderung wird kein Mail mehr verschickt
+- Bei AccountlÃ¶schung wird auch kein Mail verschickt
 - Angriffsformel auf DistributeAttack erweitert
 - Passwort zusenden deaktiviert
-- Neue DATABASE.DUMP.SQL eingefüght (Countrys gefixt)
-- Update.SQL für Updates von alten DB's
+- Neue DATABASE.DUMP.SQL eingefÃ¼ght (Countrys gefixt)
+- Update.SQL fÃ¼r Updates von alten DB's
 
 Changelog 1.1.6b:
 - Fehler in der neuen Angriffsformel gefixt
 
 Changelog 1.1.6:
-- Neue Version von Fillcountry 0.4 eingefügt
+- Neue Version von Fillcountry 0.4 eingefÃ¼gt
 - Neue Angriffformel nachzulesen: http://www.htn-lan.com/forum/thread.php?threadid=99
-- Startgeld der neuen Pcs eingeführt, kann in der config.php eingegeben werden.
-- Berechnungsfehler-hänger gefixt
+- Startgeld der neuen Pcs eingefÃ¼hrt, kann in der config.php eingegeben werden.
+- Berechnungsfehler-hÃ¤nger gefixt
 
 Changelog 1.1.5:
-- Cokkie-Sicherheitleck in login.htn geändert
+- Cokkie-Sicherheitleck in login.htn geÃ¤ndert
 - Einige kleine echo Fehler gefixt
 
 Changelog 1.1.4:
@@ -138,7 +138,7 @@ Changelog 1.1.4:
 
 Changelog 1.1.3:
 - Fehler bei zu grossen Speed mit Money gefixt
-- Kapazität des BB * Geschwindigkeit erhöht
+- KapazitÃ¤t des BB * Geschwindigkeit erhÃ¶ht
 
 Changelog 1.1.2:
 
@@ -147,7 +147,7 @@ Changelog 1.1.2:
 
 Changelog 1.1.1:
 
-- Fehler dass jeder die Subnetze füllen kann gefixt.
+- Fehler dass jeder die Subnetze fÃ¼llen kann gefixt.
 
 ========================================================================
 

@@ -6,11 +6,11 @@ define('IN_HTN',1);
 $FILE_REQUIRES_PC=FALSE;
 include('ingame.php');
 
-$action=$_REQUEST['page'];
-if($action=='') $action=$_REQUEST['mode'];
-if($action=='') $action=$_REQUEST['action'];
-if($action=='') $action=$_REQUEST['a'];
-if($action=='') $action=$_REQUEST['m'];
+$action=($_REQUEST['page'] ?? '');
+if($action=='') $action=($_REQUEST['mode'] ?? '');
+if($action=='') $action=($_REQUEST['action'] ?? '');
+if($action=='') $action=($_REQUEST['a'] ?? '');
+if($action=='') $action=($_REQUEST['m'] ?? '');
 
 function showform() {
 	global $sid;
@@ -183,50 +183,50 @@ pan.style.display=\'block\';
 
 	//var_dump($_POST)."<br>";
 
-	$for=$_POST['for'];
+	$for=($_POST['for'] ?? '');
 	if ($for=="") { exit; }
 
 	switch($for) {
 		case 'user':
-		if ($_POST['user_use_name']=="yes") {
-			$user_name_opt=$_POST['user_name_opt'];
+		if (($_POST['user_use_name'] ?? '')=="yes") {
+			$user_name_opt=($_POST['user_name_opt'] ?? '');
 			if ($user_name_opt!="contains" && $user_name_opt!="exact") { exit; }
 			if ($user_name_opt=="contains") {
-				if ($_GET['user_name_string']!="") { $user_name_string=str_replace("*", "%", $_GET['user_name_string']); }
+				if (($_GET['user_name_string'] ?? '')!="") { $user_name_string=str_replace("*", "%", ($_GET['user_name_string'] ?? '')); }
 			}
 		}
-		if ($_POST['user_use_points']=="yes") {
-			$user_points_opt=$_POST['user_points_opt'];
+		if (($_POST['user_use_points'] ?? '')=="yes") {
+			$user_points_opt=($_POST['user_points_opt'] ?? '');
 			if ($user_points_opt!="min" && $user_name_opt!="max" && $user_name_opt!="equal") { exit; }
 			if ($user_points_opt=="min") { $user_points_opt=">"; }
 			if ($user_points_opt=="equal") { $user_points_opt="="; }
 			if ($user_points_opt=="max") { $user_points_opt="<"; }
 		}
-		if ($_POST['user_use_cluster_name']=="yes") {
-			$user_cluster_name_opt=$_POST['user_cluster_name_opt'];
+		if (($_POST['user_use_cluster_name'] ?? '')=="yes") {
+			$user_cluster_name_opt=($_POST['user_cluster_name_opt'] ?? '');
 			if ($user_cluster_name_opt!="contains" && $user_cluster_name_opt!="exact") { exit; }
 			if ($user_cluster_name_opt=="contains") {
-				if ($_GET['user_cluster_name']!="") { $user_cluster_name_string=str_replace("*", "%", $_GET['user_cluster_name']); }
+				if (($_GET['user_cluster_name'] ?? '')!="") { $user_cluster_name_string=str_replace("*", "%", ($_GET['user_cluster_name'] ?? '')); }
 			}
 		}
 	}
 
 	$j=0;
 	$sql='SELECT * FROM users WHERE ';
-	if ($_POST['user_use_name']=="yes" && $user_name_string!="") {
-		$sql.='LIKE "'.mysql_escape_string($user_name_string).'" ';
+	if (($_POST['user_use_name'] ?? '')=="yes" && $user_name_string!="") {
+		$sql.='LIKE "'.db_escape($user_name_string).'" ';
 		$j=1;
 	}
-	if ($_POST['user_use_points']=="yes" && $user_points_string!="") {
+	if (($_POST['user_use_points'] ?? '')=="yes" && $user_points_string!="") {
 		$sql.=($j==0 ? '&&' : '').$user_points_opt.(int)$user_points_string.' ';
 		$j=1;
 	}
-	if ($_POST['user_use_cluster_name']=="yes" && $user_cluster_name_string!="") {
-		$sql.=($j==0 ? '&&' : '').'LIKE "'.mysql_escape_string($user_cluster_name_string).'" ';
+	if (($_POST['user_use_cluster_name'] ?? '')=="yes" && $user_cluster_name_string!="") {
+		$sql.=($j==0 ? '&&' : '').'LIKE "'.db_escape($user_cluster_name_string).'" ';
 		$j=1;
 	}
-	if ($_POST['user_use_cluster_code']=="yes" && $_POST['user_cluster_code']!="") {
-		$sql.=($j==0 ? '&&' : '').'="'.mysql_escape_string($user_cluster_code).'" ';
+	if (($_POST['user_use_cluster_code'] ?? '')=="yes" && ($_POST['user_cluster_code'] ?? '')!="") {
+		$sql.=($j==0 ? '&&' : '').'="'.db_escape($user_cluster_code).'" ';
 		$j=1;
 	}
 	

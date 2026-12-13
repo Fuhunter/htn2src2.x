@@ -1,14 +1,14 @@
 <?php
 
-$starttime=microtime();
+$starttime=microtime(true);
 
 if ( !defined('IN_HTN') )
 {
   die('Hacking attempt');
 }
 
-include 'gres.php';
-include 'layout.php';
+include_once 'gres.php';
+include_once 'layout.php';
 
 header('Expires: Mon, 26 Jul 1997 05:00:00 GMT');
 header('Last-Modified: '.gmdate('D, d M Y H:i:s',time()-300).' GMT');
@@ -17,11 +17,12 @@ header('Pragma: no-cache');
 header('Cache-Control: post-check=0, pre-check=0', false);
 
 if(isset($_GET['sid'])) {
-  $sid=$_GET['sid'];
+  $sid=($_GET['sid'] ?? '');
 } else {
-  $sid=$_POST['sid'];
+  $sid=($_POST['sid'] ?? '');
 }
 
+if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid';
 $sidfile='data/login/'.$sid.'.txt';
 
 function badsession($s) {
@@ -45,10 +46,10 @@ if(time()-filemtime($sidfile) > 300) {
   } */
 } else badsession('Session-ID nicht vorhanden!');
 
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 $DATADIR = 'data/_server'.$server;
 
-$usr = @mysql_fetch_assoc(db_query('SELECT * FROM users WHERE id=\''.mysql_escape_string($usrid).'\' LIMIT 1'));
+$usr = @db_fetch_assoc(db_query('SELECT * FROM users WHERE id=\''.db_escape($usrid).'\' LIMIT 1'));
 
 $ip=GetIP();
 $ip=($ip['proxy']=='' ? $ip['ip'] : $ip['ip'].' over '.$ip['proxy']);
@@ -69,7 +70,7 @@ if($usr['sid']!=$sid) {
 }*/
 
 if($FILE_REQUIRES_PC==true) {
-  $pc=@mysql_fetch_assoc(db_query('SELECT * FROM pcs WHERE id=\''.mysql_escape_string($pcid).'\' LIMIT 1'));
+  $pc=@db_fetch_assoc(db_query('SELECT * FROM pcs WHERE id=\''.db_escape($pcid).'\' LIMIT 1'));
   if($pc['owner']!=$usrid) {
     badsession('Das ist nicht dein PC!');
   }
@@ -80,46 +81,46 @@ if($usr['stat']>100 & is_noranKINGuser($usrid)==false) {
 $STYLESHEET=$usr['stylesheet'];
 
 if($usr['liu'] > $usr['lic']) {
-  $unread=(int)@mysql_num_rows(db_query('SELECT mail FROM mails WHERE user=\''.mysql_escape_string($usrid).'\' AND box=\'in\' AND xread=\'no\';'));
-  $unread+=(int)@mysql_num_rows(db_query('SELECT msg FROM sysmsgs WHERE user=\''.mysql_escape_string($usrid).'\' AND xread=\'no\';'));
+  $unread=(int)@db_num_rows(db_query('SELECT mail FROM mails WHERE user=\''.db_escape($usrid).'\' AND box=\'in\' AND xread=\'no\';'));
+  $unread+=(int)@db_num_rows(db_query('SELECT msg FROM sysmsgs WHERE user=\''.db_escape($usrid).'\' AND xread=\'no\';'));
   $usr['newmail']=$unread;
-  db_query('UPDATE users SET newmail=\''.mysql_escape_string($unread).'\' WHERE id=\''.mysql_escape_string($usrid).'\';');
-  db_query('UPDATE users SET lic=\''.time().'\' WHERE id=\''.mysql_escape_string($usrid).'\';');
+  db_query('UPDATE users SET newmail=\''.db_escape($unread).'\' WHERE id=\''.db_escape($usrid).'\';');
+  db_query('UPDATE users SET lic=\''.time().'\' WHERE id=\''.db_escape($usrid).'\';');
 }
 
-// Der gefährliche Wurm wird von hier aus gestartet!
+// Der gefÃ¤hrliche Wurm wird von hier aus gestartet!
 $modulo=time()%60;
 if(file_exists('data/worm.txt')===true && ($modulo==0 || $modulo==30)) {
   include 'worm.php';
 }
 
 #if($server==1)
-#  define('MAX_CLUSTER_MEMBERS',64,false); # Maximale Anzahl von Mitgliedern eines Clusters
+#  define('MAX_CLUSTER_MEMBERS',64); # Maximale Anzahl von Mitgliedern eines Clusters
 #else
-  define('MAX_CLUSTER_MEMBERS',32,false); # Maximale Anzahl von Mitgliedern eines Clusters
+  define('MAX_CLUSTER_MEMBERS',32); # Maximale Anzahl von Mitgliedern eines Clusters
 
 if($usr['bigacc']!='yes')
-  define('UPGRADE_QUEUE_LENGTH', 3, false);
+  define('UPGRADE_QUEUE_LENGTH', 3);
 else
-  define('UPGRADE_QUEUE_LENGTH', 5, false);
+  define('UPGRADE_QUEUE_LENGTH', 5);
 
-define('CS_ADMIN',1000,false);
-define('CS_COADMIN',900,false);
-define('CS_WAECHTER',20,false);
-define('CS_JACKASS',10,false);
-define('CS_WARLORD',90,false);
-define('CS_KONVENTIONIST',80,false);
-define('CS_SUPPORTER',70,false);
-define('CS_MITGLIEDERMINISTER',50,false);
-define('CS_MEMBER',0,false);
-define('CS_EXMEMBER',-1,false);
+define('CS_ADMIN',1000);
+define('CS_COADMIN',900);
+define('CS_WAECHTER',20);
+define('CS_JACKASS',10);
+define('CS_WARLORD',90);
+define('CS_KONVENTIONIST',80);
+define('CS_SUPPORTER',70);
+define('CS_MITGLIEDERMINISTER',50);
+define('CS_MEMBER',0);
+define('CS_EXMEMBER',-1);
 
 $items=array('cpu','ram','mm','bb','lan','fw','mk','av','sdk','ips','ids','trojan','rh');
 
 function SetUserVal($name,$val,$usr=-1) {
 global $usrid;
 if($usr==-1) $usr=$usrid;
-db_query('UPDATE users SET '.mysql_escape_string($name).'=\''.mysql_escape_string($val).'\' WHERE id='.mysql_escape_string($usr));
+db_query('UPDATE users SET '.db_escape($name).'=\''.db_escape($val).'\' WHERE id='.db_escape($usr));
 }
 
 function SaveUserData() { //------------------------- Save User Data -------------------------------
@@ -129,8 +130,8 @@ function SaveUserData() { //------------------------- Save User Data -----------
 
 function SaveUser($usrid,$usr) { //------------------------- Save User -------------------------------
 $s='';
-while(list($bez,$val)=each($usr)) {
-  $s.=mysql_escape_string($bez).'=\''.mysql_escape_string($val).'\',';
+foreach($usr as $bez=>$val) {
+  $s.='`'.db_escape($bez).'`=\''.db_escape($val).'\',';
 }
 $s=trim($s,',');
 if($s != '') db_query('UPDATE users SET '.$s.' WHERE id=\''.$usrid.'\'');
@@ -138,8 +139,8 @@ if($s != '') db_query('UPDATE users SET '.$s.' WHERE id=\''.$usrid.'\'');
 
 function SaveCluster($id,$dat) { //------------------------- Save User -------------------------------
 $s='';
-while(list($bez,$val)=each($dat)) {
-  $s.=mysql_escape_string($bez).'=\''.mysql_escape_string($val).'\',';
+foreach($dat as $bez=>$val) {
+  $s.='`'.db_escape($bez).'`=\''.db_escape($val).'\',';
 }
 $s=trim($s,',');
 if($s != '') db_query('UPDATE clusters SET '.$s.' WHERE id=\''.$id.'\'');
@@ -147,11 +148,11 @@ if($s != '') db_query('UPDATE clusters SET '.$s.' WHERE id=\''.$id.'\'');
 
 function SavePC($pcid,$pc) { //------------------------- Save PC -------------------------------
 $s='';
-while(list($bez, $val)=each($pc)) {
-  $s.=mysql_escape_string($bez).'=\''.mysql_escape_string($val).'\',';
+foreach($pc as $bez=>$val) {
+  $s.='`'.db_escape($bez).'`=\''.db_escape($val).'\',';
 }
 $s=trim($s,',');
-if($s != '') db_query('UPDATE pcs SET '.$s.' WHERE id=\''.mysql_escape_string($pcid).'\'');
+if($s != '') db_query('UPDATE pcs SET '.$s.' WHERE id=\''.db_escape($pcid).'\'');
 }
 
 function cscodetostring($code) { //----------------- Cluster Stat Code to String ------------------
@@ -274,14 +275,14 @@ switch($key) {
   break;
 }
 
-$r[c]=ceil($c); # Kosten
-$r[d]=floor($d); # Dauer in Minuten
+$r['c']=ceil($c); # Kosten
+$r['d']=floor($d); # Dauer in Minuten
 if($key!='cpu' && $key!='ram') {
-  $r[c]*=4;
-  $df=duration_faktor($pc[cpu],$pc[ram]);
-  $r[d]*=$df;
-  $r[c]=floor($r[c]);
-  $r[d]=ceil($r[d]);
+  $r['c']*=4;
+  $df=duration_faktor($pc['cpu'],$pc['ram']);
+  $r['d']*=$df;
+  $r['c']=floor($r['c']);
+  $r['d']=ceil($r['d']);
 }
 
 return $r;
@@ -324,21 +325,21 @@ global $STYLESHEET, $REMOTE_FILES_DIR, $DATADIR, $usrid, $usr;
 $udat=getuser($user);
 if($udat!==false) {
   $ts=time();
-  db_query('INSERT INTO sysmsgs VALUES(\'0\',\''.mysql_escape_string($user).'\',\''.mysql_escape_string($ts).'\',\''.mysql_escape_string($msg).'\',\'no\');');
+  db_query('INSERT INTO sysmsgs VALUES(\'0\',\''.db_escape($user).'\',\''.db_escape($ts).'\',\''.db_escape($msg).'\',\'no\');');
   if($save==true) {
     if($user==$usrid) $u=$usr; else $u=$udat;
-    $u[newmail]+=1;
-    setuserval('newmail',$u[newmail],$user);
+    $u['newmail']+=1;
+    setuserval('newmail',$u['newmail'],$user);
     if($user==$usrid) $usr=$u;
   }
-  $r=db_query('SELECT * FROM sysmsgs WHERE user='.mysql_escape_string($user).' ORDER BY time ASC');
+  $r=db_query('SELECT * FROM sysmsgs WHERE user='.db_escape($user).' ORDER BY time ASC');
   $max=15;
-  $cnt=mysql_num_rows($r);
+  $cnt=db_num_rows($r);
   if($cnt>$max) {
     $cnt=$cnt-$max;
     for($i=0;$i<$cnt;$i++) {
-      $id=mysql_result($r,$i,'msg');
-      db_query('DELETE FROM sysmsgs WHERE msg='.mysql_escape_string($id));
+      $id=db_result($r,$i,'msg');
+      db_query('DELETE FROM sysmsgs WHERE msg='.db_escape($id));
     }
   }
 }
@@ -347,23 +348,22 @@ if($udat!==false) {
 function isattackallowed(&$ret,&$ret2) { //---------------- IS ATTACK ALLOWED ----------------
 global $STYLESHEET, $REMOTE_FILES_DIR, $DATADIR, $usr,$pc,$usrid,$localhost;
 #if($localhost || is_noranKINGuser($usrid)) return true;
-define('TO_1',2*60,false);
-$x=floor((5/3) * (10 - $pc['lan']) + 5)*60;
-define('TO_2',$x,false);
-$a=$usr['la']+TO_1;
-$b=$pc['la']+TO_2;
+$to_1=2*60;
+$to_2=floor((5/3) * (10 - (float)$pc['lan']) + 5)*60;
+$a=(int)$usr['la']+$to_1;
+$b=(int)$pc['la']+$to_2;
 if($a > $b) { $ret=$a; $ret2=$pc['la']; } else { $ret=$b; $ret2=$usr['la']; }
 if( (($a <= time()) && ($b <= time())) ) return true; else return false;
 }
 
 function write_pc_list($usrid) { //---------------- WRITE PC LIST ----------------
 $s='';
-$r=db_query('SELECT id FROM pcs WHERE owner=\''.mysql_escape_string($usrid).'\';');
-while($x=mysql_fetch_assoc($r)):
+$r=db_query('SELECT id FROM pcs WHERE owner=\''.db_escape($usrid).'\';');
+while($x=db_fetch_assoc($r)):
   $s.=$x['id'].',';
 endwhile;
 $s=trim($s,',');
-db_query('UPDATE users SET pcs=\''.mysql_escape_string($s).'\' WHERE id=\''.mysql_escape_string($usrid).'\';');
+db_query('UPDATE users SET pcs=\''.db_escape($s).'\' WHERE id=\''.db_escape($usrid).'\';');
 }
 
 
@@ -377,7 +377,7 @@ elseif($_pc['trojan']>=5 && $key=='deactivate') $b=true;
 return $b;
 }
 
-/* keine ahnung was das für nen shice ist ;-)*/
+/* keine ahnung was das fÃ¼r nen shice ist ;-)*/
 function format_cluster_code($c) {
 return str_replace('\\','%b',$c);
 }
@@ -405,11 +405,14 @@ function getmaxmails($box) {  //---------------- GET MAX MAILS ----------------
 
 function is_pc_attackable($pcdat) //---------------- IS PC ATTACKABLE ? ----------------
 {
-  $xdefence = $pcdat['fw'] + $pcdat['av'] + $pcdat['ids']/2;
+  $xdefence = (float)$pcdat['fw'] + (float)$pcdat['av'] + (float)$pcdat['ids']/2;
   $rscan = (int)(isavailh('scan',$pcdat));
   # ^^ 0 <= $xdefence <= 25 ^^
   #echo '<br />xdefence='.$xdefence.' min='.MIN_ATTACK_XDEFENCE.' scan='.(int)(isavailh('scan',$pcdat));
-  if( count(explode(',',$owner['pcs'])) < 2 && (
+  # Im Original war $owner hier nie definiert, die Anzahl der PCs des Besitzers
+  # zÃ¤hlte also immer als 1. Dieses Verhalten bleibt erhalten.
+  $owner_pc_count = 1;
+  if( $owner_pc_count < 2 && (
       ($xdefence<=MIN_ATTACK_XDEFENCE && isavailh('scan',$pcdat)==false)
   ))
   {

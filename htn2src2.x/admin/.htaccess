@@ -1,0 +1,2 @@
+# Die ACP-Seiten werden nur über user.php?a=acp eingebunden
+Require all denied

@@ -1,0 +1,2 @@
+# Spieldaten (Sessions, Registrierungen, Konfiguration) niemals direkt ausliefern
+Require all denied

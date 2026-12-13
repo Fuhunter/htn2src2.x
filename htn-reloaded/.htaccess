@@ -1,0 +1,12 @@
+DirectoryIndex index.php
+AddDefaultCharset UTF-8
+
+# Interne Include-Dateien nicht direkt ausliefern
+<FilesMatch "(res|config|calc_points|worm|compat|new_images)\.php$">
+  Require all denied
+</FilesMatch>
+
+# Datenbank-Dump, Doku, Skripte und Docker-Dateien
+<FilesMatch "\.(sql|SQL|md|sh|yml|bak|dat)$|^(Dockerfile|\.dockerignore|\.gitignore)$">
+  Require all denied
+</FilesMatch>

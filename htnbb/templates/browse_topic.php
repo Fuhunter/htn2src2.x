@@ -7,10 +7,9 @@
 ?>
 
 <div class="content" id="browse-topic">
-<?/*<h2><?=BOARD_TITLE?></h2>*/?>
+<?php /*<h2><?=BOARD_TITLE?></h2>*/?>
 
-<?
-
+<?php 
 $youarehere_line = '
 <p class="youarehere">
 <a href="' . bb_url('board', 'index') . '">' . BOARD_TITLE . '</a> » 
@@ -41,7 +40,7 @@ if($user_logged_in)
 
 if(in_array(A_CLOSE_TOPIC, $permissions))
 {
-  $menu_line .= ' | <a href="' . bb_url('modcp', 'toggleclosedtopic', 'topic=' . $topic_id) . '">Thema ' . ($topic->locked ? ' wiedereröffnen' : 'schließen') . '</a>';
+  $menu_line .= ' | <a href="' . bb_url('modcp', 'toggleclosedtopic', 'topic=' . $topic_id . '&ct=' . bb_csrf_token()) . '">Thema ' . ($topic->locked ? ' wiedereröffnen' : 'schließen') . '</a>';
 }
 
 if(in_array(A_MOVE_TOPICS, $permissions))
@@ -64,7 +63,7 @@ while($post = ($is_memcached ? current($memcache_data->reply_data) : $r_posts->f
   
   echo '<div class="user_info">'.LF;
   echo '<span class="poster_name">';
-  if(!empty($post->poster_rank_icon)) echo '<img class="rank_icon" src="' . $post->poster_rank_icon . '" alt="' . $post->poster_rank_name . '" /> ';
+  if(!empty($post->poster_rank_icon)) echo '<img class="rank_icon" src="' . htmlspecialchars($post->poster_rank_icon) . '" alt="' . htmlspecialchars((string)$post->poster_rank_name) . '" /> ';
   echo ($post->poster_id == 0 ? 'Gast' :
     '<a href="' . bb_url('user', array('info', $post->poster_id)) . '">' . $post->poster_name . '</a>') . '</span>'.LF;
  
@@ -76,7 +75,7 @@ while($post = ($is_memcached ? current($memcache_data->reply_data) : $r_posts->f
   } 
   if(!empty($post->poster_avatar))
   {
-    $avatar_url = (substr($post->poster_avatar, 0, 7) == 'http://' ? $post->poster_avatar : FORUM_BASEDIR . '/media/avatars/' . $post->poster_avatar);
+    $avatar_url = htmlspecialchars(FORUM_BASEDIR . '/media/avatars/' . basename($post->poster_avatar));
   	echo '<div class="avatar"><img src="' . $avatar_url . '" alt="Der Avatar von '. $post->poster_name .'" /></div>'.LF;
   }
   echo '</div>'.LF;
@@ -86,19 +85,19 @@ while($post = ($is_memcached ? current($memcache_data->reply_data) : $r_posts->f
   echo '<div class="post_info">'.LF;
   echo '<span class="subject">' . (empty($post->subject) ? '&nbsp;' : htmlspecialchars($post->subject)) . '</span>'.LF;
   $ipbit = '';
-  if($usr->is_admin && !$post->is_admin)
+  if($user_logged_in && $usr->is_admin && !$post->is_admin)
   {
     $host = '';
     if($is_memcached)
     {
       if(!empty($post->poster_hostname)) $host = $post->poster_hostname.' - ';
     }
-    elseif(substr_count($post->poster_ip, '/') == 0)
+    elseif(substr_count($post->poster_ip, '/') == 0 && filter_var($post->poster_ip, FILTER_VALIDATE_IP))
     {
-    	$host = gethostbyaddr($post->poster_ip).' - ';
+    	$host = @gethostbyaddr($post->poster_ip).' - ';
     }
     
-    $ipbit = '<br/><span style="font-size: xx-small;">'.$host.$post->poster_ip.'</span>';
+    $ipbit = '<br/><span style="font-size: xx-small;">'.htmlspecialchars($host.$post->poster_ip).'</span>';
   }
   echo '<span class="time">' . nicetime::short($post->time) . $ipbit . '</span>'.LF;
   echo '</div>'.LF;
@@ -123,7 +122,7 @@ while($post = ($is_memcached ? current($memcache_data->reply_data) : $r_posts->f
   }
   if($others_post_deletion_permitted)
   {
-    echo '&nbsp;' . htnhtml::small_gray_icon('delete', bb_url('modcp', 'delete', ($post->id == $topic->first_post_id ? 'topic='.$topic->id : 'post='.$post->id)), ($post->id == $topic->first_post_id ? 'ganzes Topic' : 'Post').' löschen', true, 'Wirklich löschen?');
+    echo '&nbsp;' . htnhtml::small_gray_icon('delete', bb_url('modcp', 'delete', ($post->id == $topic->first_post_id ? 'topic='.$topic->id : 'post='.$post->id) . '&ct=' . bb_csrf_token()), ($post->id == $topic->first_post_id ? 'ganzes Topic' : 'Post').' löschen', true, 'Wirklich löschen?');
   }
   if($reply_permitted)
   {
@@ -147,7 +146,7 @@ echo $pagination;
 
 if($page == $total_pages && $reply_permitted)
 {
-  $title_required = $is_new_topic = false;
+  $title_required = $is_new_topic = $edit = false;
   $subject = '';
   $text = '';
   $parse_bbcode = $replace_smilies = true;

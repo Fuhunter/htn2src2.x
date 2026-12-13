@@ -1,23 +1,27 @@
 <?php
-
+// Füllt die Subnetze mit herrenlosen (NoName) PCs.
+// Wird von install.php und newround.php eingebunden; $x = PCs pro Subnetz.
+if(!defined('IN_HTN')) die('Hacking attempt');
+include_once 'config.php';
+include_once 'dbres.php';
 include('data/static/country_data.inc.php');
-if (!$x) {
+if (empty($x)) {
 	$x = $computers_to_fill;	
 }
-$dbcon=mysql_connect($db_host, $db_username, $db_password);
-$dbsel=mysql_select_db($database_prefix.$database_suffix);
+$x = (int)$x;
+$counter = 0; $fehlercounter = 0; $crand = 0;
 
-if(!$dbcon) die('Datenbankzugriff gescheitert! Bitte nochmal probieren.');
-if(!$dbsel) die('Datenbankzugriff gescheitert! Bitte nochmal probieren.');
+if(!htn_db_open()) die('Datenbankzugriff gescheitert! Bitte nochmal probieren.');
 foreach($countrys as $i => $j) {
-   for ($y=1; $y<=$x; $y++) {
+   $xmax = $x;
+   for ($y=1; $y<=$xmax && $y<=254; $y++) {
 
    	  $land=$countrys[$i]['id'];
       $iip=$countrys[$i]['subnet'];
       $lip=$iip.".".$y;
 
-      $sqll=mysql_query("SELECT id FROM pcs WHERE ip='$lip'");
-      if (mysql_num_rows($sqll) >= 1) { $x++; }
+      $sqll=db_raw_query("SELECT id FROM pcs WHERE ip='$lip'");
+      if (db_num_rows($sqll) >= 1) { $xmax++; }
       else {
       $cpurand =  mt_rand() % 21 + 1; #CPU-Wert Berechnung
       $ramrand = mt_rand() % 9 + 1;  #RAM-Wert Berechnung
@@ -66,8 +70,8 @@ foreach($countrys as $i => $j) {
       $ppc = ($pcpu + $pram + $pmm + $pbb + $plan + $pfw + $pmk + $pav + $psdk + $pips + $pids) - 31;
       $ppc = round($ppc,0);
 
-      $sql=mysql_query("INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)
-            values('NoName', '$lip', '', '', '0', '0', '', '$cpurand', '$ramrand', '$lanrand', '$moneyrand', '$bucksbunkerrand', '$onlinewerbungrand', '$dialerrand', '$auktionsbetrugrand', '$bankhackrand', '$firewallrand', '$malwarerand', '$antivirusrand', '$IDSrand', '$ipspoofingrand', '$hjrand', '$sdkrand', '$trojanerrand', '$crand', '".time()."', '".$land."', '$ppc')"); 
+      $sql=db_raw_query("INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)
+            values('NoName', '$lip', 0, '', '0', '0', '', '$cpurand', '$ramrand', '$lanrand', '$moneyrand', '$bucksbunkerrand', '$onlinewerbungrand', '$dialerrand', '$auktionsbetrugrand', '$bankhackrand', '$firewallrand', '$malwarerand', '$antivirusrand', '$IDSrand', '$ipspoofingrand', '$hjrand', '$sdkrand', '$trojanerrand', '$crand', '".time()."', '".$land."', '$ppc')"); 
 
          if ($sql) { $counter++; } 
          if (!$sql) { $fehlercounter++; }
@@ -75,6 +79,6 @@ foreach($countrys as $i => $j) {
    }
 }
 
-echo "Es wurden ".$counter. " Computer hinzugef�gt";
+echo "Es wurden ".$counter. " Computer hinzugefügt";
 
 ?>

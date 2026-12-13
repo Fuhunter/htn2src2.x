@@ -15,7 +15,7 @@ if( !defined('IN_BB') ) die('Hacking attempt!');
 /**
  * Debug-Modus aktivieren?
  **/
-define('DEBUG_MODE', 0);
+define('DEBUG_MODE', (int)(getenv('HTN_DEBUG') ?: 0));
 //***************************************************************************//
 
 define('BOARD_TITLE', 'htnBB');
@@ -57,7 +57,7 @@ define('SESSION_INACTIVE_TIME', 600);
 /**
  * Basis-Verzeichnis von HTN. Wichtig: KEIN / AM ENDE!!
  **/
-define('FORUM_BASEDIR', '/forum');
+define('FORUM_BASEDIR', rtrim(getenv('HTN_BB_BASEDIR') !== false ? getenv('HTN_BB_BASEDIR') : '/forum', '/'));
 
 define('VIRTUAL_FILE_EXTENSION', 'xhtml');
 
@@ -66,16 +66,34 @@ define('VIRTUAL_FILE_EXTENSION', 'xhtml');
  * Username für DB-Zugriff
  * @ignore
  **/
-define('DB_USER', 'user');
+define('DB_USER', getenv('HTN_DB_USER') !== false ? getenv('HTN_DB_USER') : 'user');
 /**
  * Passwort für DB-Zugriff
  * @ignore
  **/
-define('DB_PASSWORD', 'password');
+define('DB_PASSWORD', getenv('HTN_DB_PASSWORD') !== false ? getenv('HTN_DB_PASSWORD') : 'password');
 /**
  * Name der DB
  **/
-define('DB_NAME', 'db_name');
+define('DB_NAME', getenv('HTN_DB_NAME') ?: 'db_name');
+/**
+ * Datenbank-Server (Host, Port, optional Unix-Socket)
+ **/
+define('DB_HOST', getenv('HTN_DB_HOST') ?: 'localhost');
+define('DB_PORT', (int)(getenv('HTN_DB_PORT') ?: 3306));
+define('DB_SOCKET', (string)getenv('HTN_DB_SOCKET'));
+
+/**
+ * Keine Mails verschicken (z.B. im Docker-Container ohne Mailserver).
+ * Bei der Registrierung werden Aktivierungslink und Passwort dann direkt angezeigt,
+ * "Passwort vergessen" und Abo-Benachrichtigungen sind abgeschaltet.
+ **/
+define('MAIL_DISABLED', (bool)getenv('HTN_BB_MAIL_DISABLED'));
+
+/**
+ * Zeitzone
+ **/
+date_default_timezone_set(getenv('HTN_TIMEZONE') ?: 'Europe/Berlin');
 
 
 // Stylesheet-Kram ;D

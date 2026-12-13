@@ -1,6 +1,77 @@
 # htn2src2
 Slightly newer version of htn2src2.0-RC5 from early 2005.
 
+**Diese Version wurde auf PHP 8.5 und MySQL 8.4 portiert** (Branch `dev`).
+Spiellogik, Texte und Aussehen sind unverändert (abgesehen von Bugfixes); die ursprüngliche Readme folgt weiter unten.
+
+## Schnellstart mit Docker
+
+```sh
+docker compose up -d --build
+```
+
+Danach läuft das Spiel unter <http://localhost:8080/> (anderer Port: `HTN_PORT=8090 docker compose up -d`).
+Die Datenbank `htn_server1` wird beim ersten Start aus `DATABASE.DUMP.SQL` angelegt. Einloggen kann man
+sich mit `Administrator`, `Administrator2` oder `TestUser` oder einen neuen Account registrieren.
+Die mitgelieferten Admin-/Test-Accounts bekommen beim ersten Start das Passwort aus
+`HTN_ADMIN_PASSWORD` (z.B. `HTN_ADMIN_PASSWORD='geheim' docker compose up -d`). Ohne die Variable wird
+ein zufälliges Passwort erzeugt: `docker compose logs db | grep HTN_ADMIN_PASSWORD`. Leere Passwörter
+werden grundsätzlich abgelehnt; ohne Docker setzt man es mit
+`UPDATE users SET password=MD5('geheim') WHERE password IN ('', MD5(''))` (wird beim ersten Login
+auf `password_hash()` umgestellt). Ohne Mailserver
+(`HTN_ACTIVATION_PER_EMAIL=0`, Voreinstellung im Compose-File) wird der Aktivierungslink direkt nach der
+Registrierung angezeigt. Das Admin-Panel erreicht man als `Administrator` über *Admin* in der Navigation.
+
+## Installation ohne Docker
+
+* PHP 8.5 mit den Erweiterungen `mysqli` und `gd`, Apache 2.4 mit `AllowOverride All`
+  (die `.htaccess`-Dateien sperren `data/`, `admin/` und die Include-Dateien)
+* MySQL 8.0/8.4: `mysql -u root -e "CREATE DATABASE htn_server1 CHARACTER SET utf8mb4"` und
+  `mysql -u root --default-character-set=utf8mb4 htn_server1 < DATABASE.DUMP.SQL`
+* Zugangsdaten in `config.php` eintragen oder per Umgebungsvariablen setzen:
+  `HTN_DB_HOST`, `HTN_DB_PORT`, `HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME` (Standard `htn_server1`),
+  optional `HTN_DB_PREFIX`, `HTN_ADMIN_EMAIL`, `HTN_ACTIVATION_PER_EMAIL=0`, `HTN_TIMEZONE`, `HTN_DEBUG=1`,
+  `HTN_TRUST_PROXY=1` (IP aus `X-Forwarded-For`, nur hinter eigenem Reverse-Proxy)
+* Das Verzeichnis `data/` muss für den Webserver beschreibbar sein (`chown -R www-data data`)
+
+Bestehende Datenbanken aus der PHP-4-Zeit werden mit
+`mysql --default-character-set=utf8mb4 htn_server1 < migrations/001-mysql8-php85.sql` aktualisiert
+(vorher Backup!). Alte MD5-Passwörter funktionieren weiter und werden beim nächsten Login automatisch
+auf `password_hash()` umgestellt.
+Danach zusätzlich `migrations/002-security.sql` einspielen: früher ungefiltert gespeicherte PC-Namen
+werden entschärft (kann gefahrlos mehrfach laufen; neue Datenbanken aus dem Dump brauchen es nicht).
+
+## Was wurde geändert?
+
+* `ext/mysql` → `mysqli` (`dbres.php`), UTF-8 statt ISO-8859-1, MySQL-8-taugliches Schema (InnoDB, utf8mb4,
+  reservierte Wörter wie `rank`/`system` maskiert). Das mitgelieferte Schema passte nicht zum Code und
+  wurde vervollständigt (u.a. `system`, `verifyimgs`, `gewinnspiel`, Session-Spalten in `users`).
+* Entfernte PHP-Features ersetzt: `each()`, `ereg*()`, `$str{0}`, nackte Array-Keys/Konstanten,
+  `strftime()`, `eval()`-Formeln, `(double)`-Casts, `define(..., false)` u.a.
+* Captcha (Session-Bestätigung): Bilder werden mit GD direkt erzeugt (`captchares.php`), die Codes
+  liegen in der Tabelle `verifyimgs`; `new_images.php` ist nur noch ein CLI-Skript.
+* Sicherheit: `password_hash()`, sichere Session-IDs, kein Passwort im Cookie, `eval()` auf Cookie-Daten
+  entfernt, SQL-Werte escaped bzw. als Zahl gecastet, Ausgaben escaped, Pfade aus Request-Daten
+  bereinigt, `data/` und `admin/` gesperrt, Admin-Seiten prüfen den Admin-Status selbst.
+
+## Tests
+
+`tests/playthrough.js` spielt das Spiel in einem echten Browser durch (Registrierung inkl. Captcha,
+Login, alle Seiten, Upgrades, Mails, Cluster gründen/beitreten, Board, Optionen, Passwortänderung,
+Angriffe, Admin-Panel) und prüft jede Seite auf PHP-Fehler. Den Captcha-Code liest der Test per
+`HTN_SQL` aus der Datenbank. Die Tests erwarten eine frische Datenbank:
+
+```sh
+npm install --no-save playwright && npx playwright install chromium
+HTN_URL=http://localhost:8080/ HTN_SQL="docker compose exec -T db mysql -uhtn -phtn htn_server1" node tests/playthrough.js
+```
+
+`tests/check-log.sh <php-error-log>` prüft anschließend, dass das PHP-Fehlerlog leer ist.
+
+---
+
+Below is the original readme which was included with the source code.
+
 
     +++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++++
     ++                                                                     ++

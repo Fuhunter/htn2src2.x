@@ -1,0 +1,41 @@
+# HTN-Reloaded lokal starten:   docker compose up -d   ->  http://localhost:8080/
+# Die Datenbank wird beim ersten Start aus DATABASE.DUMP.SQL angelegt,
+# der Installer (install.php) wird nicht benötigt.
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${HTN_DB_ROOT_PASSWORD:-htnroot}
+      # Passwort für die mitgelieferten Admin-/Test-Accounts (leer = zufällig, steht im db-Log)
+      HTN_ADMIN_PASSWORD: ${HTN_ADMIN_PASSWORD:-}
+      MYSQL_DATABASE: ${HTN_DB_NAME:-htn2}
+      MYSQL_USER: htn
+      MYSQL_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./DATABASE.DUMP.SQL:/docker-entrypoint-initdb.d/01-htn.sql:ro
+      - ./docker/02-admin-password.sh:/docker-entrypoint-initdb.d/02-admin-password.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${HTN_DB_ROOT_PASSWORD:-htnroot}"]
+      interval: 5s
+      retries: 30
+
+  web:
+    build: .
+    ports:
+      - "${HTN_PORT:-8080}:80"
+    environment:
+      HTN_DB_HOST: db
+      HTN_DB_USER: htn
+      HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      HTN_DB_NAME: ${HTN_DB_NAME:-htn2}
+      HTN_ADMIN_EMAIL: ${HTN_ADMIN_EMAIL:-admin@localhost}
+    volumes:
+      - game-data:/var/www/html/data
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  game-data:

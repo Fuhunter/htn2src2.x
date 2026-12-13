@@ -7,7 +7,7 @@ echo '<div class="subnavi_content">';
 
 echo '<h3>Gruppe: ' . htmlspecialchars($group->name) . '</h3>'.LF;
 
-echo '<form action="' . bb_url('admincp', 'grouppermissions', 'save=1&group=' . $group_id) . '" method="post">'.LF;
+echo '<form action="' . bb_url('admincp', 'grouppermissions', 'save=1&group=' . $group_id) . '" method="post"><input type="hidden" name="ct" value="' . bb_csrf_token() . '" />'.LF;
 
 echo '<table><thead><tr><th>Forum</th>';
 foreach($_permission_actions as $action)

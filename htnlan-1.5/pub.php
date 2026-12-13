@@ -2,30 +2,31 @@
 $server = 1;
 // HTN.LAN by Schnitzel
 // Changelog pub.php
-// 1. Bei Passwortänderung, keine Fehler Anzeigen, da kein Mail verschickt werden kann
+// 1. Bei PasswortÃ¤nderung, keine Fehler Anzeigen, da kein Mail verschickt werden kann
 
 #if(substr_count($_SERVER['HTTP_HOST'],'.')>1) { header('Location: http://htnsrv.org/pub.php'); exit; }
 
 define('IN_HTN',1);
-$starttime=microtime();
-include('config.php');
+$starttime=microtime(true);
+include_once 'config.php';
 if (!$htnlan_installed) 
 {
 	header("Location: install.php");
+	exit;
 }
-include('gres.php');
-include('layout.php');
+include_once 'gres.php';
+include_once 'layout.php';
 
-define('REG_CODE_LEN',24,false);
+define('REG_CODE_LEN',24);
 
-$action=$_REQUEST['page'];
-if($action=='') $action=$_REQUEST['mode'];
-if($action=='') $action=$_REQUEST['action'];
-if($action=='') $action=$_REQUEST['a'];
-if($action=='') $action=$_REQUEST['m'];
-if($action=='') $action=$_REQUEST['d'];
+$action=($_REQUEST['page'] ?? '');
+if($action=='') $action=($_REQUEST['mode'] ?? '');
+if($action=='') $action=($_REQUEST['action'] ?? '');
+if($action=='') $action=($_REQUEST['a'] ?? '');
+if($action=='') $action=($_REQUEST['m'] ?? '');
+if($action=='') $action=($_REQUEST['d'] ?? '');
 
-function showdoc($te='',$fn) {
+function showdoc($te,$fn) {
 if($te!='') $x=' - '.$te;
 createlayout_top('HackTheNet'.$x);
 $x='data/pubtxt/'.$fn;
@@ -35,7 +36,7 @@ else @include($x.'.php');
 createlayout_bottom();
 }
 
-function showdoc_single($te='',$fn) {
+function showdoc_single($te,$fn) {
 if($te!='') $x=' - '.$te;
 createlayout_top();
 $x='data/pubtxt/'.$fn;
@@ -95,9 +96,9 @@ createlayout_bottom();
 break;
 
 case 'baduser':
-$nick1=$_POST['nick1'];
-$nick2=trim($_POST['nick2']);
-$text=trim($_POST['text']);
+$nick1=($_POST['nick1'] ?? '');
+$nick2=trim(($_POST['nick2'] ?? ''));
+$text=trim(($_POST['text'] ?? ''));
 createlayout_top('HackTheNet - Regelversto&szlig;');
 echo '<div class="content" id="rules">
 <h2>Regelversto&szlig; gemeldet</h2>
@@ -114,7 +115,7 @@ echo '</div>'; createlayout_bottom();
 break;
 
   case 'comment':
-  $newsid=$_REQUEST['id'];
+  $newsid=($_REQUEST['id'] ?? '');
   if (!is_numeric($newsid)) { echo 'hacking attempt.'; exit(); }
   $news=getnews($newsid);
   if($news!=false) {
@@ -123,7 +124,7 @@ break;
     <h2>'.$news['kategorie'].' :: '.$news['title'].'</h2>';
 
     echo '<div class="info"><h3>Erstellt am: '.date("d.m.Y", $news['time']).', '.date("H:i", $news['time']).' Uhr</h3></div>';
-    if ($_GET['b']=="") {
+    if (($_GET['b'] ?? '')=="") {
       $relatedlinks='';
       if ($news['url1']!="" && $news['link1']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url1']."\" target=\"_blank\">".$news['link1']."</a><br>"; }
       if ($news['url2']!="" && $news['link2']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url2']."\" target=\"_blank\">".$news['link2']."</a><br>"; }
@@ -138,17 +139,17 @@ break;
       <tr><th>erstellt am: ".date("d.m.Y", $news['time']).", ".date("H:i", $news['time'])." Uhr von ".$news['autor']."</th><th>&nbsp;</th></tr>
       </table><br>";
       $comments_pro_page=5;
-      $page=$_GET['p'];
-      $maxpages=ceil(mysql_num_rows(mysql_query('SELECT id FROM news_comment WHERE news_id='.$newsid))/$comments_pro_page);
+      $page=($_GET['p'] ?? '');
+      $maxpages=ceil(db_num_rows(db_raw_query('SELECT id FROM news_comment WHERE news_id='.$newsid))/$comments_pro_page);
       if ($page=="") { $page=1; }
       if (!is_numeric($page)) { echo 'hacking attempt.'; exit(); }
       if ($page<1) { $page=1; }
       if ($page>$maxpages) { $page=1; }
-      $sql=mysql_query('SELECT * FROM news_comment WHERE news_id='.mysql_escape_string($newsid).' ORDER BY id ASC LIMIT '.($page -1) * $comments_pro_page.','.$comments_pro_page);
-      if (mysql_num_rows($sql)>0) {
+      $sql=db_raw_query('SELECT * FROM news_comment WHERE news_id='.db_escape($newsid).' ORDER BY id ASC LIMIT '.($page -1) * $comments_pro_page.','.$comments_pro_page);
+      if (db_num_rows($sql)>0) {
         echo "<h3>Kommentare</h3>";
         echo "<table id=\"comments\" width=\"80%\">";
-        while($comments=mysql_fetch_array($sql)) {
+        while($comments=db_fetch_array($sql)) {
           if ($usr['stat']>=100) { $adminoption="<a href=\"secret.php?a=newsc&b=edit&id=".$comments['id']."&sid=".$sid."\">edit</a> | <a href=\"secret.php?a=newsc&b=del&id=".$comments['id']."&sid=".$sid."\">del</a>"; }
           else { $adminoption=""; }
           echo "<tr><th>".$comments['titel']." von ".$comments['autor']." am: ".date("d.m.Y", $comments['time']).", um ".date("H:i", $comments['time'])." Uhr ".$adminoption."</th></tr>
@@ -160,7 +161,7 @@ break;
           $pagem = $page - 1;
           $pagep = $page + 1;
           $pagepp = $page + 2;
-          echo "<dl><a href=\"?m=comment&id=".$newsid."&p=1&sid=".$sid."\">«</a> ";
+          echo "<dl><a href=\"?m=comment&id=".$newsid."&p=1&sid=".$sid."\">Â«</a> ";
           if (!($page == "1")) {
             echo "<a href=\"?m=comment&id=".$newsid."&p=".$pagem."&sid=".$sid."\"><</a> ";
           }
@@ -183,12 +184,12 @@ break;
           else {
             echo "<a href=\"?m=comment&id=".$newsid."&p=".$pagep."&sid=".$sid."\">></a> ";
           }
-          echo "<a href=\"?m=comment&id=".$newsid."&p=".$maxpages."&sid=".$sid."\">»</a></dl>";
+          echo "<a href=\"?m=comment&id=".$newsid."&p=".$maxpages."&sid=".$sid."\">Â»</a></dl>";
         }
 
       } else { echo '<h3>Kommentare</h3>'."\n"; echo'<table><tr><th>Es wurden noch keine Kommentare geschrieben</th></tr></table>'."\n"; }
       if ($usr['name']!="") {
-        echo "<form action=\"?action=comment&b=add&id=".$newsid."&sid=".$sid."\" method=\"post\"><h3>Kommentare hinzufügen</h3>
+        echo "<form action=\"?action=comment&b=add&id=".$newsid."&sid=".$sid."\" method=\"post\"><h3>Kommentare hinzufÃ¼gen</h3>
         <table width=\"80%\">
         <tr><th>Username:</th><td>".$usr['name']."</td></tr>
         <tr><th>Titel:</th><td><input type=\"text\" name=\"titel\" maxlength=\"40\" value=\"Re: ".$news['title']."\" size=\"40\"></td></tr>
@@ -197,14 +198,14 @@ break;
         </table></form><br>";
       }
     }
-    if ($_GET['b']=="add" && $usr['name']!="") {
-      if (strlen($_POST['text'])>1000) { echo 'Übertreib es nicht. Text maximal 1000 Zeichen'; exit(); }
-      elseif (strlen($_POST['titel'])>40) { echo 'Übertreib es nicht. Titel maximal 40 Zeichen'; exit(); }
-      elseif ($_POST['titel']=="") { echo 'Titel wurde nicht angegeben.'; }
-      elseif ($_POST['text']=="") { echo 'Text wurde nicht angegeben.'; }
+    if (($_GET['b'] ?? '')=="add" && $usr['name']!="") {
+      if (strlen(($_POST['text'] ?? ''))>1000) { echo 'Ãœbertreib es nicht. Text maximal 1000 Zeichen'; exit(); }
+      elseif (strlen(($_POST['titel'] ?? ''))>40) { echo 'Ãœbertreib es nicht. Titel maximal 40 Zeichen'; exit(); }
+      elseif (($_POST['titel'] ?? '')=="") { echo 'Titel wurde nicht angegeben.'; }
+      elseif (($_POST['text'] ?? '')=="") { echo 'Text wurde nicht angegeben.'; }
       else {
-        mysql_query('INSERT INTO news_comment(`id`, `autor`, `autor_id`, `ip`, `time`, `news_id`, `text`, `titel`) VALUES("", "'.$usr['name'].'", "'.$usrid.'", "'.$usr['sid_ip'].'", "'.time().'", "'.$newsid.'", "'.text_replace(mysql_escape_string(htmlspecialchars($_POST['text']))).'", "'.text_replace(mysql_escape_string(htmlspecialchars($_POST['titel']))).'")');
-        echo '<br><dl>Kommentar wurde hinzugefügt.</dl>';
+        db_raw_query('INSERT INTO news_comment(`id`, `autor`, `autor_id`, `ip`, `time`, `news_id`, `text`, `titel`) VALUES("", "'.db_escape($usr['name']).'", "'.(int)$usrid.'", "'.db_escape($usr['sid_ip']).'", "'.time().'", "'.(int)$newsid.'", "'.db_escape(text_replace(htmlspecialchars((string)($_POST['text'] ?? '')))).'", "'.db_escape(text_replace(htmlspecialchars((string)($_POST['titel'] ?? '')))).'")');
+        echo '<br><dl>Kommentar wurde hinzugefÃ¼gt.</dl>';
       }
     }
   } else simple_message('Diesen News-Eintrag gibt es nicht!');
@@ -215,17 +216,17 @@ break;
 
 case 'regsubmit': // ----------------------- RegSubmit --------------------------
 
-$email=trim($_POST['email']);
-$nick=trim($_POST['nick']);
-$server=(int)$_POST['server'];
+$email=trim(($_POST['email'] ?? ''));
+$nick=trim(($_POST['nick'] ?? ''));
+$server=(int)($_POST['server'] ?? '');
 if($server<1 || $server>2) $server=2;
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 $info=gettableinfo('users',dbname($server));  if($info['Rows']>=MAX_USERS_PER_SERVER) exit;
 $e=false;
 
-$badwords='rio|schnitzel|unknown|xxxunknownxxx|admin|4dmin|adm1n|@dmin|fuck|fick|sex|porn|penis|vagina|arsch|hitler|himmler|goebbels|göbbels|hure|nutte|fotze|bitch|schlampe';
-# nein, king ist kein böses, sondern ein reserviertes wort ^^
-$nickzeichen='abcdefghijklmnopqrstuvwxyzäüöABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß0123456789_-:@.!=?\$%/&';
+$badwords='rio|schnitzel|unknown|xxxunknownxxx|admin|4dmin|adm1n|@dmin|fuck|fick|sex|porn|penis|vagina|arsch|hitler|himmler|goebbels|gÃ¶bbels|hure|nutte|fotze|bitch|schlampe';
+# nein, king ist kein bÃ¶ses, sondern ein reserviertes wort ^^
+$nickzeichen='abcdefghijklmnopqrstuvwxyzÃ¤Ã¼Ã¶ABCDEFGHIJKLMNOPQRSTUVWXYZÃ„Ã–ÃœÃŸ0123456789_-:@.!=?\$%/&';
 function checknick($nick) {
 global $STYLESHEET, $REMOTE_FILES_DIR, $DATADIR, $nickzeichen;
 $b=true;
@@ -236,22 +237,22 @@ for($i=0;$i<$len;$i++) {
     $b=false; break;
   }
 }
-$x=eregi_replace('[-_:@.!=?$%&/0-9]','',$nick);
+$x=preg_replace('~[-_:@.!=?$%&/0-9]~','',$nick);
 if(trim($x)=='') $b=false;
 return $b;
 }
 
-$result = mysql_query('SELECT * FROM blacklist WHERE name="'.$nick.'" || email = "'.$email.'"');
+$result = db_raw_query('SELECT * FROM blacklist WHERE name="'.db_escape($nick).'" || email = "'.db_escape($email).'"');
 
 if($nick!='') {
-  if(mysql_num_rows($result)>0) { $e=true; $msg.='Du stehst auf der HTN.Lan Blacklist!<br />'; }
+  if(db_num_rows($result)>0) { $e=true; $msg.='Du stehst auf der HTN.Lan Blacklist!<br />'; }
   if(getuser($email,'email')!==false) { $e=true; $msg.='Ein Benutzer mit dieser Emailadresse existiert bereits!<br />'; }
   if(getuser($nick,'name')!==false) { $e=true; $msg.='Ein Benutzer mit diesem Nicknamen existiert bereits!<br />'; }
   if(checknick($nick)==false) {
     $e=true; $msg.='Der Nickname darf NUR die Zeichen <i>'.$nickzeichen.'</i> enthalten. Au&szlig;erdem darf er nicht nur aus Sonderzeichen bestehen.<br />'; }
   if(strlen($nick)<3 | strlen($nick)>20) { $e=true; $msg.='Der Nickname muss zwischen 3 und 20 Zeichen lang sein.<br />'; }
-  $x=eregi_replace('[-_:@.!=?$%&/0-9]','',$nick);
-  if(eregi('('.$badwords.')',$x)!=false) { $e=true; $msg.='Der Nickname darf bestimmte W&ouml;rter nicht enthalten.<br />'; }
+  $x=preg_replace('~[-_:@.!=?$%&/0-9]~','',$nick);
+  if(preg_match('~('.$badwords.')~iu',$x)) { $e=true; $msg.='Der Nickname darf bestimmte W&ouml;rter nicht enthalten.<br />'; }
 } else { $e=true; $msg.='Bitte Nickname eingeben.<br />'; }
 if(!check_email($email)) { $e=true; $msg.='Bitte eine g&uuml;ltige Email-Adresse im Format x@y.z angeben.<br />'; }
 
@@ -269,7 +270,7 @@ file_put($tmpfn,$nick.'|'.$email.'|'.$pwd.'|'.$server);
 $selcode=str_replace('%path%','images/maps',file_get('data/pubtxt/selcountry_body.txt'));
 echo '<div class="content" id="register" style="margin:0; padding:0;">
 <div id="register-step2" style="margin:0; padding:0;">
-<h3 style="margin:0; padding:0; padding-left:50px; padding-top:10px;">Schritt 2: Land auswählen</h3>
+<h3 style="margin:0; padding:0; padding-left:50px; padding-top:10px;">Schritt 2: Land auswÃ¤hlen</h3>
 <p style="margin:0; padding:0;">Bitte w&auml;hle jetzt, in welchem Land der Erde dein Computer stehen soll. Nat&uuml;rlich nur im Spiel und nicht in echt...</p>
 <form action="pub.php?a=regsubmit2" method="post" name="coolform">
 <input type="hidden" name="code" value="'.$tmpfnx.'" />
@@ -287,22 +288,23 @@ break;
 
 case 'regsubmit2':  // ----------------------- RegSubmit 2 --------------------------
 
-$tmpfnx=$_POST['code'];
+$tmpfnx=($_POST['code'] ?? '');
+if(!preg_match("/^[a-z0-9]+$/i", $tmpfnx)) die('FUCK OFF!');
 $fn='data/regtmp/'.$tmpfnx.'.txt';
 list($nick,$email,$pwd,$server)=explode('|',file_get($fn));
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 
 createlayout_top('HackTheNet - Account anlegen');
 echo '<div class="content" id="register" style="margin:0; padding:0;">
 <div id="public-login" style="margin:0; padding:0;">';
-$country=$_POST['country'];
+$country=($_POST['country'] ?? '');
 
 # IST DAS LAND VOLL ? START
 $c=GetCountry('id',$country);
-$subnet=$c[subnet];
+$subnet=$c['subnet'];
 
-$r=db_query('SELECT `id` FROM `pcs` WHERE `ip` LIKE \''.mysql_escape_string($subnet).'.%\';');
-$cnt=mysql_num_rows($r);
+$r=db_query('SELECT `id` FROM `pcs` WHERE `ip` LIKE \''.db_escape($subnet).'.%\';');
+$cnt=db_num_rows($r);
 $xip=$cnt+1;
 
 if($xip > 254) {
@@ -328,7 +330,7 @@ $body='Hallo '.$nick.'!'.LF."\n".'Du hast dich bei HTN.LAN angemeldet!';
 $body.=' Hier sind deine Zugangsdaten!'.LF."\n".'Nickname: '.$nick."\n".'Passwort: '.$pwd."\n"."\n".'Bevor du deinen';
 $body.=' neuen Account nutzen kannst, musst du ihn aktivieren! Rufe dazu die folgende URL in deinem Browser auf:'.LF."\n";
 /*if($localhost) $body.='<a href="';*/
-$body.='http://'.$_SERVER['HTTP_HOST'].$_SERVER['PHP_SELF'].'?a=regactivate&code='.$tmpfnx;
+$body.='http://'.($_SERVER['HTTP_HOST'] ?? '').($_SERVER['PHP_SELF'] ?? '').'?a=regactivate&code='.$tmpfnx;
 /*if($localhost) $body.='"><b>aktivieren</b></a></p>';*/
 $body.="\n";
 
@@ -339,14 +341,17 @@ if(@mail($email,'Dein HTN.LAN Account',$body,'From: HTN.LAN <nor@htn-lan.com>'))
 echo nl2br($body);
 }
 
+// Ab jetzt nur noch den Passwort-Hash zwischenspeichern
+file_put($fn,$nick.'|'.$email.'|'.htn_password_hash($pwd).'|'.$country.'|'.$server);
+
 echo '</div>'.LF.'</div>'; createlayout_bottom();
 break;
 
 case 'regactivate': // ----------------------- RegActivate --------------------------
 
-if(strlen($_GET[code])<>REG_CODE_LEN) { simple_message('Keine Hackversuche bitte!'); exit; }
+if(strlen(($_GET['code'] ?? ''))<>REG_CODE_LEN || !preg_match('/^[a-z0-9]+$/i', ($_GET['code'] ?? ''))) { simple_message('Keine Hackversuche bitte!'); exit; }
 
-$fn='data/regtmp/'.$_GET['code'].'.txt';
+$fn='data/regtmp/'.($_GET['code'] ?? '').'.txt';
 if(file_exists($fn)==false) {
   simple_message('Ung&uuml;ltiger Registrierungscode!');
 } else {
@@ -355,9 +360,9 @@ $a=explode('|',file_get($fn));
 list($nick,$email,$pwd,$country,$server)=explode('|',file_get($fn));
 unlink($fn);
 
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 
-if(getuser($nick,'name')!==false) { simple_message('Ein Benutzer mit diesem Nicknamen existiert bereits!'); }
+if(getuser($nick,'name')!==false) { simple_message('Ein Benutzer mit diesem Nicknamen existiert bereits!'); exit; }
 
 $tableinfo=GetTableInfo('users',dbname($server));
 $autoindex=$tableinfo['Auto_increment'];
@@ -365,19 +370,16 @@ $r=addpc($country,$autoindex);
 if($r!=false) {
 
   $ts=time();
-  if ($only_big_accounts)
-  { 
-  	db_query('INSERT INTO users(name, email,   password, pcs, liu, lic,  clusterstat, login_time, bigacc)'.'VALUES(\''.mysql_escape_string($nick).'\',\''.mysql_escape_string($email).'\',\''.md5($pwd).'\', \''.mysql_escape_string($r).'\', \''.mysql_escape_string($ts).'\', \''.mysql_escape_string($ts).'\', 0,        \''.mysql_escape_string($ts).'\',\'yes\');');
-  } else {
-	db_query('INSERT INTO users(name, email,   password, pcs, liu, lic,  clusterstat, login_time, bigacc)'.'VALUES(\''.mysql_escape_string($nick).'\',\''.mysql_escape_string($email).'\',\''.md5($pwd).'\', \''.mysql_escape_string($r).'\', \''.mysql_escape_string($ts).'\', \''.mysql_escape_string($ts).'\', 0,        \''.mysql_escape_string($ts).'\',\'no\');');
-  }
+  # $pwd ist hier bereits der password_hash() aus der Registrierungsdatei
+  $bigacc=($only_big_accounts===true || $only_big_accounts==='true') ? 'yes' : 'no';
+  db_query('INSERT INTO users(name, email,   password, pcs, liu, lic,  clusterstat, login_time, bigacc)'.'VALUES(\''.db_escape($nick).'\',\''.db_escape($email).'\',\''.db_escape($pwd).'\', \''.db_escape($r).'\', \''.db_escape($ts).'\', \''.db_escape($ts).'\', 0,        \''.db_escape($ts).'\',\''.$bigacc.'\');');
 
-  $ownerid=mysql_insert_id();
-  db_query('UPDATE pcs SET owner=\''.mysql_escape_string($ownerid).'\', owner_name=\''.mysql_escape_string($nick).'\', owner_points=0, owner_cluster=0, owner_cluster_code=\'\' WHERE id='.mysql_escape_string($r));
+  $ownerid=db_insert_id();
+  db_query('UPDATE pcs SET owner=\''.db_escape($ownerid).'\', owner_name=\''.db_escape($nick).'\', owner_points=0, owner_cluster=0, owner_cluster_code=\'\' WHERE id='.db_escape($r));
 
-  db_query('INSERT INTO rank_users VALUES(0, '.mysql_escape_string($ownerid).', \''.mysql_escape_string($nick).'\', 0, 0);');
-  $rank=mysql_insert_id();
-  db_query('UPDATE users SET rank='.mysql_escape_string($rank).' WHERE id='.mysql_escape_string($ownerid).';');
+  db_query('INSERT INTO rank_users VALUES(0, '.db_escape($ownerid).', \''.db_escape($nick).'\', 0, 0);');
+  $rank=db_insert_id();
+  db_query('UPDATE users SET `rank`='.db_escape($rank).' WHERE id='.db_escape($ownerid).';');
 
   /*setcookie('ref_user');
   setcookie('regc1','yes',time()+24*60*60);
@@ -415,25 +417,25 @@ break;
 
 case 'newpwdsubmit': // ----------------------- NEW PWD SUBMIT --------------------------
 
-$usrname=strtolower(trim($_REQUEST['nick']));
-$email=strtolower(trim($_REQUEST['email']));
-$server=(int)$_POST['server'];
+$usrname=strtolower(trim(($_REQUEST['nick'] ?? '')));
+$email=strtolower(trim(($_REQUEST['email'] ?? '')));
+$server=(int)($_POST['server'] ?? '');
 if($server<1 || $server>2) $server=1;
 
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 
 if(check_email($email)===true) {
 
 $usr=getuser($usrname,'name');
 
 if($usr!==false) {
-if($email==strtolower($usr[email])) {
+if($email==strtolower($usr['email'])) {
   $pwd=generateMnemonicPassword();
 
-  db_query('UPDATE users SET password=\''.md5($pwd).'\' WHERE id=\''.mysql_escape_string($usr['id']).'\';');
+  db_query('UPDATE users SET password=\''.db_escape(htn_password_hash($pwd)).'\' WHERE id=\''.db_escape($usr['id']).'\';');
 
-  if(@mail($email,'Zugangsdaten für HTN.LAN',"\n".'http://www.htn-lan.com/'."\n".'Benutzername: '.$usr['name'].LF.'Passwort: '.$pwd."\n",'From: HTN.LAN <noreply@htn-lan.com>')) {
-  db_query('UPDATE users SET sid=\'\' WHERE id=\''.mysql_escape_string($usr['id']).'\' LIMIT 1;');
+  if(@mail($email,'Zugangsdaten fÃ¼r HTN.LAN',"\n".'http://www.htn-lan.com/'."\n".'Benutzername: '.$usr['name'].LF.'Passwort: '.$pwd."\n",'From: HTN.LAN <noreply@htn-lan.com>')) {
+  db_query('UPDATE users SET sid=\'\' WHERE id=\''.db_escape($usr['id']).'\' LIMIT 1;');
   unset($usr);
   simple_message_single('Das neue Passwort wurde an Deine Email-Adresse geschickt!');
   } else {
@@ -452,7 +454,7 @@ case 'stats_old': // ----------------------- STATS --------------------------
 createlayout_top('HackTheNet - Statistik');
 echo '<div class="content" id="server-statistic">'."\n";
 echo '<h2 >Statistik</h2>'."\n";
-if(mysql_select_db($database_prefix)) {
+if(db_select_db($database_prefix)) {
 
 $uinfo=gettableinfo('users',$database_prefix);
 $pcinfo=gettableinfo('pcs',$database_prefix);
@@ -460,7 +462,7 @@ $pcinfo=gettableinfo('pcs',$database_prefix);
 $cnt1=$uinfo['Rows'];
 $cnt2=$pcinfo['Rows'];
 $cnt=$cnt2-$cnt1;
-$cnt3=(int)@file_get('data/_server1/logins_'.strftime('%x').'.txt');
+$cnt3=(int)@file_get('data/_server1/logins_'.htn_strftime('%Y%m%d').'.txt');
 
 $cnt4=GetOnlineUserCnt($server);
 
@@ -484,7 +486,7 @@ echo '<h3>Allgemein</h3>
 </tr>
 ';
 
-$fn='data/_server1/logins_'.strftime('%Y%m%d',time()-86400).'.txt';
+$fn='data/_server1/logins_'.htn_strftime('%Y%m%d',time()-86400).'.txt';
 if(file_exists($fn)) {
 $cnt=(int)file_get($fn);
 echo '<tr>'.LF.'<th>Logins gestern:</th>'.LF.'<td>'.$cnt.'</td>'.LF.'</tr>'."\n";
@@ -504,7 +506,7 @@ break;
 
 case 'stats': // ----------------------- STATS --------------------------
 createlayout_top();
-if(mysql_select_db($database_prefix)) {
+if(db_select_db($database_prefix)) {
 
 $uinfo=gettableinfo('users',$database_prefix);
 $pcinfo=gettableinfo('pcs',$database_prefix);
@@ -512,7 +514,7 @@ $pcinfo=gettableinfo('pcs',$database_prefix);
 $cnt1=$uinfo['Rows'];
 $cnt2=$pcinfo['Rows'];
 $cnt=$cnt2-$cnt1;
-$cnt3=(int)file_get('data/_server1/logins_'.strftime('%Y%m%d').'.txt');
+$cnt3=(int)file_get('data/_server1/logins_'.htn_strftime('%Y%m%d').'.txt');
 
 $cnt4=GetOnlineUserCnt($server);
 
@@ -536,7 +538,7 @@ echo '<div class="content" id="server-statistic"><h3 style="margin:0; padding:0;
 </tr>
 ';
 
-$fn='data/_server1/logins_'.strftime('%Y%m%d',time()-86400).'.txt';
+$fn='data/_server1/logins_'.htn_strftime('%Y%m%d',time()-86400).'.txt';
 if(file_exists($fn)) {
 $cnt=(int)file_get($fn);
 echo '<tr>'.LF.'<th>Logins gestern:</th>'.LF.'<td>'.$cnt.'</td>'.LF.'</tr>'."\n";
@@ -555,15 +557,15 @@ break;
 
 
 case 'deleteaccount':  // ----------------------- DELETE ACCOUNT --------------------------
-$code=$_GET['code'];
-$x=@file_get('data/regtmp/del_account_'.$code.'.txt');
+$code=($_GET['code'] ?? '');
+$x=(preg_match('/^[a-z0-9]+$/i', (string)$code) ? @file_get('data/regtmp/del_account_'.$code.'.txt') : false);
 if($x) {
 $x=explode('|',$x);
 
-mysql_select_db(dbname($x[1]));
+db_select_db(dbname($x[1]));
 if($usr=@delete_account($x[0])) {
 
-db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\''.mysql_escape_string($usr['id']).'\', payload=\''.mysql_escape_string($usr['name']).' '.mysql_escape_string($usr['email']).' self-deleted\';');
+db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\''.db_escape($usr['id']).'\', payload=\''.db_escape($usr['name']).' '.db_escape($usr['email']).' self-deleted\';');
 
 simple_message('Account '.$usr['name'].' ('.$usrid.') gel&ouml;scht!');
 

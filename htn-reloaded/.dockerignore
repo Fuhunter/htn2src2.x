@@ -1,0 +1,11 @@
+.git
+tests
+tools
+node_modules
+data/config.local.php
+data/login/*.txt
+data/regtmp/*.txt
+data/_server1/tmp/*
+data/_server1/usrimgs/*.png
+data/_server1/verifyimgs/*.png
+data/_server1/logins_*.txt

@@ -8,8 +8,7 @@
 <div class="content">
 <h2><?=BOARD_TITLE?></h2>
 
-<?
-if($error_occured)
+<?php if($error_occured)
 {
   echo htnhtml::error_box('Fehler', $error_msg);
 }

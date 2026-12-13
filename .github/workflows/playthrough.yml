@@ -1,0 +1,81 @@
+name: Playthrough (PHP 8.5 / MySQL 8.4)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  playthrough:
+    name: playthrough (${{ matrix.project }})
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: htn2src.2.0-RC5, path: / }
+          - { project: htn2src.2.1-rc2, path: /, dbcmd: 'docker compose exec -T db mysql -uhtn -phtn htn_server1 -N -e' }
+          - { project: htn2src2.x,      path: /, sql: 'docker compose exec -T db mysql -uhtn -phtn htn_server1' }
+          - { project: htn-reloaded,    path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htn2' }
+          - { project: htnlan-1.5,      path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htnlan', tokencmd: 'docker compose exec -T web cat /var/www/html/data/install.token' }
+          - { project: htnbb,           path: /forum/ }
+    env:
+      # Passwort der mitgelieferten Admin-/Test-Accounts (docker/02-admin-password.sh)
+      HTN_ADMIN_PASSWORD: htn-ci-admin
+      # htn-reloaded: also check that .htaccess blocks internal files
+      HTN_CHECK_HTACCESS: '1'
+      # 2.1-rc2: also test the anti-bot images (off by default)
+      HTN_VISUAL_CONFIRMATION: '1'
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint all PHP files with PHP 8.5
+        run: |
+          docker pull -q php:8.5-cli
+          docker run --rm -v "$PWD:/app" -w /app php:8.5-cli sh -c '
+            rc=0
+            for f in $(find . -name "*.php" -o -name "*.htn"); do
+              out=$(php -d error_reporting=-1 -l "$f" 2>&1)
+              echo "$out" | grep -q "^No syntax errors" || { echo "$out"; rc=1; }
+            done
+            exit $rc'
+
+      - name: Start game (docker compose)
+        run: docker compose up -d --build --wait
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: |
+          # unrelated third-party apt sources on the runner image can break apt-get update
+          sudo rm -f /etc/apt/sources.list.d/microsoft-prod.list /etc/apt/sources.list.d/microsoft-prod.sources
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Play through in a browser
+        env:
+          HTN_URL: http://localhost:8080${{ matrix.path }}
+          # htnbb: make_admin.php must run inside the web container (DB is only reachable there)
+          HTN_MAKE_ADMIN: docker compose exec -T web php /var/www/html/forum/make_admin.php
+          # htnlan: the test reads captcha solutions from the database
+          HTN_MYSQL: ${{ matrix.mysql }}
+          # 2.1-rc2: the test reads captcha solutions from the database
+          HTN_TEST_DB_CMD: ${{ matrix.dbcmd }}
+          # 2.x: the test reads registration codes from the database
+          HTN_SQL: ${{ matrix.sql }}
+          HTN_TOKEN_CMD: ${{ matrix.tokencmd }}
+        run: node tests/playthrough.js
+
+      - name: No PHP errors, warnings or deprecations
+        if: always()
+        run: |
+          docker compose logs web > web.log
+          if grep -E "PHP (Fatal|Warning|Notice|Deprecated|Parse)" web.log; then exit 1; fi
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs

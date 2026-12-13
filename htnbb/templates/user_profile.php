@@ -8,8 +8,7 @@
 <div class="content">
 <h2><?=BOARD_TITLE?> - Dein Profil</h2>
 
-<?
-if($error_occured)
+<?php if($error_occured)
 {
   echo htnhtml::error_box('Fehler', $error_msg);
 }
@@ -25,8 +24,7 @@ elseif($save_pw)
 
 <form method="post" action="<?=bb_url('user', 'profile', 'save_profile=1')?>">
 <table>
-<?
-foreach($editable_profile_rows as $name => $dat)
+<?php foreach($editable_profile_rows as $name => $dat)
 {
   echo '<tr><th>' . $dat['caption'] . ':</th><td>';
   switch($dat['type'])

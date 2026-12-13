@@ -1,10 +1,11 @@
 <?php
 
-$url = $_GET['u'];
+$url = ($_GET['u'] ?? '');
 $url = urldecode($url);
 
-if(eregi('http://.*',$url)!=false)
+if(preg_match('~^https?://[^\s<>"]+$~i', (string)$url))
 {
+$url = htmlspecialchars($url, ENT_QUOTES, 'UTF-8');
 echo '<html>
 <head>
 <meta http-equiv="REFRESH" content="0; URL='.$url.'">

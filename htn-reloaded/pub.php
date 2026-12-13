@@ -1,15 +1,16 @@
 <?php
 
 define('IN_HTN', 1);
-$starttime = microtime();
+$starttime = microtime(true);
 include ('config.php');
 if (!$htn_installed)
 {
     header("Location: install.php");
+    exit;
 }
 include ('gres.php');
 
-define('REG_CODE_LEN', 24, false);
+define('REG_CODE_LEN', 24);
 
 $layout = new layout();
 $get = new get();
@@ -17,17 +18,17 @@ $pub = new pub();
 $dbc = new dbc();
 $gres = new gres();
 
-$action = $_REQUEST['page'];
+$action = ($_REQUEST['page'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['mode'];
+    $action = ($_REQUEST['mode'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['action'];
+    $action = ($_REQUEST['action'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['a'];
+    $action = ($_REQUEST['a'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['m'];
+    $action = ($_REQUEST['m'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['d'];
+    $action = ($_REQUEST['d'] ?? '');
 
 switch ($action)
 {
@@ -51,7 +52,7 @@ switch ($action)
 
     case 'register':
 
-        #simple_message('Im Moment ist keine Registrierung mehr möglich.');
+        #simple_message('Im Moment ist keine Registrierung mehr mÃ¶glich.');
         #exit;
 
         $layout->createlayout_top('HackTheNet - Account anlegen');
@@ -86,7 +87,7 @@ switch ($action)
   <td><input name="email" id="_email" maxlength="50" /><br />
   Nur wenn eine korrekte Email-Adresse angegeben wurde, kann der Account aktiviert werden!</td>
   </tr>
-  <tr><th>Land für deinen PC:</th><td><select name="country">
+  <tr><th>Land fÃ¼r deinen PC:</th><td><select name="country">
   ';
         include ('data/static/country_data.inc.php');
         foreach ($countrys as $c)
@@ -110,10 +111,10 @@ switch ($action)
 
     case 'regsubmit': // ----------------------- RegSubmit --------------------------
 
-        $email = trim($_POST['email']);
-        $nick = trim($_POST['nick']);
-        $server = (int)$_POST['server'];
-        $country = trim($_POST['country']);
+        $email = trim(($_POST['email'] ?? ''));
+        $nick = trim(($_POST['nick'] ?? ''));
+        $server = (int)($_POST['server'] ?? '');
+        $country = trim(($_POST['country'] ?? ''));
 
 
         if ($server < 1 || $server > 2)
@@ -125,14 +126,15 @@ switch ($action)
         $info = $get->get_tableinfo('users', $dbc->dbname($server));
         if ($info['Rows'] >= MAX_USERS_PER_SERVER)
         {
-            $gres->simple_messge('Dieser Server ist voll!');
+            $gres->simple_message('Dieser Server ist voll!');
             exit;
         }
         $e = false;
+        $msg = '';
 
-        $badwords = 'admin|king|multi|cheat|fuck|fick|sex|porn|penis|vagina|arsch|hitler|himmler|goebbels|göbbels|hure|nutte|fotze|bitch|schlampe';
-        # nein, king ist kein böses, sondern ein reserviertes wort ^^
-        $nickzeichen = 'abcdefghijklmnopqrstuvwxyzäüöABCDEFGHIJKLMNOPQRSTUVWXYZÄÖÜß0123456789_-:@.!=?$%/&';
+        $badwords = 'admin|king|multi|cheat|fuck|fick|sex|porn|penis|vagina|arsch|hitler|himmler|goebbels|gÃ¶bbels|hure|nutte|fotze|bitch|schlampe';
+        # nein, king ist kein bÃ¶ses, sondern ein reserviertes wort ^^
+        $nickzeichen = 'abcdefghijklmnopqrstuvwxyzÃ¤Ã¼Ã¶ABCDEFGHIJKLMNOPQRSTUVWXYZÃ„Ã–ÃœÃŸ0123456789_-:@.!=?$%/&';
 
         if ($nick != '')
         {
@@ -157,8 +159,8 @@ switch ($action)
                 $e = true;
                 $msg .= 'Der Nickname muss zwischen 3 und 20 Zeichen lang sein.<br />';
             }
-            $x = eregi_replace('[-_:@.!=?$%&/0-9]', '', $nick);
-            if (eregi('(' . $badwords . ')', $x) != false)
+            $x = preg_replace('~[-_:@.!=?$%&/0-9]~', '', $nick);
+            if (preg_match('~(' . $badwords . ')~iu', $x))
             {
                 $e = true;
                 $msg .= 'Der Nickname darf bestimmte W&ouml;rter nicht enthalten.<br />';
@@ -168,7 +170,7 @@ switch ($action)
             $e = true;
             $msg .= 'Bitte Nickname eingeben.<br />';
         }
-        if (!$gres->check_email($email))
+        if (!check_email($email))
         {
             $e = true;
             $msg .= 'Bitte eine g&uuml;ltige Email-Adresse im Format x@y.z angeben.<br />';
@@ -192,7 +194,7 @@ switch ($action)
             echo '<div class="content" id="register">
             <h2>Registrierung</h2>
             <div id="register-step2">
-            <h3>Schritt 2: Land auswählen</h3>
+            <h3>Schritt 2: Land auswÃ¤hlen</h3>
             <p>Bitte w&auml;hle jetzt, in welchem Land der Erde dein Computer stehen soll. Nat&uuml;rlich nur im Spiel und nicht in echt...</p>
             <form action="pub.php?a=regsubmit2" method="post" name="coolform">
             <input type="hidden" name="code" value="'.$tmpfnx.'" />
@@ -215,12 +217,19 @@ switch ($action)
 
     case 'regsubmit2': // ----------------------- RegSubmit 2 --------------------------
 
-        $tmpfnx = $_REQUEST['code'];
-        if (preg_match("/^[a-z0-9]+$/i", $tmpfnx) === false)
+        $tmpfnx = (string)($_REQUEST['code'] ?? '');
+        if (!preg_match("/^[a-z0-9]+$/i", $tmpfnx))
             die('FUCK OFF!');
         $fn = 'data/regtmp/' . $tmpfnx . '.txt';
-        list($nick, $email, $pwd, $server, $country, $extacc) = explode('|', $get->get_file($fn));
-        mysql_select_db($dbc->dbname($server));
+        $regdata = explode('|', (string)$get->get_file($fn));
+        if (count($regdata) != 6)
+        {
+            $gres->simple_message('Ung&uuml;ltiger Registrierungscode!');
+            exit;
+        }
+        list($nick, $email, $pwd, $server, $country, $extacc) = $regdata;
+        $extacc_nick = $extacc_mail = $extacc_id = '';
+        db_select_db($dbc->dbname($server));
 
         $layout->createlayout_top('HackTheNet - Account anlegen');
         echo '<div class="content" id="register">
@@ -233,9 +242,9 @@ switch ($action)
             die('nix da fck nix country da blubb');
         $subnet = $c['subnet'];
 
-        $r = $dbc->db_query('SELECT `id` FROM `pcs` WHERE `ip` LIKE \'' . mysql_escape_string
+        $r = $dbc->db_query('SELECT `id` FROM `pcs` WHERE `ip` LIKE \'' . db_escape
             ($subnet) . '.%\';');
-        $cnt = mysql_num_rows($r);
+        $cnt = db_num_rows($r);
         $xip = $cnt + 1;
 
         if ($xip > 254)
@@ -245,8 +254,8 @@ switch ($action)
     <p>Das gew&auml;hlte Land ist schon "voll"! Bitte such dir ein anderes Land aus!</p></div>
     <form action="pub.php?a=regsubmit" method="post">
     <input type="hidden" name="server" value="' . $server . '">
-    <input type="hidden" name="nick" value="' . $nick . '">
-    <input type="hidden" name="email" value="' . $email . '">
+    <input type="hidden" name="nick" value="' . htmlspecialchars($nick) . '">
+    <input type="hidden" name="email" value="' . htmlspecialchars($email) . '">
     <p><input type="submit" value=" Zur&uuml;ck "></p>
     </form>';
             echo '</div>' . LF . '</div>';
@@ -254,7 +263,8 @@ switch ($action)
             exit;
         }
 
-        $get->put_file($fn, $nick . '|' . $email . '|' . $pwd . '|' . $country . '|' . $server .
+        // Ab hier nur noch den Passwort-Hash speichern
+        $get->put_file($fn, $nick . '|' . $email . '|' . htn_password_hash($pwd) . '|' . $country . '|' . $server .
             '|' . $extacc . '|' . $extacc_nick . '|' . $extacc_mail . '|' . $extacc_id);
         if ($nick == '' || $email == '' || $pwd == '' || $country == '' || (int)$server ==
             0)
@@ -272,7 +282,9 @@ switch ($action)
             LF . LF;
         if (!$account_activation_per_email)
             $body .= '<a href="';
-        $body .= 'http://' . $_SERVER['HTTP_HOST'] . $_SERVER['PHP_SELF'] .
+        $body .= (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] != 'off' ? 'https://' : 'http://') .
+            htmlspecialchars((string)($_SERVER['HTTP_HOST'] ?? '')) .
+            rtrim(dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/pub.php')), '/\\') . '/pub.php' .
             '?a=regactivate&code=' . $tmpfnx;
         if (!$account_activation_per_email)
             $body .= '">aktivieren</a>';
@@ -300,13 +312,13 @@ switch ($action)
 
     case 'regactivate': // ----------------------- RegActivate --------------------------
 
-        if (strlen($_GET['code']) <> REG_CODE_LEN)
+        if (strlen((string)($_GET['code'] ?? '')) <> REG_CODE_LEN || !preg_match('/^[a-z0-9]+$/i', (string)$_GET['code']))
         {
             simple_message('Keine Hackversuche bitte!');
             exit;
         }
 
-        $fn = 'data/regtmp/' . $_GET['code'] . '.txt';
+        $fn = 'data/regtmp/' . ($_GET['code'] ?? '') . '.txt';
         if (file_exists($fn) == false)
         {
             $gres->simple_message('Ung&uuml;ltiger Registrierungscode!');
@@ -318,7 +330,9 @@ switch ($action)
                 $extacc_id) = explode('|', $get->get_file($fn));
             unlink($fn);
 
-            mysql_select_db($dbc->dbname($server));
+            db_select_db($dbc->dbname($server));
+            $e = false;
+            $msg = '';
 
             if ($get->get_user($email, 'email') !== false)
             {
@@ -330,6 +344,11 @@ switch ($action)
                 $e = true;
                 $msg .= 'Ein Benutzer mit diesem Nicknamen existiert bereits!<br />';
             }
+            if ($e)
+            {
+                $gres->simple_message($msg, 'error');
+                exit;
+            }
 
             $tableinfo = $get->Get_TableInfo('users', $dbc->dbname($server));
             $autoindex = $tableinfo['Auto_increment'];
@@ -339,11 +358,11 @@ switch ($action)
 
                 $ts = time();
                 $dbc->db_query('INSERT INTO users(id, name, email,   password, pcs, liu, lic,  clusterstat, login_time) ' .
-                    'VALUES(0, \'' . mysql_escape_string($nick) . '\',\'' . mysql_escape_string($email) .
-                    '\',\'' . md5($pwd) . '\', \'' . $r . '\', \'' . $ts . '\', \'' . $ts . '\', 0, \'' .
+                    'VALUES(0, \'' . db_escape($nick) . '\',\'' . db_escape($email) .
+                    '\',\'' . db_escape($pwd) . '\', \'' . $r . '\', \'' . $ts . '\', \'' . $ts . '\', 0, \'' .
                     $ts . '\');');
 
-                $ownerid = mysql_insert_id();
+                $ownerid = db_insert_id();
 
                 if ($extacc == 'yes')
                 {
@@ -353,13 +372,13 @@ switch ($action)
 
 
                 $dbc->db_query('UPDATE pcs SET owner=\'' . $ownerid . '\', owner_name=\'' .
-                    mysql_escape_string($nick) . '\', owner_points=0, owner_cluster=0, owner_cluster_code=\'\' WHERE id=' .
+                    db_escape($nick) . '\', owner_points=0, owner_cluster=0, owner_cluster_code=\'\' WHERE id=' .
                     $r);
 
                 $dbc->db_query('INSERT INTO rank_users VALUES(0, ' . $ownerid . ', \'' .
-                    mysql_escape_string($nick) . '\', 0, 0);');
-                $rank = mysql_insert_id();
-                $dbc->db_query('UPDATE users SET rank=' . $rank . ' WHERE id=' . $ownerid . ';');
+                    db_escape($nick) . '\', 0, 0);');
+                $rank = db_insert_id();
+                $dbc->db_query('UPDATE users SET `rank`=' . $rank . ' WHERE id=' . $ownerid . ';');
 
                 /*setcookie('ref_user');
                 setcookie('regc1','yes',time()+24*60*60);
@@ -385,8 +404,8 @@ switch ($action)
       <p>Das gew&auml;hlte Land ist schon "voll"! Bitte such dir ein anderes Land aus!</p></div>
       <form action="pub.php?a=regsubmit" method="post">
       <input type=hidden name="server" value="' . $server . '">
-      <input type=hidden name="nick" value="' . $nick . '">
-      <input type=hidden name="email" value="' . $email . '">
+      <input type=hidden name="nick" value="' . htmlspecialchars($nick) . '">
+      <input type=hidden name="email" value="' . htmlspecialchars($email) . '">
       <p><input type=submit value=" Weiter "></p>
       </form>';
             }
@@ -399,13 +418,13 @@ switch ($action)
 
     case 'newpwdsubmit': // ----------------------- NEW PWD SUBMIT --------------------------
 
-        $usrname = strtolower(trim($_REQUEST['nick']));
-        $email = strtolower(trim($_REQUEST['email']));
-        $server = (int)$_POST['server'];
-        if ($server < 0 || $server > 2)
-            $server = 2;
+        $usrname = strtolower(trim(($_REQUEST['nick'] ?? '')));
+        $email = strtolower(trim(($_REQUEST['email'] ?? '')));
+        $server = (int)($_POST['server'] ?? '');
+        if ($server < 1 || $server > 2)
+            $server = 1;
 
-        mysql_select_db(dbname($server));
+        db_select_db(dbname($server));
 
         if (check_email($email) === true)
         {
@@ -418,10 +437,10 @@ switch ($action)
                 {
                     $pwd = generateMnemonicPassword();
 
-                    db_query('UPDATE users SET password=\'' . md5($pwd) . '\' WHERE id=\'' . $usr['id'] .
+                    db_query('UPDATE users SET password=\'' . db_escape(htn_password_hash($pwd)) . '\' WHERE id=\'' . $usr['id'] .
                         '\';');
 
-                    if (@mail($email, 'Zugangsdaten für HackTheNet', LF .
+                    if (@mail($email, 'Zugangsdaten fÃ¼r HackTheNet', LF .
                         'http://www.hackthenet.org/' . LF . LF . 'Server: Server ' . $server . LF .
                         'Benutzername: ' . $usr['name'] . LF . 'Passwort: ' . $pwd . LF,
                         'From: HackTheNet <robot@hackthenet.org>'))
@@ -470,19 +489,19 @@ switch ($action)
         break;
 
     case 'deleteaccount': // ----------------------- DELETE ACCOUNT --------------------------
-        $code = $_GET['code'];
-        $x = @file_get('data/regtmp/del_account_' . $code . '.txt');
+        $code = (string)($_GET['code'] ?? '');
+        $x = (preg_match('/^[a-z0-9]+$/i', $code) ? @file_get('data/regtmp/del_account_' . $code . '.txt') : false);
         if ($x)
         {
             $x = explode('|', $x);
 
-            mysql_select_db(dbname($x[1]));
+            db_select_db(dbname($x[1]));
             if ($usr = @delete_account($x[0]))
             {
 
                 db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\'' .
-                    mysql_escape_string($usr['id']) . '\', payload=\'' . mysql_escape_string($usr['name']) .
-                    ' ' . mysql_escape_string($usr['email']) . ' self-deleted\';');
+                    db_escape($usr['id']) . '\', payload=\'' . db_escape($usr['name']) .
+                    ' ' . db_escape($usr['email']) . ' self-deleted\';');
 
                 simple_message('Account ' . $usr['name'] . ' (' . $usrid . ') gel&ouml;scht!');
 

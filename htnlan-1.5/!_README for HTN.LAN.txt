@@ -17,7 +17,7 @@ Anforderungen von HTN.LAN:
 - PHP Version 4.x
 - MySQL Version 4.x
 
-Mit anderen Versionen kann keine Garantie auf Funktionalität gegeben werden!
+Mit anderen Versionen kann keine Garantie auf FunktionalitÃ¤t gegeben werden!
 
  ___         _        _ _      _   _          
 |_ _|_ _  __| |_ __ _| | |__ _| |_(_)___ _ _  

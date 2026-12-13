@@ -57,7 +57,7 @@ function basicheader($title = '', $clock = true)
   echo '<head>'.LF;
   echo '<script type="text/javascript">//<![CDATA[' . LF .
   'var stm=' . microtime(1) . ',lstm=new Date()';
-  if(($user_logged_in ? $usr->scroll_menu == '1' : true) && $stylesheets[$base_style]['menuscroll'] === true) echo ',scroll_menu=1';
+  if(($user_logged_in ? $usr->scroll_menu == '1' : true) && ($stylesheets[$base_style]['menuscroll'] ?? false) === true) echo ',scroll_menu=1';
   if($clock != true) echo ',noclock=1';
   echo ';';
   echo LF . '//]]></script>'.LF;
@@ -167,7 +167,7 @@ function pagefooter()
 {
   global $_query_cnt, $_real_query_cnt, $user_logged_in, $usr, $_query_time, $_module;
   
-  echo '<div id="clock">' . strftime('%H:%M:%S') . ' Uhr</div>'.LF;
+  echo '<div id="clock">' . date('H:i:s') . ' Uhr</div>'.LF;
   
   echo LF.'<div id="generation-time">[TT: ' . numfmt(get_execution_time()) . 'ms' . ($_query_cnt > 0 ? ', QT: '.
     numfmt($_query_time * 1000) . 'ms, Qs: ' . $_query_cnt . ($_query_cnt != $_real_query_cnt ? ', Rqs: ' . $_real_query_cnt : '') : '') . ']</div>'.LF;

@@ -57,7 +57,7 @@ function startsynchr()
   var temp=stm;
   stm=new Date();
   stm.setTime(temp * 1000);
-  if(document.getElementsByTagName) BlurLinks();
+  if(typeof BlurLinks == 'function') BlurLinks(); // BlurLinks fehlt im Archiv
 }
 
 function ask(q)

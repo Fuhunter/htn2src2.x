@@ -4,15 +4,16 @@ session_start();
 define('IN_HTN', 1);
 $FILE_REQUIRES_PC = true;
 include ('ingame.php');
-$action = $_REQUEST['page'];
+$cssid=$mmstat=$op=$ord=$rhinfo=$transfer=''; $cnt=$number=0; # PHP 8: Variablen initialisieren
+$action = ($_REQUEST['page'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['mode'];
+    $action = ($_REQUEST['mode'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['action'];
+    $action = ($_REQUEST['action'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['a'];
+    $action = ($_REQUEST['a'] ?? '');
 if ($action == '')
-    $action = $_REQUEST['m'];
+    $action = ($_REQUEST['m'] ?? '');
     
 $dbc = new dbc();
 //$dbc->
@@ -54,16 +55,16 @@ switch ($action)
 
 
         $c = $get->get_cluster($usr['cluster']);
-        if ($c['notice'] != '')
+        if ($c !== false && $c['notice'] != '')
         {
             $info .= $game->infobox('Cluster-Info', 'overview-cluster', nl2br($c['notice']), 'id');
         }
 
-        $layout->createlayout_top('HackTheNet - &Uuml;bersicht'); // Menü Aufbauen funktion aufruf aus layout.php
+        $layout->createlayout_top('HackTheNet - &Uuml;bersicht'); // MenÃ¼ Aufbauen funktion aufruf aus layout.php
 
         # Cluster-Mitgliedsbeitrag bezahlen:
         $cluster = $get->get_cluster($usr['cluster']);
-        if ($cluster !== false && $usr['cm'] != strftime('%d.%m.'))
+        if ($cluster !== false && $usr['cm'] != htn_strftime('%d.%m.'))
         {
             if ($cluster['tax'] > 0)
             {
@@ -84,8 +85,8 @@ switch ($action)
                     # hmmm doppelte ID 'important'
                 }
             }
-            $usr['cm'] = strftime('%d.%m.');
-            $dbc->db_query('UPDATE users SET cm=\'' . mysql_escape_string($usr['cm']) . '\' WHERE id=\'' .
+            $usr['cm'] = htn_strftime('%d.%m.');
+            $dbc->db_query('UPDATE users SET cm=\'' . db_escape($usr['cm']) . '\' WHERE id=\'' .
                 $usrid . '\'');
         }
 
@@ -103,14 +104,14 @@ switch ($action)
         $a = explode(',', $usr['pcs']);
         $pccnt = count($a); # Anzahl PCs
 
-        $da = false; // Distributed Attack verfügbar?
-        $sql = $dbc->db_query('SELECT * FROM pcs WHERE owner=' . mysql_escape_string($usr['id']) .
+        $da = false; // Distributed Attack verfÃ¼gbar?
+        $sql = $dbc->db_query('SELECT * FROM pcs WHERE owner=' . db_escape($usr['id']) .
             ';');
-        while ($x = mysql_fetch_assoc($sql))
+        while ($x = db_fetch_assoc($sql))
         {
             $gres->processupgrades($x);
-            if ((int)@mysql_num_rows(@$dbc->db_query('SELECT `id` FROM `upgrades` WHERE pc=\'' .
-                mysql_escape_string($x['id']) . '\';')) == 0)
+            if ((int)@db_num_rows(@$dbc->db_query('SELECT `id` FROM `upgrades` WHERE pc=\'' .
+                db_escape($x['id']) . '\';')) == 0)
                 $pcs_no_upgr++;
             if ($da !== true)
             {
@@ -162,7 +163,7 @@ switch ($action)
             '">Gehe zur Rangliste</a></p>';
         if ($c !== false)
         {
-            $c['points'] = number_format($c['points'], 0, ',', '.');
+            $c['points'] = number_format((float)$c['points'], 0, ',', '.');
             echo '<p>Dein Cluster besitzt <strong>' . $c['points'] .
                 ' Punkte</strong>. Damit ist dein Cluster auf dem <strong>' . $c['rank'] .
                 '. Platz</strong> in der Gesamtwertung.</p>
@@ -300,7 +301,9 @@ switch ($action)
             exit;
         }
 
-        $item = $_REQUEST['item'];
+        $item = (string)($_REQUEST['item'] ?? '');
+        if (!preg_match('/^[a-z]+$/', $item) || !array_key_exists($item, $pc))
+            exit;
         if ($gres->isavailh($item, $pc) != true && $pc[$item] < 1)
             exit;
         $layout->createlayout_top('HackTheNet - Deine Computer');
@@ -341,7 +344,7 @@ switch ($action)
         switch ($item)
         {
             case 'mm':
-                if ($_REQUEST['purchased'] == 1)
+                if (($_REQUEST['purchased'] ?? '') == 1)
                 {
                     echo '<div id="ok"><h3>Update</h3><p>Update wurde angewendet!</p></div><br /><br />';
                 }
@@ -438,7 +441,7 @@ switch ($action)
             exit;
         }
 
-        $id = $_REQUEST['item'];
+        $id = ($_REQUEST['item'] ?? '');
 
         switch ($id)
         {
@@ -472,8 +475,8 @@ switch ($action)
             {
                 $pc[$id] += 1;
                 $pc['credits'] -= $c;
-                $dbc->db_query('UPDATE pcs SET ' . mysql_escape_string($id) . '=' .
-                    mysql_escape_string($pc[$id]) . ', credits=' . mysql_escape_string($pc['credits']) .
+                $dbc->db_query('UPDATE pcs SET ' . db_escape($id) . '=' .
+                    db_escape($pc[$id]) . ', credits=' . db_escape($pc['credits']) .
                     ' WHERE id=\'' . $pcid . '\'');
                 $game->updredir('&purchased=1');
             } else
@@ -487,7 +490,7 @@ switch ($action)
 
         if (isset($_REQUEST['xpc']))
         {
-            $pci = (int)$_REQUEST['xpc'];
+            $pci = (int)($_REQUEST['xpc'] ?? '');
             $a = explode(',', $usr['pcs']);
             $found = false;
             for ($i = 0; $i < count($a); $i++)
@@ -528,14 +531,14 @@ switch ($action)
         $full = 0;
         $r = $dbc->db_query('SELECT * FROM `upgrades` WHERE `pc`=\'' . $pcid . '\' AND `end`>' .
             time() . ' ORDER BY `start` ASC;');
-        $full = @mysql_num_rows($r);
+        $full = @db_num_rows($r);
         if ($full > 0)
         {
             $tmppc = $pc;
             echo '<h3>Upgrade-Queue</h3><p><strong>Es sind ' . $full . ' von ' .
                 UPGRADE_QUEUE_LENGTH . ' Slots belegt</strong></p>' . "\n";
             echo '<table>' . "\n";
-            while ($data = mysql_fetch_assoc($r))
+            while ($data = db_fetch_assoc($r))
             {
                 $item = $data['item'];
                 $newlv = $gres->itemnextlevel($item, $tmppc[$item]);
@@ -566,7 +569,7 @@ switch ($action)
                 '<th>Fertigstellung</th>' . LF . '<th>Kosten</th>' . LF . '<th>Upgrade</th>' .
                 LF . '</tr>' . "\n";
             reset($items);
-            while (list($dummy, $item) = each($items))
+            foreach ($items as $dummy => $item)
             {
                 if ($game->buildinfo($item))
                     $cnt++;
@@ -588,10 +591,10 @@ switch ($action)
             exit;
         }
 
-        $id = $_REQUEST['item'];
+        $id = ($_REQUEST['item'] ?? '');
 
 
-        $checkz = $_REQUEST['z'];
+        $checkz = ($_REQUEST['z'] ?? '');
         if ($pc['upgrcode'] != $checkz)
             die("<html><head><meta http-equiv=\"refresh\" content=\"2;url=game.php?page=upgradelist&sid=$sid\"></head><body>Upgrade bereits erstellt. Tipp: Bitte nicht &ouml;fter als einmal den Upgradelink anklicken!");
 
@@ -601,12 +604,12 @@ switch ($action)
 
         $dbc->db_query('UPDATE pcs SET upgrcode=\'' . $upgrcode . '\' WHERE id=\'' . $pcid . '\' LIMIT 1');
 
-        $r0 = $dbc->db_query("SELECT id FROM upgrades WHERE uniqueid='" . mysql_escape_string
+        $r0 = $dbc->db_query("SELECT id FROM upgrades WHERE uniqueid='" . db_escape
             ($checkz) . "'");
-        $cnt0 = mysql_num_rows($r0);
+        $cnt0 = db_num_rows($r0);
         if ($cnt0 > 0)
         {
-            // böse!
+            // bÃ¶se!
             die("<html><head><meta http-equiv=\"refresh\" content=\"2;url=game.php?page=upgradelist&sid=$sid\"></head><body>Upgrade bereits erstellt. Tipp: Bitte nicht &ouml;fter als einmal den Upgradelink anklicken!");
             #header('Location: game.php?page=upgradelist&sid='.$sid);
         }
@@ -620,8 +623,8 @@ switch ($action)
         $tmppc = $pc;
         $r1 = $dbc->db_query('SELECT * FROM `upgrades` WHERE `pc`=\'' . $pcid . '\' AND `end`>\'' .
             time() . '\' ORDER BY start ASC;');
-        $cnt1 = mysql_num_rows($r1);
-        while ($data = mysql_fetch_assoc($r1))
+        $cnt1 = db_num_rows($r1);
+        while ($data = db_fetch_assoc($r1))
         {
             $item = $data['item'];
             $tmppc[$item] = $gres->itemnextlevel($item, $tmppc[$item]);
@@ -633,21 +636,21 @@ switch ($action)
 
 
             $r2 = $dbc->db_query('SELECT * FROM `upgrades` WHERE `pc`=\'' . $pcid . '\' AND `item`=\'' .
-                mysql_escape_string($id) . '\' AND `end`>\'' . time() . '\';');
-            $itemcnt = mysql_num_rows($r2) / 2;
+                db_escape($id) . '\' AND `end`>\'' . time() . '\';');
+            $itemcnt = db_num_rows($r2) / 2;
             if ($cnt1 < UPGRADE_QUEUE_LENGTH && ($pc[$id] + $itemcnt) < $gres->itemmaxval($id))
             {
                 if ($pc['credits'] >= $inf['c'])
                 {
                     $pc['credits'] -= $inf['c'];
 
-                    $lastend = ($cnt1 < 1 ? time() : mysql_result($r1, $cnt1 - 1, 'end'));
+                    $lastend = ($cnt1 < 1 ? time() : db_result($r1, $cnt1 - 1, 'end'));
                     $ftime = $lastend + (int)($inf['d'] * 60);
-                    $dbc->db_query('UPDATE `pcs` SET `credits`=`credits`-' . mysql_escape_string($inf['c']) .
+                    $dbc->db_query('UPDATE `pcs` SET `credits`=`credits`-' . db_escape($inf['c']) .
                         ' WHERE `id`=\'' . $pcid . '\'');
                     $dbc->db_query('INSERT INTO `upgrades` SET `pc`=\'' . $pcid . '\', `start`=\'' . time
-                        () . '\', `end`=\'' . mysql_escape_string($ftime) . '\', `item`=\'' .
-                        mysql_escape_string($id) . '\', uniqueid=\'' . mysql_escape_string($checkz) . '\';');
+                        () . '\', `end`=\'' . db_escape($ftime) . '\', `item`=\'' .
+                        db_escape($id) . '\', uniqueid=\'' . db_escape($checkz) . '\';');
 
                     header('Location: game.php?page=upgradelist&ok=' . urlencode('Upgrade f&uuml;r ' .
                         $ingame->idtoname($id) . ' l&auml;uft bis ' . $gres->nicetime($ftime)) . '&sid=' . $sid);
@@ -666,20 +669,20 @@ switch ($action)
 
     case 'cancelupgrade': // -------------------------------- CANCEL UPGRADE --------------------------------
 
-        $u = (int)$_REQUEST['upgrade'];
+        $u = (int)($_REQUEST['upgrade'] ?? '');
         $r = $dbc->db_query('SELECT id FROM upgrades WHERE pc=\'' . $pcid . '\' AND id=\'' .
-            mysql_escape_string($u) . '\' LIMIT 1;');
-        if (mysql_num_rows($r) == 1)
+            db_escape($u) . '\' LIMIT 1;');
+        if (db_num_rows($r) == 1)
         {
             $dbc->db_query('DELETE FROM upgrades WHERE pc=\'' . $pcid . '\' AND id=\'' .
-                mysql_escape_string($u) . '\' LIMIT 1;');
+                db_escape($u) . '\' LIMIT 1;');
             header('Location: game.php?page=upgradelist&sid=' . $sid);
         }
 
         break;
 
     case 'selpc': // -------------------------------- Select PC --------------------------------
-        $id = (int)$_REQUEST['pcid'];
+        $id = (int)($_REQUEST['pcid'] ?? '');
 
         $pc = $get->get_pc($id);
         if ($pc['owner'] == $usrid)
@@ -697,7 +700,7 @@ switch ($action)
         else
             $ext = false;
         if (isset($_REQUEST['extended']))
-            $ext = ((int)$_REQUEST['extended'] == 1);
+            $ext = ((int)($_REQUEST['extended'] ?? '') == 1);
         $ingame->setuserval('pcview_ext', ($ext ? 'yes' : 'no'));
 
         $extv = (int)(!$ext);
@@ -740,7 +743,7 @@ switch ($action)
 
         if (isset($_POST['sorttype']))
         {
-            $st = $_POST['sorttype'];
+            $st = ($_POST['sorttype'] ?? '');
             $ingame->setuserval('pcview_sorttype', $st);
         } else
         {
@@ -770,9 +773,9 @@ switch ($action)
         } else
         {
             $sql = $dbc->db_query('SELECT id,name,ip,country,points,credits,rh,lrh FROM pcs WHERE owner=' .
-                mysql_escape_string($usr['id']) . $ord . ';');
+                db_escape($usr['id']) . $ord . ';');
         }
-        while ($x = mysql_fetch_assoc($sql))
+        while ($x = db_fetch_assoc($sql))
         {
             #$list.=$x['id'].',';
             $number++;
@@ -782,12 +785,12 @@ switch ($action)
             {
                 $gres->processupgrades($x);
                 $r = $dbc->db_query('SELECT end,item FROM `upgrades` WHERE pc=\'' . $x['id'] . '\' ORDER BY `start` ASC;');
-                $cnt = (int)@mysql_num_rows($r);
+                $cnt = (int)@db_num_rows($r);
                 if ($cnt == 0)
                     $stat = '<span style="color:red;">Kein Upgrade am Laufen</span>';
                 else
                     $stat = '<span style="color:green;">' . $cnt . ' Upgrade' . ($cnt > 1 ?
-                        's laufen' : ' l&auml;uft') . ' bis ' . $gres->nicetime2(mysql_result($r, $cnt - 1,
+                        's laufen' : ' l&auml;uft') . ' bis ' . $gres->nicetime2(db_result($r, $cnt - 1,
                         'end'), true) . '</span>';
             } else
                 $stat = '-';
@@ -798,7 +801,7 @@ switch ($action)
             if ($gres->isavailh('rh', $x) === true)
             {
                 if ($x['lrh'] + REMOTE_HIJACK_DELAY <= time())
-                    $hijack = '<span style="color:green">verfügbar</span>';
+                    $hijack = '<span style="color:green">verfÃ¼gbar</span>';
                 else
                     $hijack = '<span style="color:red">' . nicetime($x['lrh'] + REMOTE_HIJACK_DELAY) .
                         '</span>';
@@ -878,7 +881,7 @@ switch ($action)
         for ($i = 0; $i < count($a); $i++)
         {
             $x = $get->Get_PC($a[$i]);
-            $x[name] = htmlspecialchars($x[name]);
+            $x['name'] = htmlspecialchars((string)$x['name'], ENT_QUOTES, 'UTF-8', false);
             echo '<tr>
     <td>10.47.' . $x['ip'] . '</td>
     <td>' . $x['name'] . '</td>
@@ -902,13 +905,13 @@ switch ($action)
         $a = explode(',', $usr['pcs']);
         for ($i = 0; $i < count($a); $i++)
         {
-            if (trim($_POST['pc' . $a[$i]]) != '')
+            if (trim(($_POST['pc' . $a[$i]] ?? '')) != '')
             {
-                $n = trim($_POST['pc' . $a[$i]]);
+                $n = trim(($_POST['pc' . $a[$i]] ?? ''));
                 if (strlen($n) > 1 && strlen($n) <= 30)
                 {
                     $xpc = $get->Get_PC($a[$i]);
-                    $xpc['name'] = $n;
+                    $xpc['name'] = safeentities($n);
                     $ingame->savepc($a[$i], $xpc);
                 }
             }
@@ -920,7 +923,7 @@ switch ($action)
 
         if (time() < $transfer_ts && $server == $t_limit_server)
         {
-            $gres->simple_message('Überweisungen sind erst ab ' . nicetime($transfer_ts) .
+            $gres->simple_message('Ãœberweisungen sind erst ab ' . nicetime($transfer_ts) .
                 ' erlaubt!');
             exit;
         }
@@ -988,17 +991,17 @@ switch ($action)
 
         if (time() < $transfer_ts && $server == $t_limit_server)
         {
-            $gres->simple_message('Überweisungen sind erst ab ' . nicetime($transfer_ts) .
+            $gres->simple_message('Ãœberweisungen sind erst ab ' . nicetime($transfer_ts) .
                 ' erlaubt!');
             exit;
         }
 
-        $pc = getpc((int)$_POST['pc']);
+        $pc = getpc((int)($_POST['pc'] ?? ''));
         if ($pc === false)
             exit;
         $pcid = $pc['id'];
 
-        $code = $_REQUEST['tcode'];
+        $code = ($_REQUEST['tcode'] ?? '');
         if ($usr['tcode'] != $code)
         {
             $gres->simple_message('&Uuml;berweisung ung&uuml;ltig! Bitte neu erstellen!');
@@ -1014,8 +1017,8 @@ switch ($action)
             $gres->simple_message('Neeee so einfach nicht!');
             exit;
         }
-        $type = $_POST['reciptype'];
-        $credits = human2int(trim($_POST['credits']));
+        $type = ($_POST['reciptype'] ?? '');
+        $credits = human2int(trim(($_POST['credits'] ?? '')));
 
         $e = '';
         if ($credits > $pc['credits'])
@@ -1023,12 +1026,12 @@ switch ($action)
         switch ($type)
         {
             case 'user':
-                $recip = GetPC($_POST['pcip'], 'ip');
+                $recip = GetPC(($_POST['pcip'] ?? ''), 'ip');
                 if ($recip === false)
                     $e = 'Ein Computer mit dieser IP existiert nicht!';
                 break;
             case 'cluster':
-                $recip = $_POST['clustercode'];
+                $recip = ($_POST['clustercode'] ?? '');
                 $recip = GetCluster($recip, 'code');
                 if ($recip === false)
                     $e = 'Ein Cluster mit diesem Code existiert nicht!';
@@ -1146,7 +1149,7 @@ switch ($action)
             $layout->createlayout_bottom();
             $get->put_file($DATADIR . '/tmp/transfer_' . $tcode . '.txt', $type . '|' . $recip['id'] .
                 '|' . $credits . '|' . $fin);
-            $dbc->db_query('UPDATE users SET tcode=\'' . mysql_escape_string($tcode) . '\' WHERE id=\'' .
+            $dbc->db_query('UPDATE users SET tcode=\'' . db_escape($tcode) . '\' WHERE id=\'' .
                 $usrid . '\' LIMIT 1;');
 
         } else
@@ -1156,12 +1159,12 @@ switch ($action)
 
     case 'transfer2': // ------------------------- TRANSFER 2 ------------------------
 
-        $pc = get_pc((int)$_POST['pc']);
+        $pc = get_pc((int)($_POST['pc'] ?? ''));
         if ($pc === false)
             exit;
         $pcid = $pc['id'];
 
-        $code = $_REQUEST['tcode'];
+        $code = ($_REQUEST['tcode'] ?? '');
         $fn = $DATADIR . '/tmp/transfer_' . $code . '.txt';
         if ($usr['tcode'] != $code || file_exists($fn) != true)
         {
@@ -1175,14 +1178,14 @@ switch ($action)
         {
             $pc['credits'] -= $dat[2];
             #print_r($dat);
-            $dbc->db_query('UPDATE pcs SET credits=credits-' . mysql_escape_string($dat[2]) .
+            $dbc->db_query('UPDATE pcs SET credits=credits-' . db_escape($dat[2]) .
                 ' WHERE id=' . $pcid);
             if ($dat[0] == 'user')
             {
                 $recip = getpc($dat[1]);
                 $recip['credits'] += $dat[3];
                 $dbc->db_query('UPDATE pcs SET credits=' . $recip['credits'] . ' WHERE id=\'' .
-                    mysql_escape_string($recip['id']) . '\';');
+                    db_escape($recip['id']) . '\';');
                 $s = '[usr=' . $usrid . ']' . $usr['name'] . '[/usr] hat dir ' . $dat[2] .
                     ' Credits auf deinen PC 10.47.' . $recip['ip'] . ' (' . $recip['name'] .
                     ') &uuml;berwiesen.';
@@ -1199,15 +1202,15 @@ switch ($action)
                 $c['money'] += $dat[3];
                 $c['events'] = nicetime4() . ' [usr=' . $usrid . ']' . $usr['name'] .
                     '[/usr] spendet dem Cluster ' . $dat[3] . ' Credits.' . LF . $c['events'];
-                $dbc->db_query('UPDATE clusters SET money=\'' . mysql_escape_string($c['money']) . '\',events=\'' .
-                    mysql_escape_string($c['events']) . '\' WHERE id=' . mysql_escape_string($c['id']));
+                $dbc->db_query('UPDATE clusters SET money=\'' . db_escape($c['money']) . '\',events=\'' .
+                    db_escape($c['events']) . '\' WHERE id=' . db_escape($c['id']));
                 $msg = 'Dem Cluster ' . $c['code'] . ' wurden ' . $dat['2'] .
                     ' Credits &uuml;berwiesen!';
             }
 
             $dbc->db_query('INSERT INTO transfers VALUES(\'' . $pcid . '\', \'user\', \'' . $usrid .
-                '\', \'' . mysql_escape_string($dat[1]) . '\', \'' . mysql_escape_string($dat[0]) .
-                '\', \'' . mysql_escape_string($recip['owner']) . '\', \'' . mysql_escape_string
+                '\', \'' . db_escape($dat[1]) . '\', \'' . db_escape($dat[0]) .
+                '\', \'' . db_escape($recip['owner']) . '\', \'' . db_escape
                 ($dat[3]) . '\', \'' . time() . '\');');
             header('Location: game.php?m=transferform&sid=' . $sid . '&ok=' . urlencode($msg));
         }
@@ -1215,13 +1218,13 @@ switch ($action)
 
     case 'subnet': // ------------------------- SUBNET ------------------------
 
-        $subnet = $_REQUEST['subnet'];
+        $subnet = ($_REQUEST['subnet'] ?? '');
         if ($subnet == '')
             $subnet = $gres->subnetfromip($pc['ip']);
         if ((int)$subnet == 0)
         {
             $tmp = getcountry('id', $subnet);
-            $subnet = $tmp[subnet];
+            $subnet = $tmp['subnet'];
         }
 
         if ($subnet == '')
@@ -1260,12 +1263,12 @@ switch ($action)
                 '.x - ' . $ctry['name'] . '</option>';
         }
 
-        $listpage = $_REQUEST['listpage'];
+        $listpage = ($_REQUEST['listpage'] ?? '');
         if ($listpage < 1 || $listpage > 4)
             $listpage = 1;
-        $r = $dbc->db_query('SELECT pcs.ip AS pcs_ip, pcs.name AS pcs_name, pcs.points AS pcs_points, users.id AS users_id, users.name AS users_name, users.points AS users_points, clusters.id AS clusters_id, clusters.name AS clusters_name FROM (clusters RIGHT JOIN users ON clusters.id = users.cluster) RIGHT JOIN pcs ON users.id = pcs.owner WHERE country LIKE \'' .
-            mysql_escape_string($c['id']) . '\' ORDER BY pcs.id ASC;');
-        $anz = mysql_num_rows($r);
+        $r = $dbc->db_query('SELECT pcs.id AS pcs_id, pcs.ip AS pcs_ip, pcs.name AS pcs_name, pcs.points AS pcs_points, users.id AS users_id, users.name AS users_name, users.points AS users_points, clusters.id AS clusters_id, clusters.name AS clusters_name FROM (clusters RIGHT JOIN users ON clusters.id = users.cluster) RIGHT JOIN pcs ON users.id = pcs.owner WHERE country LIKE \'' .
+            db_escape($c['id']) . '\' ORDER BY pcs.id ASC;');
+        $anz = db_num_rows($r);
         $pages = ceil($anz * (4 / 256));
         $plist = '';
         for ($i = 1; $i <= $pages; $i++)
@@ -1321,7 +1324,7 @@ switch ($action)
   <th class="cluster">Cluster</th>
   </tr>';
 
-        switch ($_REQUEST['listpage'])
+        switch (($_REQUEST['listpage'] ?? ''))
         {
             case 2:
                 $start = 65;
@@ -1337,9 +1340,9 @@ switch ($action)
         }
 
         if ($start > 0)
-            mysql_data_seek($r, $start - 1);
+            db_data_seek($r, $start - 1);
         $i = $start;
-        while ($data = mysql_fetch_assoc($r))
+        while ($data = db_fetch_assoc($r))
         {
             $i++;
             if ($i > $start + 64)

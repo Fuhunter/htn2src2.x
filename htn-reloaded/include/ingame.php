@@ -19,8 +19,8 @@ class ingame
         global $usrid;
         if ($usr == -1)
             $usr = $usrid;
-        $dbc->db_query('UPDATE users SET ' . $name . '=\'' . mysql_escape_string($val) .
-            '\' WHERE id=' . $usr . ' LIMIT 1');
+        $dbc->db_query('UPDATE users SET `' . preg_replace('/[^a-z0-9_]/i', '', $name) . '`=\'' . db_escape($val) .
+            '\' WHERE id=' . (int)$usr . ' LIMIT 1');
     }
 
     function SaveUserData()
@@ -35,9 +35,9 @@ class ingame
     	$dbc = new dbc();
         //------------------------- Save User -------------------------------
         $s = '';
-        while (list($bez, $val) = each($usr))
+        foreach ($usr as $bez => $val)
         {
-            $s .= mysql_escape_string($bez) . '=\'' . mysql_escape_string($val) . '\',';
+            $s .= '`' . preg_replace('/[^a-z0-9_]/i', '', $bez) . '`=\'' . db_escape($val) . '\',';
         }
         $s = trim($s, ',');
         if ($s != '')
@@ -46,11 +46,12 @@ class ingame
 
     function SaveCluster($id, $dat)
     {
-        //------------------------- Save User -------------------------------
+        $dbc = new dbc();
+        //------------------------- Save Cluster -------------------------------
         $s = '';
-        while (list($bez, $val) = each($dat))
+        foreach ($dat as $bez => $val)
         {
-            $s .= mysql_escape_string($bez) . '=\'' . mysql_escape_string($val) . '\',';
+            $s .= '`' . preg_replace('/[^a-z0-9_]/i', '', $bez) . '`=\'' . db_escape($val) . '\',';
         }
         $s = trim($s, ',');
         if ($s != '')
@@ -62,9 +63,9 @@ class ingame
     	$dbc = new dbc();
         //------------------------- Save PC -------------------------------
         $s = '';
-        while (list($bez, $val) = each($pc))
+        foreach ($pc as $bez => $val)
         {
-            $s .= mysql_escape_string($bez) . '=\'' . mysql_escape_string($val) . '\',';
+            $s .= '`' . preg_replace('/[^a-z0-9_]/i', '', $bez) . '`=\'' . db_escape($val) . '\',';
         }
         $s = trim($s, ',');
         if (strlen($s) > 4)
@@ -175,6 +176,7 @@ class ingame
 
     function AddSysMsg($user, $msg, $save = true)
     {
+        $dbc = new dbc();
         //----- ADD SYSTEM MESSAGE -----
         global $STYLESHEET, $DATADIR, $usrid, $usr;
 
@@ -182,30 +184,30 @@ class ingame
         if ($udat !== false)
         {
             $ts = time();
-            $dbc->db_query('INSERT INTO sysmsgs VALUES(\'0\',\'' . mysql_escape_string($user) .
-                '\',\'' . mysql_escape_string($ts) . '\',\'' . mysql_escape_string($msg) . '\',\'no\');');
+            $dbc->db_query('INSERT INTO sysmsgs VALUES(\'0\',\'' . db_escape($user) .
+                '\',\'' . db_escape($ts) . '\',\'' . db_escape($msg) . '\',\'no\');');
             if ($save == true)
             {
                 if ($user == $usrid)
                     $u = $usr;
                 else
                     $u = $udat;
-                $u[newmail] += 1;
-                setuserval('newmail', $u[newmail], $user);
+                $u['newmail'] += 1;
+                setuserval('newmail', $u['newmail'], $user);
                 if ($user == $usrid)
                     $usr = $u;
             }
-            $r = $dbc->db_query('SELECT * FROM sysmsgs WHERE user=' . mysql_escape_string($user) .
+            $r = $dbc->db_query('SELECT * FROM sysmsgs WHERE user=' . db_escape($user) .
                 ' ORDER BY time ASC');
             $max = 15;
-            $cnt = mysql_num_rows($r);
+            $cnt = db_num_rows($r);
             if ($cnt > $max)
             {
                 $cnt = $cnt - $max;
                 for ($i = 0; $i < $cnt; $i++)
                 {
-                    $id = mysql_result($r, $i, 'msg');
-                    $dbc->db_query('DELETE FROM sysmsgs WHERE msg=' . mysql_escape_string($id));
+                    $id = db_result($r, $i, 'msg');
+                    $dbc->db_query('DELETE FROM sysmsgs WHERE msg=' . db_escape($id));
                 }
             }
         }
@@ -217,11 +219,10 @@ class ingame
         global $STYLESHEET, $DATADIR, $usr, $pc, $usrid, $localhost;
         if ($localhost || is_noranKINGuser($usrid))
             return true;
-        define('TO_1', 2 * 60, false);
-        $x = floor((5 / 3) * (10 - $pc['lan']) + 5) * 60;
-        define('TO_2', $x, false);
-        $a = $usr['la'] + TO_1;
-        $b = $pc['la'] + TO_2;
+        $to_1 = 2 * 60;
+        $to_2 = floor((5 / 3) * (10 - (float)$pc['lan']) + 5) * 60;
+        $a = (int)$usr['la'] + $to_1;
+        $b = (int)$pc['la'] + $to_2;
         if ($a > $b)
         {
             $ret = $a;
@@ -239,14 +240,15 @@ class ingame
 
     function write_pc_list($usrid)
     {
+        $dbc = new dbc();
         //---------------- WRITE PC LIST ----------------
         $s = '';
         $r = $dbc->db_query('SELECT id FROM pcs WHERE owner=\'' . $usrid . '\';');
-        while ($x = mysql_fetch_assoc($r)):
+        while ($x = db_fetch_assoc($r)):
             $s .= $x['id'] . ',';
         endwhile;
         $s = trim($s, ',');
-        $dbc->db_query('UPDATE users SET pcs=\'' . mysql_escape_string($s) . '\' WHERE id=\'' .
+        $dbc->db_query('UPDATE users SET pcs=\'' . db_escape($s) . '\' WHERE id=\'' .
             $usrid . '\';');
     }
 
@@ -275,7 +277,8 @@ class ingame
         $rscan = (int)(isavailh('scan', $pcdat));
         # ^^ 0 <= $xdefence <= 25 ^^
         #echo '<br />xdefence='.$xdefence.' min='.MIN_ATTACK_XDEFENCE.' scan='.(int)(isavailh('scan',$pcdat));
-        if (count(explode(',', $owner['pcs'])) < 2 && (($xdefence <= MIN_ATTACK_XDEFENCE &&
+        $owner = getuser($pcdat['owner'] ?? 0);
+        if (count(explode(',', (string)($owner['pcs'] ?? ''))) < 2 && (($xdefence <= MIN_ATTACK_XDEFENCE &&
             isavailh('scan', $pcdat) == false)))
         {
             #echo '<br>p1='.(int)($xdefence<MIN_ATTACK_XDEFENCE XOR isavailh('scan',$pcdat));

@@ -1,0 +1,3 @@
+# Spieldaten (Sessions, Registrierungen, Captchas) niemals direkt ausliefern;
+# alles wird über PHP (verify.php, usrimg.php, ...) gelesen.
+Require all denied

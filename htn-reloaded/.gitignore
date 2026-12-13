@@ -1,0 +1,15 @@
+# Laufzeitdaten des Spiels
+/data/config.local.php
+/data/login/*
+/data/regtmp/*
+/data/_server*/tmp/*
+/data/_server*/usrimgs/*
+/data/_server*/verifyimgs/*
+/data/_server*/logins_*.txt
+/data/calc-running.dat
+/data/calc-stat.dat
+/data/work.txt
+/data/reloadsperre_IPs.dat
+!.gitkeep
+node_modules/
+/data/install.token

@@ -1,0 +1,42 @@
+# Lokales Spiel starten:   docker compose up -d   ->  http://localhost:8080/
+services:
+  db:
+    image: mysql:8.4
+    environment:
+      MYSQL_ROOT_PASSWORD: ${HTN_DB_ROOT_PASSWORD:-htnroot}
+      # Passwort für die mitgelieferten Admin-/Test-Accounts (leer = zufällig, steht im db-Log)
+      HTN_ADMIN_PASSWORD: ${HTN_ADMIN_PASSWORD:-}
+      MYSQL_DATABASE: htn_server1
+      MYSQL_USER: htn
+      MYSQL_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+    volumes:
+      - db-data:/var/lib/mysql
+      - ./DATABASE.DUMP.SQL:/docker-entrypoint-initdb.d/01-htn.sql:ro
+      - ./docker/02-admin-password.sh:/docker-entrypoint-initdb.d/02-admin-password.sh:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "127.0.0.1", "-uroot", "-p${HTN_DB_ROOT_PASSWORD:-htnroot}"]
+      interval: 5s
+      retries: 30
+
+  web:
+    build: .
+    ports:
+      - "${HTN_PORT:-8080}:80"
+    environment:
+      HTN_DB_HOST: db
+      HTN_DB_USER: htn
+      HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+    volumes:
+      - game-data:/var/www/html/data
+    healthcheck:
+      test: ["CMD", "curl", "-fsS", "-o", "/dev/null", "http://localhost/pub.htn"]
+      interval: 5s
+      start_period: 60s
+      retries: 30
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  db-data:
+  game-data:

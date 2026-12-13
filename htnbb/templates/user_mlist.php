@@ -33,8 +33,7 @@ if($pagination != '') $pagination = '<p class="pagination"><span class="title">S
 <tr><th>Nr.</th><th>Name</th><th>Dabei seit</th><th>Rang</th></tr>
 </thead>
 <tbody>
-<?
-$ix = $start;
+<?php $ix = $start;
 while($user = $r_members->fetch_object())
 {
   $ix++;

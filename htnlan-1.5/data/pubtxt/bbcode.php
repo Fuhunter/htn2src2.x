@@ -1,6 +1,6 @@
 <table>
 <tr id="bbcode">
-<th>BB Code</th><th>Beispiel</th><th>Erklärung</th>
+<th>BB Code</th><th>Beispiel</th><th>ErklÃ¤rung</th>
 </tr>
 <tr>
 <td>[b] [/b]</td><td>[b]Text[/b]</td><td>Stellt ein Wort/einen Satz fett dar.</td>
@@ -12,7 +12,7 @@
 <td>[u] [/u]</td><td>[u]Text[/u]</td><td>Stellt ein Wort/einen Satz unterstrichen dar.</td>
 </tr>
 <tr>
-<td>[scroll] [/scroll]</td><td>[scroll]Text[/scroll]</td><td>Scrollt ein Satz/ein Wort über den Bildschirm (geht nur beim IE).</td>
+<td>[scroll] [/scroll]</td><td>[scroll]Text[/scroll]</td><td>Scrollt ein Satz/ein Wort Ã¼ber den Bildschirm (geht nur beim IE).</td>
 </tr>
 <tr>
 <td>[fade] [/fade]</td><td>[fade]Text[/fade]</td><td>Stellt ein Wort/einen Satz gefadet dar (geht nur beim IE).</td>
@@ -42,6 +42,6 @@
 <td>[center] [/center]</td><td>[center]center[/center]</td><td>Zentriert einen Text.</td>
 </tr>
 <tr>
-<td>[list]<br>[*]<br>[/list]</td><td>[list]<br>[*] Aufzählung<br>[/list]</td><td>Erstellt eine Auflistung.</td>
+<td>[list]<br>[*]<br>[/list]</td><td>[list]<br>[*] AufzÃ¤hlung<br>[/list]</td><td>Erstellt eine Auflistung.</td>
 </tr>
 </table>

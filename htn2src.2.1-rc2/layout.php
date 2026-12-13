@@ -27,13 +27,14 @@ function basicheader($title)
   global $usr,$javascript,$STYLESHEET,$bodytag,$stylesheets;
   global $STYLESHEET_BASEDIR,$standard_stylesheet;
   $stylesheet=$STYLESHEET;
-  if($stylesheets[$stylesheet]['id']=='' || $stylesheet=='') $stylesheet=$standard_stylesheet;
+  if($stylesheet=='' || !isset($stylesheets[$stylesheet]) || $stylesheets[$stylesheet]['id']=='') $stylesheet=$standard_stylesheet;
   
   $ts=time()+1;
-  echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+  echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
   echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
   <html>
   <head>
+<meta name="referrer" content="same-origin" />
   <title>'.$title.'</title>
   <link rel="stylesheet" type="text/css" href="'.$STYLESHEET_BASEDIR.$stylesheet.'/style.css" />
   <script type="text/javascript">var stm=new Date(); stm.setTime('.$ts.'000); var sltm=new Date();</script>
@@ -55,7 +56,8 @@ function createlayout_top($title='HackTheNet', $nomenu=false)
 {
   global $usr, $javascript, $STYLESHEET, $bodytag, $localhost, $FILE_REQUIRES_PC, $pc, $pcid;
   global $server, $transfer_ts, $t_limit_server;
-  if ($usr[sid]!='') $sid='&amp;sid='.$usr['sid'];
+  $sid=''; $ads=''; $hw='';
+  if (is_array($usr) && ($usr['sid'] ?? '')!='') $sid='&amp;sid='.$usr['sid'];
   $stylesheet=$STYLESHEET;
   if(@is_dir('styles/'.$stylesheet)==false || $stylesheet=='') $stylesheet='crystal';
   
@@ -86,7 +88,7 @@ function createlayout_top($title='HackTheNet', $nomenu=false)
       $numberofpcs = count(explode(',', $usr['pcs']));
       $url = ( $numberofpcs>1 ? 'game.php?m=pcs'.$sid : 'game.php?a=selpc&amp;pcid='.$usr['pcs'].$sid );
       $help = ( $numberofpcs>1 ? 'Hier kommst du zu deinen PCs.' : 'Hier kommst du direkt zu deinem PC.' );
-      if($FILE_REQUIRES_PC && $pc['id'] == $pcid)
+      if(!empty($FILE_REQUIRES_PC) && is_array($pc) && $pc['id'] == $pcid)
       {
         $pc['name']=safeentities($pc['name']);
         menu_entry($url, 'Computer', $help, '<br />10.47.'.$pc['ip'].' (<em>'.$pc['name'].'</em>)','',true);
@@ -144,6 +146,7 @@ function createlayout_top($title='HackTheNet', $nomenu=false)
 function createlayout_bottom()
 {
   global $starttime, $_query_cnt;
+  $time = '';
   if($starttime > 0)
   {
     $time = (float)calc_time($starttime, 0, 10);

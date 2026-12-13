@@ -1,5 +1,7 @@
 <?php
-############ Newround Script für HackTheNet coded by BODY-SNATCHER
+# Wird nur von user.php?a=acp eingebunden, nie direkt aufgerufen
+if(!defined('IN_HTN') || !isset($usr['stat']) || $usr['stat']<1000) die('Hacking attempt');
+############ Newround Script fÃ¼r HackTheNet coded by BODY-SNATCHER
 if ($usr['stat']<1000) 
 
 {
@@ -9,16 +11,16 @@ if ($usr['stat']<1000)
 	exit;
 
 }
-if ($_POST['stopserver'] == "1") {
-$start_h = $_POST['start_t'] + 16;
-$start_t = $_POST['stop_t'];
+if (($_POST['stopserver'] ?? '') == "1") {
+$start_h = ($_POST['start_t'] ?? '') + 16;
+$start_t = ($_POST['stop_t'] ?? '');
 while ( $start_h >= 24 ) {
 $start_h = $start_h - 24;
 $start_t = $start_t + 1;
 }
 
-$stoptime = mktime(16, 0, 0, $_POST['stop_m'], $_POST['stop_t'], $_POST['stop_j']);
-$starttime = mktime($start_h, 0, 0, $_POST['stop_m'], $start_t, $_POST['stop_j']);
+$stoptime = mktime(16, 0, 0, ($_POST['stop_m'] ?? ''), ($_POST['stop_t'] ?? ''), ($_POST['stop_j'] ?? ''));
+$starttime = mktime($start_h, 0, 0, ($_POST['stop_m'] ?? ''), $start_t, ($_POST['stop_j'] ?? ''));
 
 
 unlink('data/-serverstop.txt');
@@ -28,12 +30,12 @@ file_put('data/newround.txt',''.$starttime.'');
 
 ####### Letzte Runde und aktuelle Version auslesen!!
   $sql['system']=db_query('SELECT * FROM system');
-  $system=mysql_fetch_array($sql['system']);
+  $system=db_fetch_array($sql['system']);
 ####### 
 $system['runde']++;
 
-echo 'Starte mit dem Eintragen der Daten für HackTheNet (Version '.$system['version'].') Runde<font color="red">'.$system['runde'].'</font>.<br>';
-### Tabellenstruktur für Tabelle`abooks`
+echo 'Starte mit dem Eintragen der Daten fÃ¼r HackTheNet (Version '.$system['version'].') Runde<font color="red">'.$system['runde'].'</font>.<br>';
+### Tabellenstruktur fÃ¼r Tabelle`abooks`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_abooks` (
@@ -45,7 +47,7 @@ db_query("CREATE TABLE `r".$system['runde']."_abooks` (
   UNIQUE KEY `user` (`user`));");
 echo 'Datenbank `abooks` anlegen.... <font color="#00FF00">OK</font><br>';
 
-### Tabellenstruktur für Tabelle`attacks`
+### Tabellenstruktur fÃ¼r Tabelle`attacks`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_attacks` (
@@ -64,7 +66,7 @@ db_query("CREATE TABLE `r".$system['runde']."_attacks` (
 echo 'Datenbank `attacks` anlegen.... <font color="#00FF00">OK</font><br>';
 
  
-### Tabellenstruktur für Tabelle`cboards`
+### Tabellenstruktur fÃ¼r Tabelle`cboards`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_cboards` (
@@ -82,7 +84,7 @@ db_query("CREATE TABLE `r".$system['runde']."_cboards` (
 );");
 echo 'Datenbank `cboards` anlegen.... <font color="#00FF00">OK</font><br>';
  
-### Tabellenstruktur für Tabelle`cl_pacts`
+### Tabellenstruktur fÃ¼r Tabelle`cl_pacts`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_cl_pacts` (
@@ -93,7 +95,7 @@ db_query("CREATE TABLE `r".$system['runde']."_cl_pacts` (
 echo 'Datenbank `cl_pacts` anlegen.... <font color="#00FF00">OK</font><br>';
 
  
-### Tabellenstruktur für Tabelle`cl_reqs`
+### Tabellenstruktur fÃ¼r Tabelle`cl_reqs`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_cl_reqs` (
@@ -104,7 +106,7 @@ db_query("CREATE TABLE `r".$system['runde']."_cl_reqs` (
 );");
 echo 'Datenbank `cl_reqs` anlegen.... <font color="#00FF00">OK</font><br>';
  
-### Tabellenstruktur für Tabelle`clusters`
+### Tabellenstruktur fÃ¼r Tabelle`clusters`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_clusters` (
@@ -120,7 +122,7 @@ db_query("CREATE TABLE `r".$system['runde']."_clusters` (
   `homepage` tinytext,
   `box1` varchar(50) default 'Wichtig',
   `box2` varchar(50) default 'Allgemein',
-  `box3` varchar(50) default 'Alte Beiträge',
+  `box3` varchar(50) default 'Alte BeitrÃ¤ge',
   `acceptnew` char(3) default 'yes',
   `rank` smallint(6) default '0',
   `notice` text,
@@ -132,7 +134,7 @@ db_query("CREATE TABLE `r".$system['runde']."_clusters` (
 );");
 echo 'Datenbank `clusters` anlegen.... <font color="#00FF00">OK</font><br>';
 
-### Tabellenstruktur für Tabelle `da_participants`
+### Tabellenstruktur fÃ¼r Tabelle `da_participants`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_da_participants` (
@@ -143,7 +145,7 @@ db_query("CREATE TABLE `r".$system['runde']."_da_participants` (
   `owner_name` varchar(40) NOT NULL default ''
 );");
 echo 'Datenbank `da_participants` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `distr_attacks`
+### Tabellenstruktur fÃ¼r Tabelle `distr_attacks`
 
 
 db_query("CREATE TABLE `r".$system['runde']."_distr_attacks` (
@@ -156,7 +158,7 @@ db_query("CREATE TABLE `r".$system['runde']."_distr_attacks` (
   PRIMARY KEY  (`id`)
 );");
 echo 'Datenbank `distr_attacks` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `gewinnspiel`
+### Tabellenstruktur fÃ¼r Tabelle `gewinnspiel`
 
 
 db_query("CREATE TABLE `r".$system['runde']."_gewinnspiel` (
@@ -168,7 +170,7 @@ db_query("CREATE TABLE `r".$system['runde']."_gewinnspiel` (
 echo 'Datenbank `gewinnspiel` anlegen.... <font color="#00FF00">OK</font><br>';
 
 
-### Tabellenstruktur für Tabelle `gewinnspiel_tipps`
+### Tabellenstruktur fÃ¼r Tabelle `gewinnspiel_tipps`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_gewinnspiel_tipps` (
@@ -177,7 +179,7 @@ db_query("CREATE TABLE `r".$system['runde']."_gewinnspiel_tipps` (
   `time` varchar(255) NOT NULL default ''
 );");
 echo 'Datenbank `gewinnspiel_tipps` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `logins`
+### Tabellenstruktur fÃ¼r Tabelle `logins`
 
 
 db_query("CREATE TABLE `r".$system['runde']."_logins` (
@@ -188,7 +190,7 @@ db_query("CREATE TABLE `r".$system['runde']."_logins` (
   PRIMARY KEY  (`id`)
 );");
 echo 'Datenbank `logins` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `logs`
+### Tabellenstruktur fÃ¼r Tabelle `logs`
 
 db_query("CREATE TABLE `r".$system['runde']."_logs` (
   `id` bigint(20) NOT NULL auto_increment,
@@ -199,7 +201,7 @@ db_query("CREATE TABLE `r".$system['runde']."_logs` (
 );");
 echo 'Datenbank `logs` anlegen.... <font color="#00FF00">OK</font><br>';
 
-### Tabellenstruktur für Tabelle `mails`
+### Tabellenstruktur fÃ¼r Tabelle `mails`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_mails` (
@@ -215,7 +217,7 @@ db_query("CREATE TABLE `r".$system['runde']."_mails` (
   PRIMARY KEY  (`mail`)
 );");
 echo 'Datenbank `mails` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `pcs`
+### Tabellenstruktur fÃ¼r Tabelle `pcs`
 
 db_query("CREATE TABLE `r".$system['runde']."_pcs` (
   `id` smallint(6) NOT NULL auto_increment,
@@ -258,7 +260,7 @@ db_query("CREATE TABLE `r".$system['runde']."_pcs` (
 echo 'Datenbank `pcs` anlegen.... <font color="#00FF00">OK</font><br>';
 
 
-### Tabellenstruktur für Tabelle `rank_clusters`
+### Tabellenstruktur fÃ¼r Tabelle `rank_clusters`
 
 
 db_query("CREATE TABLE `r".$system['runde']."_rank_clusters` (
@@ -273,7 +275,7 @@ db_query("CREATE TABLE `r".$system['runde']."_rank_clusters` (
   PRIMARY KEY  (`platz`)
 );");
 echo 'Datenbank `rank_clusters` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `rank_users`
+### Tabellenstruktur fÃ¼r Tabelle `rank_users`
  
 
 db_query("CREATE TABLE `r".$system['runde']."_rank_users` (
@@ -285,7 +287,7 @@ db_query("CREATE TABLE `r".$system['runde']."_rank_users` (
   PRIMARY KEY  (`platz`)
 );");
 echo 'Datenbank `rank_users` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `sysmsgs`
+### Tabellenstruktur fÃ¼r Tabelle `sysmsgs`
 
 db_query("CREATE TABLE `r".$system['runde']."_sysmsgs` (
   `msg` int(11) NOT NULL auto_increment,
@@ -297,7 +299,7 @@ db_query("CREATE TABLE `r".$system['runde']."_sysmsgs` (
 );");
 echo 'Datenbank `sysmsgs` anlegen.... <font color="#00FF00">OK</font><br>';
 
-### Tabellenstruktur für Tabelle `transfers`
+### Tabellenstruktur fÃ¼r Tabelle `transfers`
 
 
 db_query("CREATE TABLE `r".$system['runde']."_transfers` (
@@ -312,7 +314,7 @@ db_query("CREATE TABLE `r".$system['runde']."_transfers` (
 );");
 echo 'Datenbank `transfers` anlegen.... <font color="#00FF00">OK</font><br>';
 
-### Tabellenstruktur für Tabelle `upgrades`
+### Tabellenstruktur fÃ¼r Tabelle `upgrades`
 
 
 db_query("CREATE TABLE `r".$system['runde']."_upgrades` (
@@ -324,7 +326,7 @@ db_query("CREATE TABLE `r".$system['runde']."_upgrades` (
   PRIMARY KEY  (`id`)
 );");
 echo 'Datenbank `upgrades` anlegen.... <font color="#00FF00">OK</font><br>';
-### Tabellenstruktur für Tabelle `users`
+### Tabellenstruktur fÃ¼r Tabelle `users`
 
 db_query("CREATE TABLE `r".$system['runde']."_users` (
   `id` smallint(6) NOT NULL auto_increment,
@@ -383,14 +385,14 @@ echo 'Datenbank `system` anlegen.... <font color="#00FF00">OK</font><br>';
 
 db_query("INSERT INTO `gewinnspiel` VALUES (1, '', '\"noch keine Runde\"');");
 db_query("INSERT INTO `gewinnspiel` VALUES (2, '20000', '');");
-echo 'Benötigte Daten für das Gewinnspiel anlegen.... <font color="#00FF00">OK</font><br>';
+echo 'BenÃ¶tigte Daten fÃ¼r das Gewinnspiel anlegen.... <font color="#00FF00">OK</font><br>';
 
 db_query("INSERT INTO `users` VALUES (1, 'Administrator', 'admin@htn.fun-synchro.de', '00000000000000000000000000000000', '1,392', 'x', '0.0.0', 1000, '1115822781', '1115918127', 1000, '', 'Die ist der Account des Admins von HackTheNet.....\r\n\r\nEr existiert nur zu Testzwecken und wird nicht zu aktiviem spielen genutzt.\r\n\r\nMfg BODY-SNATCHER\r\n\r\nPS: Ja ihr k&ouml;nnt angreifen es gibt keine Bans oder sonstige Strafen darauf...... ich schie&szlig;e auch net zur&uuml;ck ;). Seht die PCs einfach als NoNames.', '', '1115641828', 'yes', 'yes', 'no', 'yes', 'cluster points ranking', '', '0', '1115918181', 2048, '', '', 8, '12.05.', 1115918106, '175uTdLL399H7562', '192.0.2.1', 'no', 'crystal', '', '', 4, 'yes', 'Ik8v99316771JPt9', 'X33L97Kto6', 'yes', '', 'country ASC');");
 echo 'Administratoraccount anlegen.... <font color="#00FF00">OK</font><br>';
-db_query("INSERT INTO `system` VALUES ('".$system['runde']."', '".$system['version']"');");
+db_query("INSERT INTO `system` VALUES ('".$system['runde']."', '".$system['version']."');");
 echo 'Systeminfo eintragen.... <font color="#00FF00">OK</font><br>';
 
-echo 'Server für eine neue Runde vorbereitet, du hast '.$_POST['start_t'].' Stunden zeit um die Änderungen durchzuführen.';
+echo 'Server fÃ¼r eine neue Runde vorbereitet, du hast '.($_POST['start_t'] ?? '').' Stunden zeit um die Ã„nderungen durchzufÃ¼hren.';
 
 }
 echo '
@@ -410,7 +412,7 @@ echo '
 <p>Tag <input type="text" name="stop_t"> Monat <input type="text" name="stop_m"> Jahr <input type="text" name="stop_j"><br /></p>
 <p>Wieviele Stunden sollen bis zum Start vergehen? <input type="text" name="start_t"><br /></p>
 <p><input type="radio" value="1" name="stopserver">Ja<br /></p>
-<p><input type="submit" value="Los" name="baschick"><input type="reset" value="Zurücksetzen" name="B3">
+<p><input type="submit" value="Los" name="baschick"><input type="reset" value="ZurÃ¼cksetzen" name="B3">
 </form>
 </p>
 </div>

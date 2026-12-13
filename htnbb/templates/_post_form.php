@@ -68,8 +68,7 @@ function bbcode_insert(butt)
 </script>
 
 
-<?
-
+<?php 
 if($error_occured)
 {
   echo htnhtml::error_box('Fehler', $error_msg);
@@ -84,7 +83,7 @@ if(!isset($close_permitted))
 ?>
 
 
-<form action="<?=$form_action?>" method="post" onsubmit="this.submit();this.submit.disabled=true; this.submit.value='Bitte warten...';">
+<form action="<?=$form_action?>" method="post" onsubmit="var b=this.elements['submit']; setTimeout(function(){ b.disabled=true; b.value='Bitte warten...'; }, 10);">
 
 <table>
 
@@ -105,8 +104,7 @@ for(var i = 0; i < bbcodes.length; i++)
 </td></tr>
 <tr><td><textarea tabindex="2" class="stylish" name="post_text" rows="10" cols="80"><?=htmlspecialchars($text)?></textarea></td></tr>
 <tr><td>
-<?
-include 'core/smilie-data.php';
+<?php include 'core/smilie-data.php';
 foreach($smilies as $symbol => $file)
 {
   echo '<a href="javascript:void(0);" onclick="return insertText(document.forms[0], \''.htmlspecialchars($symbol).'\')"><img src="' . FORUM_BASEDIR . '/media/smilies/' . $file . '" /></a> ';
@@ -118,8 +116,7 @@ foreach($smilies as $symbol => $file)
 <?=htnhtml::form_checkbox('replace_smilies', $replace_smilies, 'Text-Smilies durch Grafiken ersetzen')?>
 </td></tr>
 <tr><td>
-<?
-if(($is_new_topic || $edit) && $sticky_topic_permitted)
+<?php if(($is_new_topic || $edit) && $sticky_topic_permitted)
 {
   echo htnhtml::form_checkbox('sticky_topic', $sticky_topic, 'Thema sticky machen') . '<br />';
 }

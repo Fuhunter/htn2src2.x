@@ -1,24 +1,25 @@
 <?php
 
 /**
-* Adressbuch-Verwaltung für Extended Account
+* Adressbuch-Verwaltung fÃ¼r Extended Account
 **/
 
 
 define('IN_HTN',1);
 $FILE_REQUIRES_PC=FALSE;
-include('ingame.php');
+include_once 'ingame.php';
+$xxx=''; # PHP 8: Variablen initialisieren
 
 if($usr['bigacc']!='yes') 
 {
   simple_message('Nur f&uuml;r User mit Extended Account!'); exit; 
 }
 
-$action = $_REQUEST['page'];
-if($action == '') $action = $_REQUEST['mode'];
-if($action == '') $action = $_REQUEST['action'];
-if($action == '') $action = $_REQUEST['a'];
-if($action == '') $action = $_REQUEST['m'];
+$action = ($_REQUEST['page'] ?? '');
+if($action == '') $action = ($_REQUEST['mode'] ?? '');
+if($action == '') $action = ($_REQUEST['action'] ?? '');
+if($action == '') $action = ($_REQUEST['a'] ?? '');
+if($action == '') $action = ($_REQUEST['m'] ?? '');
 
 switch($action) 
 {
@@ -45,7 +46,7 @@ switch($action)
     
     echo '<th>Benutzer</th><th>W&auml;hlen</th></tr>';
     $r = db_query('SELECT u.id AS u_id, u.name AS u_name, a.id AS entry FROM abook_entrys a JOIN users u ON a.remote_user=u.id WHERE a.user=' . $usrid . ' AND a.group=' . $g);
-    while($entry = mysql_fetch_object($r))
+    while($entry = db_fetch_object($r))
     {
       echo '<tr><td><a href="user.php?a=info&sid='.$sid.'&user='.$entry->uid.'">'.$entry->u_name.'</a></td>';
       echo '<td><input type="button" value="W&auml;hlen" onclick="choose(\''.str_replace('\'', '\\\'', $entry->u_name).'\')"></td></tr>';
@@ -63,11 +64,11 @@ switch($action)
   break;
   
   case 'add': //------------------------- ADD -------------------------------
-  $ix = (int)$_REQUEST['user'];
-  if($ix==0) $u=getuser($_REQUEST['user'],'name'); else $u=getuser($ix);
+  $ix = (int)($_REQUEST['user'] ?? '');
+  if($ix==0) $u=getuser(($_REQUEST['user'] ?? ''),'name'); else $u=getuser($ix);
   if($u!==false) 
   {
-    $g=(int)$_REQUEST['group'];
+    $g=(int)($_REQUEST['group'] ?? '');
     if($g<1 || $g>3) $g=1;
 
     db_query('INSERT INTO `abook_entrys` SET `user`=' . $usrid . ', `group`=' . $g . ', `remote_user`=' . $u['id']);
@@ -80,7 +81,7 @@ switch($action)
   case 'admin': //------------------------- ADMIN -------------------------------
   createlayout_top('HackTheNet - Adressbuch');
   
-  if($_REQUEST['saved']==1) $xxx='<div class="ok"><h3>OK</h3><p>Die &Auml;nderungen wurden &uuml;bernommen!</p></div><br />'."\n";
+  if(($_REQUEST['saved'] ?? '')==1) $xxx='<div class="ok"><h3>OK</h3><p>Die &Auml;nderungen wurden &uuml;bernommen!</p></div><br />'."\n";
   echo '<div id="abook-administration" class="content">
   <h2>Adressbuch</h2>
   <h3>Adressbuch verwalten</h3>'.$xxx.'
@@ -95,14 +96,14 @@ switch($action)
   function admin_list($ix) 
   {
     global $usrid,$sid;
-    eval('$ch'.$ix.'=\' selected\';');
+    $ch1=$ch2=$ch3=$ch4=''; ${'ch'.(int)$ix}=' selected';
     $r = db_query('SELECT u.id, u.name, a.id AS entry FROM abook_entrys a JOIN users u ON a.remote_user=u.id WHERE a.user=' . $usrid . ' AND a.group=' . $ix);
-      if(mysql_num_rows($r) > 0) 
+      if(db_num_rows($r) > 0) 
       {
         echo '<form action="abook.php?sid='.$sid.'&amp;m=saveadmin&amp;group='.$ix.'" method="post">
         <table>
         <tr><th>User</th><th>Gruppe</th><th>L&ouml;schen?</th></tr>';
-        while($user = mysql_fetch_assoc($r))
+        while($user = db_fetch_assoc($r))
         {
           echo '<tr><td width="100"><a href="user.php?a=info&sid='.$sid.'&user='.$user['id'].'">'.$user['name'].'</a></td>';
           echo '<td><select name="group'.$user['entry'].'"><option value="1"'.$ch1.'>Allgemein</option><option value=2'.$ch2.'>Cluster</option><option value=3'.$ch3.'>Freunde</option></select></td>';
@@ -121,20 +122,20 @@ switch($action)
   
   case 'saveadmin': //------------------------- SAVE ADMIN -------------------------------
   
-  $g = (int)$_REQUEST['group'];
+  $g = (int)($_REQUEST['group'] ?? '');
   if($g>3 OR $g<1) $g=1;
   
   $r = db_query('SELECT id FROM `abook_entrys` WHERE `user`=' . $usrid . ' AND `group`=' . $g);
   
-  while($entry = mysql_fetch_object($r))
+  while($entry = db_fetch_object($r))
   {
-    if($_POST['u'.$entry->id] == 'yes')
+    if(($_POST['u'.$entry->id] ?? '') == 'yes')
     {
       db_query('DELETE FROM `abook_entrys` WHERE `user`=' . $usrid . ' AND `id`=' . $entry->id . ' LIMIT 1');
     }
-    elseif((int)$_POST['group'.$entry->id] != $g)
+    elseif((int)($_POST['group'.$entry->id] ?? '') != $g)
     {
-      db_query('UPDATE `abook_entrys` SET `group`=' . (int)$_REQUEST['group'.$entry->id] . ' WHERE `user`=' . $usrid . ' AND `id`=' . $entry->id . ' LIMIT 1');
+      db_query('UPDATE `abook_entrys` SET `group`=' . (int)($_REQUEST['group'.$entry->id] ?? '') . ' WHERE `user`=' . $usrid . ' AND `id`=' . $entry->id . ' LIMIT 1');
     }
   }
   
