@@ -26,6 +26,7 @@ if(isset($_GET['sid'])) {
 } else {
   $sid=($_POST['sid'] ?? '');
 }
+if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid'; // sid wird in Dateipfaden verwendet
 
 $sidfile='data/login/'.$sid.'.txt';
 

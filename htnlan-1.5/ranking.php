@@ -222,7 +222,7 @@ if($type=='user') {
 }
 
 echo '<tr>
-<td colspan="5" id="ranking-'.$type.'-search">'.$st.' suchen: '.$hf.'<input name="'.$type.'" value="'.($_REQUEST[$type] ?? '').'" maxlength="50" /> <input type="submit" value="OK" /></td>
+<td colspan="5" id="ranking-'.$type.'-search">'.$st.' suchen: '.$hf.'<input name="'.$type.'" value="'.htmlspecialchars((string)($_REQUEST[$type] ?? ''), ENT_QUOTES, 'UTF-8').'" maxlength="50" /> <input type="submit" value="OK" /></td>
 </tr>
 <tr>
 <td colspan="5">'.$xxx.'</td>

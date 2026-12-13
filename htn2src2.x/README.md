@@ -12,8 +12,13 @@ docker compose up -d --build
 
 Danach läuft das Spiel unter <http://localhost:8080/> (anderer Port: `HTN_PORT=8090 docker compose up -d`).
 Die Datenbank `htn_server1` wird beim ersten Start aus `DATABASE.DUMP.SQL` angelegt. Einloggen kann man
-sich sofort mit `Administrator`, `Administrator2` oder `TestUser` (jeweils leeres Passwort, bitte danach
-unter *Optionen* ändern) oder einen neuen Account registrieren. Ohne Mailserver
+sich mit `Administrator`, `Administrator2` oder `TestUser` oder einen neuen Account registrieren.
+Die mitgelieferten Admin-/Test-Accounts bekommen beim ersten Start das Passwort aus
+`HTN_ADMIN_PASSWORD` (z.B. `HTN_ADMIN_PASSWORD='geheim' docker compose up -d`). Ohne die Variable wird
+ein zufälliges Passwort erzeugt: `docker compose logs db | grep HTN_ADMIN_PASSWORD`. Leere Passwörter
+werden grundsätzlich abgelehnt; ohne Docker setzt man es mit
+`UPDATE users SET password=MD5('geheim') WHERE password IN ('', MD5(''))` (wird beim ersten Login
+auf `password_hash()` umgestellt). Ohne Mailserver
 (`HTN_ACTIVATION_PER_EMAIL=0`, Voreinstellung im Compose-File) wird der Aktivierungslink direkt nach der
 Registrierung angezeigt. Das Admin-Panel erreicht man als `Administrator` über *Admin* in der Navigation.
 

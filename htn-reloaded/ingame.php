@@ -8,6 +8,7 @@ if ( !defined('IN_HTN') )
 }
 // Sid holen
 $sid = (string)($_GET['sid'] ?? ($_POST['sid'] ?? ''));
+if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid'; // sid wird in Dateipfaden verwendet
 
 include 'gres.php';
 

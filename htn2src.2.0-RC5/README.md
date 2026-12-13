@@ -6,13 +6,14 @@ Spiellogik, Texte und Aussehen sind unverändert (abgesehen von Bugfixes); die u
 ## Schnellstart mit Docker
 
 ```sh
-docker compose up -d --build
+HTN_ADMIN_PASSWORD='geheim' docker compose up -d --build
 ```
 
 Danach läuft das Spiel unter <http://localhost:8080/>. Die Datenbank wird beim ersten Start aus
-`DATABASE.DUMP.SQL` angelegt. Einloggen kann man sich sofort mit `Administrator`,
-`Administrator2` oder `TestUser` (jeweils leeres Passwort, bitte danach unter *Optionen* ändern)
-oder einen neuen Account registrieren. Ohne Mailserver werden Passwort und Aktivierungslink
+`DATABASE.DUMP.SQL` angelegt. Die mitgelieferten Accounts `Administrator`, `Administrator2` und
+`TestUser` bekommen dabei das Passwort aus `HTN_ADMIN_PASSWORD`. Ohne die Variable wird ein
+zufälliges Passwort erzeugt: `docker compose logs db | grep HTN_ADMIN_PASSWORD`.
+Man kann auch einfach einen neuen Account registrieren. Ohne Mailserver werden Passwort und Aktivierungslink
 direkt bei der Registrierung angezeigt.
 
 ## Installation ohne Docker
@@ -20,6 +21,9 @@ direkt bei der Registrierung angezeigt.
 * PHP 8.5 mit den Erweiterungen `mysqli` und `gd`, Apache 2.4 mit `AllowOverride All`
   (die `.htaccess` sorgt dafür, dass `.htn`-Dateien von PHP ausgeführt werden)
 * MySQL 8.0/8.4: `mysql -u root < DATABASE.DUMP.SQL`
+* Die mitgelieferten Accounts haben im Dump ein leeres Passwort, mit dem man sich **nicht**
+  anmelden kann. Passwort setzen (wird beim ersten Login auf `password_hash()` umgestellt):
+  `mysql htn_server1 -e "UPDATE users SET password=MD5('geheim') WHERE password IN ('', MD5(''))"`
 * Zugangsdaten in `config.php` eintragen oder per Umgebungsvariablen setzen:
   `HTN_DB_HOST`, `HTN_DB_PORT`, `HTN_DB_USER`, `HTN_DB_PASSWORD` (optional `HTN_TIMEZONE`, `HTN_DEBUG=1`)
 * Das Verzeichnis `data/` muss für den Webserver beschreibbar sein (`chown -R www-data data`)
@@ -45,7 +49,7 @@ PHP-Fehler. Die Tests erwarten eine frische Datenbank:
 
 ```sh
 npm install --no-save playwright && npx playwright install chromium
-HTN_URL=http://localhost:8080/ node tests/playthrough.js
+HTN_URL=http://localhost:8080/ HTN_ADMIN_PASSWORD=geheim node tests/playthrough.js
 ```
 
 Die GitHub-Action `.github/workflows/playthrough.yml` führt genau das bei jedem Push aus.
@@ -129,6 +133,7 @@ Below is the original readme which was included with the source code.
     Administrator
     Administrator2
     TestUser
+   *(Gilt nicht mehr: leere Passwörter werden abgelehnt, siehe oben „Installation ohne Docker“.)*
    Die Passwörter für die Accounts sind jeweils ein leeres Passwortfeld. Die ersten beiden
    Accounts sind im "god-mode". Sie können also nicht angegriffen werden. Außerdem stehen
    von diesen Accounts aus Administrator-Funktionen zur Verfügung, man kann also die Daten

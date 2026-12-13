@@ -15,10 +15,14 @@ jobs:
           - { project: htn2src.2.0-RC5, path: / }
           - { project: htn2src.2.1-rc2, path: /, dbcmd: 'docker compose exec -T db mysql -uhtn -phtn htn_server1 -N -e' }
           - { project: htn2src2.x,      path: /, sql: 'docker compose exec -T db mysql -uhtn -phtn htn_server1' }
-#          - { project: htn-reloaded,    path: / }  # enabled when ported
+          - { project: htn-reloaded,    path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htn2' }
           - { project: htnlan-1.5,      path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htnlan' }
           - { project: htnbb,           path: /forum/ }
     env:
+      # Passwort der mitgelieferten Admin-/Test-Accounts (docker/02-admin-password.sh)
+      HTN_ADMIN_PASSWORD: htn-ci-admin
+      # htn-reloaded: also check that .htaccess blocks internal files
+      HTN_CHECK_HTACCESS: '1'
       # 2.1-rc2: also test the anti-bot images (off by default)
       HTN_VISUAL_CONFIRMATION: '1'
     defaults:

@@ -25,6 +25,8 @@
  * with HTN_ACTIVATION_PER_EMAIL=0 (activation link shown instead of mailed).
  */
 const { chromium } = require('playwright');
+// Passwort der mitgelieferten Admin-/Test-Accounts (docker compose: HTN_ADMIN_PASSWORD)
+const ADMIN_PW = process.env.HTN_ADMIN_PASSWORD || 'htn-test-admin';
 const { execSync } = require('child_process');
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8080/').replace(/\/?$/, '/');
@@ -312,7 +314,7 @@ async function submitForm(page, formSelector, what) {
 
   // ---- Admin: Admin-Bereich, Scan, PC von Spieler 1 bearbeiten ----
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
-  sid = await login(page, 'Administrator', '');
+  sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
   await crawl(page, sid, 100);
   await go(page, `user.php?a=acp&sid=${sid}`, 'admin control panel');
@@ -335,7 +337,7 @@ async function submitForm(page, formSelector, what) {
   await logout(page, sid);
 
   // ---- Administrator2: echter Angriff (Kampfberechnung) ----
-  sid = await login(page, 'Administrator2', '');
+  sid = await login(page, 'Administrator2', ADMIN_PW);
   console.log('Play as Administrator2 (attacks ' + p1 + ')');
   const r = await attack(sid, `TARGET ${p1ip}\nREMOTE SMASH CPU`);
   if (!/Angriff|erfolgreich|gescheitert|bemerkt/i.test(r)) fail('no attack result shown');

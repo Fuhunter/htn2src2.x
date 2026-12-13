@@ -21,6 +21,8 @@
  *   HTN_TEST_DB_CMD="docker compose exec -T db mysql -uhtn -phtn htn_server1 -N -e"
  */
 const { chromium } = require('playwright');
+// Passwort der mitgelieferten Admin-/Test-Accounts (docker compose: HTN_ADMIN_PASSWORD)
+const ADMIN_PW = process.env.HTN_ADMIN_PASSWORD || 'htn-test-admin';
 const { execFileSync } = require('child_process');
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8080/').replace(/\/?$/, '/');
@@ -295,7 +297,7 @@ async function submitForm(page, formSelector, what) {
 
   // ---- Admin: Scan, PC von Spieler 1 bearbeiten ----
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
-  sid = await login(page, 'Administrator', '');
+  sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
   await crawl(page, sid, 80);
   // Der Admin rüstet seinen PC (1) und den von TestUser (2) für Angriffe auf
@@ -314,7 +316,7 @@ async function submitForm(page, formSelector, what) {
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   // ---- TestUser: echter Angriff (Kampfberechnung) ----
-  sid = await login(page, 'TestUser', '');
+  sid = await login(page, 'TestUser', ADMIN_PW);
   console.log('Play as TestUser (attacks ' + p1 + ')');
   const r = await attack(sid, `TARGET ${p1ip}\nREMOTE SMASH FIREWALL`);
   if (!/Remote Smash/i.test(r) || !/erfolgreich|abgeblockt/i.test(r)) fail('no attack result shown');

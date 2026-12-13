@@ -104,7 +104,7 @@ function newmailform($recip='',$subject='',$text='',$xnl2br=true)
   <table>
   <tr id="messages-compose-recipient">
   <th>Empf&auml;nger:</th>
-  <td><input name="recipient" type="text" value="'.$recip.'" /></td>
+  <td><input name="recipient" type="text" value="'.htmlspecialchars((string)$recip, ENT_QUOTES, 'UTF-8').'" /></td>
   </tr>
   '.$bigacc.'
   <tr id="messages-compose-subject">

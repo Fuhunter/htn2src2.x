@@ -13,8 +13,13 @@ docker compose up -d --build
 Danach läuft das Spiel unter <http://localhost:8080/> (anderer Port: `HTN_PORT=8081 docker compose up -d`).
 Die Datenbank `htn_server1` wird beim ersten Start aus `DATABASE.DUMP.SQL` angelegt.
 
-**Achtung:** Die Accounts `Administrator` (Zugriff auf `secret.php`) und `TestUser` aus dem Dump
-haben ein **leeres Passwort**. Vor dem öffentlichen Betrieb sofort unter *Optionen* ändern oder löschen!
+**Admin-Zugang:** `Administrator` (Zugriff auf `secret.php`) und `TestUser` aus dem Dump.
+Die mitgelieferten Admin-/Test-Accounts bekommen beim ersten Start das Passwort aus
+`HTN_ADMIN_PASSWORD` (z.B. `HTN_ADMIN_PASSWORD='geheim' docker compose up -d`). Ohne die Variable wird
+ein zufälliges Passwort erzeugt: `docker compose logs db | grep HTN_ADMIN_PASSWORD`. Leere Passwörter
+werden grundsätzlich abgelehnt; ohne Docker setzt man es mit
+`UPDATE users SET password=MD5('geheim') WHERE password IN ('', MD5(''))` (wird beim ersten Login
+auf `password_hash()` umgestellt).
 
 ## Installation ohne Docker
 

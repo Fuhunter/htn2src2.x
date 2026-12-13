@@ -93,7 +93,7 @@ echo '<form action="mail.php?a=sendmail&amp;sid='.$sid.'" method="post" name="ne
 <table>
 <tr id="messages-compose-recipient">
 <th>Empf&auml;nger:</th>
-<td><input name="recipient" type="text" value="'.$recip.'" /></td>
+<td><input name="recipient" type="text" value="'.htmlspecialchars((string)$recip, ENT_QUOTES, 'UTF-8').'" /></td>
 </tr>
 '.$bigacc.'
 <tr id="messages-compose-subject">

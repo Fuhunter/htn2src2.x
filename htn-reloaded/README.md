@@ -90,3 +90,81 @@ Edited version of HTN 2.1 from seberoth
 X. Enjoy
    Trotz des schlechten Programmierstils wünschen wir allen viel Spaß mit diesem Code!
    Das HackTheNet-Team
+
+
+## PHP 8.5 / MySQL 8 (Stand 2026)
+
+Diese Version läuft mit **PHP 8.5** (mysqli, pdo_mysql, gd) und **MySQL 8**.
+Alle Dateien sind jetzt UTF-8, die Tabellen InnoDB/utf8mb4.
+
+### Schnellstart mit Docker
+
+    docker compose up -d          # http://localhost:8080/
+
+Die Datenbank `htn2` wird beim ersten Start aus `DATABASE.DUMP.SQL` angelegt,
+der Installer wird nicht gebraucht. Login als `Administrator`.
+Die mitgelieferten Admin-/Test-Accounts bekommen beim ersten Start das Passwort aus
+`HTN_ADMIN_PASSWORD` (z.B. `HTN_ADMIN_PASSWORD='geheim' docker compose up -d`). Ohne die Variable wird
+ein zufälliges Passwort erzeugt: `docker compose logs db | grep HTN_ADMIN_PASSWORD`. Leere Passwörter
+werden grundsätzlich abgelehnt; ohne Docker setzt man es mit
+`UPDATE users SET password=MD5('geheim') WHERE password IN ('', MD5(''))` (wird beim ersten Login
+auf `password_hash()` umgestellt).
+Port, Datenbankname und Passwort lassen sich mit `HTN_PORT`, `HTN_DB_NAME`
+und `HTN_DB_PASSWORD` ändern. `docker compose down -v` löscht alle Daten.
+
+### Installation ohne Docker
+
+1. PHP 8.1+ (getestet mit 8.5) mit mysqli, pdo_mysql und gd, MySQL 8.
+2. `data/` muss für den Webserver beschreibbar sein (Unterordner werden angelegt).
+3. `install.php` aufrufen. Der Installer legt die Datenbank aus
+   `DATABASE.DUMP.SQL` an, richtet den Admin-Account ein und schreibt die
+   Zugangsdaten nach `data/config.local.php` (nicht mehr in `config.php`).
+
+Alternativ die Zugangsdaten per Umgebungsvariablen setzen (haben Vorrang):
+`HTN_DB_HOST`, `HTN_DB_PORT`, `HTN_DB_USER`, `HTN_DB_PASSWORD`, `HTN_DB_NAME`
+(Standard `htn2`), `HTN_DB_SOCKET`, `HTN_ADMIN_EMAIL`, `HTN_TIMEZONE`,
+`HTN_DEBUG=1` (SQL-Fehler im Browser).
+
+Unter Apache sperren `.htaccess`-Dateien interne Dateien (`data/`, `include/`,
+`*res.php`, `config.php`, den SQL-Dump, ...). Mit anderen Webservern bitte
+entsprechend konfigurieren.
+
+### Anti-Bot-Bilder
+
+Jeder Spieler muss einmal pro Stunde einen Code aus einem Bild abtippen
+(standardmäßig **an**). Fehlende Bilder werden automatisch mit GD erzeugt;
+`php new_images.php` erzeugt alle 1000 auf einmal neu. Nur für Tests kann die
+Abfrage mit `HTN_VISUAL_CONFIRMATION=0` abgeschaltet werden.
+
+### Bestehende Datenbank übernehmen
+
+    mysqldump htn2 > backup.sql
+    mysql htn2 < migrations/001-mysql8-php85.sql
+
+Die Migration stellt auf InnoDB/utf8mb4 um, benennt `abook_entrys` in
+`abooks_entrys` um, macht aus den Zeitstempel-Spalten `int` und legt die
+Tabelle `news` sowie neue Einstellungen an. Alte MD5-Passwörter
+funktionieren weiter und werden beim nächsten Login auf `password_hash()`
+umgestellt.
+
+### Was geändert wurde
+
+- `mysql_*` → `db_*` (dbres.php, mysqli), PDO-DSN mit utf8mb4
+- entfernte PHP-Funktionen ersetzt (`each`, `ereg*`, `get_magic_quotes_gpc`,
+  `strftime`, `/e`-Modifier, `{}`-Stringoffsets, ...)
+- `include/compat.php`: globale Funktionen für die Methoden der Hilfsklassen
+  (neu erzeugen: `php tools/genshim.php . > include/compat.php`)
+- Sicherheit: kein `eval` auf Eingaben mehr, `password_hash()`, Session-IDs aus
+  `random_bytes()`, SQL-Escaping, kein Path Traversal, Ausgaben escaped,
+  Administration nur mit gültiger Session und Admin-Level
+
+### Test
+
+    npm install --no-save playwright
+    HTN_URL=http://localhost:8080/ \
+    HTN_MYSQL='docker compose exec -T db mysql -uhtn -phtn htn2' \
+    HTN_CHECK_HTACCESS=1 node tests/playthrough.js
+
+Der Test registriert zwei Spieler, spielt alle Seiten durch (Upgrades, Mails,
+Cluster, Board, Einstellungen, Angriff, Administration) und löst die
+Anti-Bot-Abfrage, indem er den Code über `HTN_MYSQL` aus der Datenbank liest.

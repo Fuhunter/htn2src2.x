@@ -176,6 +176,7 @@ elseif($action=='logout')
 {
  # ------------------------- LOG OUT ------------------------
  $sid = ($_REQUEST['sid'] ?? '');
+ if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid'; // sid wird in Dateipfaden verwendet
 
  $ip = GetIP();
  $ip = ($ip['proxy']=='' ? $ip['ip'] : $ip['ip'].' over '.$ip['proxy']);

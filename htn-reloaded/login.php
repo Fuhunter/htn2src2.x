@@ -207,6 +207,7 @@ if ($action == 'login')
     # ------------------------- LOG OUT ------------------------
     session_destroy();
     $sid = (string)($_REQUEST['sid'] ?? '');
+    if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid'; // sid wird in Dateipfaden verwendet
     if (!preg_match('/^[0-9][a-z0-9]+$/i', $sid))
     {
         header('Location: pub.php');

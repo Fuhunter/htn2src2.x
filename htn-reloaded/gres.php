@@ -68,7 +68,7 @@ if (file_exists('data/longwork-prepare.txt') == true)
 }
 if (isset($_GET['ok']))
 {
-    $ok = nl2br(strip_tags((string)$_GET['ok'], '<br>'));
+    $ok = htn_notice_text($_GET['ok'] ?? '');
     $notif .= '<div class="ok">
   <h3>Aktion ausgef&uuml;hrt</h3>
   <p>' . $ok . '</p></div>
@@ -76,7 +76,7 @@ if (isset($_GET['ok']))
 }
 if (isset($_GET['error']))
 {
-    $errmsg = nl2br(strip_tags((string)$_GET['error'], '<br>'));
+    $errmsg = htn_notice_text($_GET['error'] ?? '');
     $notif .= '<div class="error">
   <h3>Fehler</h3>
   <p>' . $errmsg . '</p></div>
@@ -102,6 +102,12 @@ define('DPH_AUCTIONS', 26);
 define('DPH_BANKHACK', 32);
 
 /** Passwort-Hash für neue Passwörter. */
+// Text für ?ok=/?error=-Meldungen: alles escapen, nur Zeilenumbrüche (<br>) bleiben erhalten.
+function htn_notice_text($text) {
+  $text=preg_replace('#<br\s*/?>#i', "\n", (string)$text);
+  return nl2br(htmlspecialchars(strip_tags($text), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8'));
+}
+
 function htn_password_hash($pwd)
 {
     return password_hash((string)$pwd, PASSWORD_DEFAULT);
@@ -114,6 +120,7 @@ function htn_password_hash($pwd)
 function htn_password_check($pwd, $stored, $usrid = 0)
 {
     $pwd = (string)$pwd;
+    if ($pwd === '') return false; // leere Passwörter (z.B. Seed-Accounts im Dump) nie akzeptieren
     $stored = (string)$stored;
     if ($stored == '')
         return false;

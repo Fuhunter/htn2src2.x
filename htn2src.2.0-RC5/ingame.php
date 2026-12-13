@@ -22,6 +22,7 @@ if(isset($_GET['sid'])) {
   $sid=($_POST['sid'] ?? '');
 }
 
+if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid';
 $sidfile='data/login/'.$sid.'.txt';
 
 function badsession($s) {

@@ -519,7 +519,7 @@ switch($action)
   case 'deleteaccount':  // ----------------------- DELETE ACCOUNT --------------------------
   $code=(string)($_GET['code'] ?? '');
   if(!preg_match('/^[a-z0-9]+$/i', $code)) $code='-';
-  $x=@file_get('data/regtmp/del_account_'.$code.'.txt');
+  $x=(preg_match('/^[a-z0-9]+$/i', (string)$code) ? @file_get('data/regtmp/del_account_'.$code.'.txt') : false);
   if($x) 
   {
     $x=explode('|', $x);

@@ -13,6 +13,8 @@
  *   HTN_URL=http://localhost:8085/ node tests/playthrough.js
  */
 const { chromium } = require('playwright');
+// Passwort der mitgelieferten Admin-/Test-Accounts (docker compose: HTN_ADMIN_PASSWORD)
+const ADMIN_PW = process.env.HTN_ADMIN_PASSWORD || 'htn-test-admin';
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8085/').replace(/\/?$/, '/');
 const RUN = Date.now().toString(36).slice(-5);
@@ -129,6 +131,18 @@ async function submitForm(page, formSelector, what) {
   for (const d of ['faq', 'credits', 'rules', 'impressum', 'stats', 'newpwd', 'regelverstoss']) {
     await go(page, `pub.htn?d=${d}`, `public page ${d}`);
   }
+
+  // Sicherheit: Meldungstexte werden escaped, leere Passwörter nie akzeptiert
+  const xss = '<br id=x onfocus=alert(1)><img src=x onerror=alert(2)>';
+  for (const k of ['ok', 'error']) {
+    await page.goto(BASE + `pub.htn?${k}=` + encodeURIComponent(xss));
+    if (/onfocus=alert|<img src="?x/i.test(await page.content())) fail(`?${k}= is not escaped`);
+  }
+  await page.goto(BASE + 'pub.htn');
+  await page.fill('input[name=nick]', 'Administrator');
+  await page.fill('input[name=pwd]', '');
+  await Promise.all([page.waitForNavigation(), page.click('#public-login input[type=submit]')]);
+  if (sidOf(page)) fail('login with empty password was accepted');
 
   const p1 = `Alpha${RUN}`, p2 = `Bravo${RUN}`;
   const pw1 = await register(page, p1, 'deutschland');
@@ -249,7 +263,7 @@ async function submitForm(page, formSelector, what) {
 
   // ---- Admin: Scan, PC von Spieler 1 bearbeiten ----
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
-  sid = await login(page, 'Administrator', '');
+  sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
   await crawl(page, sid, 80);
   await attack(sid, `TARGET ${p1ip}\nREMOTE SCAN\nMSG { Hallo! }`);
@@ -261,7 +275,7 @@ async function submitForm(page, formSelector, what) {
   await go(page, `login.htn?a=logout&sid=${sid}`, 'logout');
 
   // ---- Administrator2: echter Angriff (Kampfberechnung) ----
-  sid = await login(page, 'Administrator2', '');
+  sid = await login(page, 'Administrator2', ADMIN_PW);
   console.log('Play as Administrator2 (attacks ' + p1 + ')');
   const r = await attack(sid, `TARGET ${p1ip}\nREMOTE SMASH CPU`);
   if (!/Angriff|erfolgreich|gescheitert|bemerkt/i.test(r)) fail('no attack result shown');

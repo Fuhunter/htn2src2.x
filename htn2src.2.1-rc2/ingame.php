@@ -24,6 +24,7 @@ else
 {
   $sid = ($_POST['sid'] ?? '');
 }
+if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid'; // sid wird in Dateipfaden verwendet
 
 if(preg_match("/^[a-z0-9]+$/i",$sid) == false || $sid == '') die('FATAL ERROR: INVALID SESSION-ID!');
 

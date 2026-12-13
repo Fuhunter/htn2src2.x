@@ -23,6 +23,8 @@
  * Default: local MySQL ("mysql -h127.0.0.1 -uhtn -phtnpass htn_rel").
  */
 const { chromium } = require('playwright');
+// Passwort der mitgelieferten Admin-/Test-Accounts (docker compose: HTN_ADMIN_PASSWORD)
+const ADMIN_PW = process.env.HTN_ADMIN_PASSWORD || 'htn-test-admin';
 const { execSync } = require('child_process');
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8080/').replace(/\/?$/, '/');
@@ -310,7 +312,7 @@ async function submitForm(page, formSelector, what) {
 
   // ---- Administrator: PCs bearbeiten, Scan und echter Angriff ----
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
-  sid = await login(page, 'Administrator', '');
+  sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
   await crawl(page, sid, 80);
   // Der Admin-PC (ID 1) startet ohne Software; zum Angreifen braucht er MK, SDK usw.

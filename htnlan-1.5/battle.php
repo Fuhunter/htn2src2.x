@@ -1020,14 +1020,14 @@ addtoattacklist();
 break;
 
 case 'chtext':
-$fn=$DATADIR.'/tmp/defacement_'.($_REQUEST['code'] ?? '').'.txt';
+$fn=$DATADIR.'/tmp/defacement_'.preg_replace('/[^a-z0-9]/i', '', (string)($_REQUEST['code'] ?? '')).'.txt';
 $i=@file_get($fn);
 $u=getuser($i);
 @unlink($fn);
 if($u['name']!='') {
   $s=($_POST['text'] ?? '');
   if(strlen($s)>1024) $s=substr($s,0,1024);
-  db_query('UPDATE users SET infotext=\''.db_escape($s).'\' WHERE id='.db_escape($u['id']));
+  db_query('UPDATE users SET infotext=\''.db_escape(safeentities($s)).'\' WHERE id='.db_escape($u['id']));
   header('Location: user.php?a=info&user='.$i.'&sid='.$sid);
 }
 break;

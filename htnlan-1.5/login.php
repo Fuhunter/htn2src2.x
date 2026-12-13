@@ -162,6 +162,7 @@ if(@db_num_rows($r)==1) {
 
 } elseif($action=='logout') { # ------------------------- LOG OUT ------------------------
 $sid=($_REQUEST['sid'] ?? '');
+if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid'; // sid wird in Dateipfaden verwendet
 $fstr=@file_get('data/login/'.$sid.'.txt');
 if($fstr!='') {
   $fstr=explode("\x0b",$fstr);

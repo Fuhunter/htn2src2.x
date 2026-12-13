@@ -1112,7 +1112,7 @@ $u=getuser($i);
 if($u['name'] != '') {
   $s=($_POST['text'] ?? '');
   if(strlen($s)>1024) $s=substr($s,0,1024);
-  db_query('UPDATE users SET infotext=\''.db_escape($s).'\' WHERE id='.(int)($u['id']));
+  db_query('UPDATE users SET infotext=\''.db_escape(safeentities($s)).'\' WHERE id='.(int)($u['id']));
   header('Location: user.php?a=info&user='.$i.'&sid='.$sid);
 }
 break;

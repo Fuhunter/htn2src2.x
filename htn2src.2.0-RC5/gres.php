@@ -65,14 +65,14 @@ if ( file_exists('data/longwork-prepare.txt')== true ) {
 <p>Das Spiel wird in ca. 2 Minuten für längere Zeit nicht zugänglich sein.</p></div>';
 }
 if(isset($_GET['ok'])) {
-  $ok=nl2br(strip_tags(($_GET['ok'] ?? ''),'<br /><br>'));
+  $ok=htn_notice_text($_GET['ok'] ?? '');
   $notif.='<div class="ok">
 <h3>Aktion ausgef&uuml;hrt</h3>
 <p>'.$ok.'</p></div>
 ';
 }
 if(isset($_GET['error'])) {
-  $errmsg=nl2br(strip_tags(($_GET['error'] ?? ''),'<br /><br>'));
+  $errmsg=htn_notice_text($_GET['error'] ?? '');
   $notif.='<div class="error">
 <h3>Fehler</h3>
 <p>'.$errmsg.'</p></div>
@@ -151,12 +151,19 @@ return in_array((int)$ix, $ids, true);
  * Passwort-Hashing. Alte Accounts haben noch MD5-Hashes; diese werden beim
  * nächsten erfolgreichen Login automatisch auf password_hash() umgestellt.
  */
+// Text für ?ok=/?error=-Meldungen: alles escapen, nur Zeilenumbrüche (<br>) bleiben erhalten.
+function htn_notice_text($text) {
+  $text=preg_replace('#<br\s*/?>#i', "\n", (string)$text);
+  return nl2br(htmlspecialchars(strip_tags($text), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8'));
+}
+
 function htn_password_hash($pwd) {
   return password_hash((string)$pwd, PASSWORD_DEFAULT);
 }
 
 function htn_password_check($pwd, $stored, $usrid=0) {
   $pwd=(string)$pwd; $stored=(string)$stored;
+  if ($pwd === '') return false; // leere Passwörter (z.B. Seed-Accounts im Dump) nie akzeptieren
   if($stored=='') return false;
   if(substr($stored,0,1)=='$') {
     if(!password_verify($pwd,$stored)) return false;

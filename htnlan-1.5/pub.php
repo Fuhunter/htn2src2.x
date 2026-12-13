@@ -558,7 +558,7 @@ break;
 
 case 'deleteaccount':  // ----------------------- DELETE ACCOUNT --------------------------
 $code=($_GET['code'] ?? '');
-$x=@file_get('data/regtmp/del_account_'.$code.'.txt');
+$x=(preg_match('/^[a-z0-9]+$/i', (string)$code) ? @file_get('data/regtmp/del_account_'.$code.'.txt') : false);
 if($x) {
 $x=explode('|',$x);
 
