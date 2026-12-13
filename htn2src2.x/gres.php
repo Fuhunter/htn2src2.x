@@ -172,6 +172,49 @@ function htn_notice_text($text) {
   return nl2br(htmlspecialchars(strip_tags($text), ENT_QUOTES|ENT_SUBSTITUTE, 'UTF-8'));
 }
 
+/**
+* Sitzungs-Cookie: Die Session-ID steht in jeder URL (sie dient auch als
+* CSRF-Schutz). Damit eine geleakte URL allein nicht reicht, bekommt der
+* Browser beim Login zusätzlich ein zufälliges Cookie; in der Datenbank
+* steht nur dessen SHA-256-Hash (users.sid_key).
+**/
+function htn_session_cookie_name($usrid)
+{
+  return 'htnk'.(int)$usrid;
+}
+
+function htn_session_cookie_options($expires)
+{
+  $path=str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+  if($path=='' || $path=='.') $path='/';
+  $path=rtrim($path,'/').'/';
+  $https=(!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS'])!='off')
+    || (getenv('HTN_TRUST_PROXY')==='1' && strtolower((string)($_SERVER['HTTP_X_FORWARDED_PROTO'] ?? ''))=='https');
+  return array('expires'=>$expires, 'path'=>$path, 'secure'=>$https, 'httponly'=>true, 'samesite'=>'Lax');
+}
+
+# Setzt ein neues Cookie und liefert den zu speichernden Hash
+function htn_session_cookie_issue($usrid)
+{
+  $key=bin2hex(random_bytes(16));
+  setcookie(htn_session_cookie_name($usrid), $key, htn_session_cookie_options(0));
+  $_COOKIE[htn_session_cookie_name($usrid)]=$key;
+  return hash('sha256',$key);
+}
+
+function htn_session_cookie_valid($usrid, $stored)
+{
+  $stored=(string)$stored;
+  $cookie=$_COOKIE[htn_session_cookie_name($usrid)] ?? '';
+  if($stored=='' || !is_string($cookie) || $cookie=='') return false;
+  return hash_equals($stored, hash('sha256',$cookie));
+}
+
+function htn_session_cookie_clear($usrid)
+{
+  setcookie(htn_session_cookie_name($usrid), '', htn_session_cookie_options(time()-3600));
+}
+
 function htn_password_hash($pwd)
 {
   return password_hash((string)$pwd, PASSWORD_DEFAULT);

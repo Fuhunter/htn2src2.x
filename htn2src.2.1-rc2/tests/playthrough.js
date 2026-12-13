@@ -302,6 +302,19 @@ async function submitForm(page, formSelector, what) {
   if (deref.includes('<b id=xss2>')) fail('security: derefer.php not escaped');
   await page.goto(BASE + `game.php?m=subnet&subnet=${encodeURIComponent('1<b id=xss4>')}&sid=${sid}`);
   if (await page.$('#xss4')) fail('security: subnet parameter not escaped');
+  // Session-ID allein reicht nicht: ohne Sitzungs-Cookie wird die Spiel-URL abgelehnt
+  {
+    const bare = await browser.newContext();
+    const bp = await bare.newPage();
+    await bp.goto(BASE + `game.php?m=start&sid=${sid}`);
+    if (!/Sitzung ung/.test(await bp.content())) fail('security: game page opened with sid but without session cookie');
+    await bp.goto(BASE + `verify.php?a=image&sid=${sid}`);
+    if (!/Session-ID unbekannt/.test(await bp.content())) fail('security: verify.php accepted sid without session cookie');
+    await bp.goto(BASE + `login.php?a=logout&sid=${sid}`);
+    await bare.close();
+    pagesVisited += 3;
+    await go(page, `game.php?m=start&sid=${sid}`, 'game page still works with cookie');
+  }
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   async function attack(sid, script) {

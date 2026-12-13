@@ -531,3 +531,6 @@ CREATE TABLE IF NOT EXISTS `verifyimgs` (
 -- 
 -- Daten für Tabelle `verifyimgs`
 -- 
+
+-- Hash des Sitzungs-Cookies (siehe migrations/003-session-cookie.sql)
+ALTER TABLE `users` ADD COLUMN `sid_key` varchar(64) NOT NULL default '' AFTER `sid_ip`;

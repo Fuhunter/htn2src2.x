@@ -23,13 +23,13 @@ $stoptime = mktime(16, 0, 0, ($_POST['stop_m'] ?? ''), ($_POST['stop_t'] ?? ''),
 $starttime = mktime($start_h, 0, 0, ($_POST['stop_m'] ?? ''), $start_t, ($_POST['stop_j'] ?? ''));
 
 
-unlink('data/-serverstop.txt');
+@unlink('data/-serverstop.txt');
 file_put('data/serverstop.txt',''.$stoptime.'');
-unlink('data/-newround.txt');
+@unlink('data/-newround.txt');
 file_put('data/newround.txt',''.$starttime.'');
 
 ####### Letzte Runde und aktuelle Version auslesen!!
-  $sql['system']=db_query('SELECT * FROM system');
+  $sql['system']=db_query('SELECT * FROM `system`');
   $system=db_fetch_array($sql['system']);
 ####### 
 $system['runde']++;
@@ -383,12 +383,44 @@ echo 'Datenbank `system` anlegen.... <font color="#00FF00">OK</font><br>';
 
 ############# Erste Angaben anlegen!
 
-db_query("INSERT INTO `gewinnspiel` VALUES (1, '', '\"noch keine Runde\"');");
-db_query("INSERT INTO `gewinnspiel` VALUES (2, '20000', '');");
+db_query("INSERT IGNORE INTO `gewinnspiel` VALUES (1, '', '\"noch keine Runde\"');");
+db_query("INSERT IGNORE INTO `gewinnspiel` VALUES (2, '20000', '');");
 echo 'Benötigte Daten für das Gewinnspiel anlegen.... <font color="#00FF00">OK</font><br>';
 
-db_query("INSERT INTO `users` VALUES (1, 'Administrator', 'admin@htn.fun-synchro.de', '00000000000000000000000000000000', '1,392', 'x', '0.0.0', 1000, '1115822781', '1115918127', 1000, '', 'Die ist der Account des Admins von HackTheNet.....\r\n\r\nEr existiert nur zu Testzwecken und wird nicht zu aktiviem spielen genutzt.\r\n\r\nMfg BODY-SNATCHER\r\n\r\nPS: Ja ihr k&ouml;nnt angreifen es gibt keine Bans oder sonstige Strafen darauf...... ich schie&szlig;e auch net zur&uuml;ck ;). Seht die PCs einfach als NoNames.', '', '1115641828', 'yes', 'yes', 'no', 'yes', 'cluster points ranking', '', '0', '1115918181', 2048, '', '', 8, '12.05.', 1115918106, '175uTdLL399H7562', '192.0.2.1', 'no', 'crystal', '', '', 4, 'yes', 'Ik8v99316771JPt9', 'X33L97Kto6', 'yes', '', 'country ASC');");
-echo 'Administratoraccount anlegen.... <font color="#00FF00">OK</font><br>';
+# Administrator-Account: nie ein fest eingebautes Passwort setzen.
+# Ein vorhandener Admin behält Passwort und E-Mail; sonst gilt HTN_ADMIN_PASSWORD
+# oder ein Zufallspasswort, das hier einmalig angezeigt wird.
+$adm=db_query('SELECT id FROM users WHERE id=1 LIMIT 1');
+if(db_num_rows($adm)==1)
+{
+  echo 'Administratoraccount bleibt bestehen (Passwort und E-Mail unverändert).... <font color="#00FF00">OK</font><br>';
+}
+else
+{
+  $old=db_query('SELECT password,email FROM users WHERE stat>=1000 ORDER BY id ASC LIMIT 1');
+  $shown_pw='';
+  if(db_num_rows($old)==1)
+  {
+    $old=db_fetch_assoc($old);
+    $adm_hash=(string)$old['password'];
+    $adm_email=(string)$old['email'];
+  }
+  else
+  {
+    $adm_pw=(string)getenv('HTN_ADMIN_PASSWORD');
+    if($adm_pw==='')
+    {
+      $adm_pw=bin2hex(random_bytes(8));
+      $shown_pw=$adm_pw;
+    }
+    $adm_hash=htn_password_hash($adm_pw);
+    $adm_email='admin@localhost';
+  }
+  db_query('INSERT INTO `users` (`id`, `name`, `email`, `password`, `pcs`, `gender`, `stat`, `clusterstat`, `infotext`, `ads`, `bigacc`, `enable_usrimg`, `points`, `cluster`, `cm`, `rank`, `da_avail`, `pcview_sorttype`)'
+    .' VALUES (1, \'Administrator\', \''.db_escape($adm_email).'\', \''.db_escape($adm_hash).'\', \'1,392\', \'x\', 1000, 1000, \'\', \'yes\', \'yes\', \'yes\', 2048, 8, \'12.05.\', 4, \'yes\', \'country ASC\')');
+  echo 'Administratoraccount anlegen.... <font color="#00FF00">OK</font><br>';
+  if($shown_pw!='') echo '<p><strong>Passwort des Administrators (wird nur jetzt angezeigt):</strong> <code>'.htmlspecialchars($shown_pw).'</code></p>';
+}
 db_query("INSERT INTO `system` VALUES ('".$system['runde']."', '".$system['version']."');");
 echo 'Systeminfo eintragen.... <font color="#00FF00">OK</font><br>';
 

@@ -298,6 +298,7 @@ CREATE TABLE `users` (
   `login_time` int(11) NOT NULL default '0',
   `sid` varchar(64) NOT NULL default '',
   `sid_ip` varchar(128) NOT NULL default '',
+  `sid_key` varchar(64) NOT NULL default '',
   `sid_pc` smallint(6) NOT NULL default '0',
   `sid_lastcall` int(11) NOT NULL default '0',
   `locked` enum('no','yes') NOT NULL default 'no',

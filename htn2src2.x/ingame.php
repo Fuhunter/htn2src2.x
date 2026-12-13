@@ -50,6 +50,10 @@ if( db_num_rows($usr) != 1 )
   badsession('Session-ID unbekannt!');
 }
 $usr = db_fetch_assoc($usr);
+if(!htn_session_cookie_valid($usr['id'], $usr['sid_key'] ?? ''))
+{
+  badsession('Session-ID unbekannt!'); # ohne passendes Cookie wie eine unbekannte Session behandeln
+}
 $pcid = $usr['sid_pc'];
 $usrid = $usr['id'];
 

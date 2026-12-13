@@ -320,6 +320,19 @@ async function submitForm(page, formSelector, what) {
   // Subnetz-Parameter wird gefiltert
   await page.goto(BASE + `game.php?m=subnet&subnet=${encodeURIComponent('1<b id=xss4>')}&sid=${sid}`);
   if (await page.$('#xss4')) fail('security: subnet parameter not escaped');
+  // Session-ID allein reicht nicht: ohne Sitzungs-Cookie wird die Spiel-URL abgelehnt
+  {
+    const bare = await browser.newContext();
+    const bp = await bare.newPage();
+    await bp.goto(BASE + `game.php?m=start&sid=${sid}`);
+    if (!/Sitzung ung/.test(await bp.content())) fail('security: game page opened with sid but without session cookie');
+    await bp.goto(BASE + `verify.php?a=image&sid=${sid}`);
+    if (!/Session-ID unbekannt/.test(await bp.content())) fail('security: verify.php accepted sid without session cookie');
+    await bp.goto(BASE + `login.php?a=logout&sid=${sid}`);
+    await bare.close();
+    pagesVisited += 3;
+    await go(page, `game.php?m=start&sid=${sid}`, 'game page still works with cookie');
+  }
   await logout(page, sid);
 
   async function attack(sid, script) {
@@ -392,6 +405,32 @@ async function submitForm(page, formSelector, what) {
   await go(page, `mail.php?m=start&sid=${sid}`, 'inbox of victim');
   if (!/Wartung heute/.test(await page.content())) fail('system message from admin not received');
   await logout(page, sid);
+
+  // ---- Registrierung: Feldtrenner '|' / Zeilenumbrüche im Land und in der E-Mail ----
+  console.log('Security checks: registration fields');
+  {
+    const reg = async (url, form) => { pagesVisited++; return (await page.request.post(BASE + url, { form })).text(); };
+    const nick = `Cntry${RUN}`;
+    let html = await reg('pub.php?a=regsubmit', { server: '1', nick, email: `x|1|${nick}@example.invalid`, password: 'geheim-cntry' });
+    if (/name="code"/.test(html)) fail("security: registration accepted an email address with '|'");
+    html = await reg('pub.php?a=regsubmit', { server: '1', nick, email: `${nick.toLowerCase()}@example.invalid`, password: 'geheim-cntry', country: 'deutschland|yes' });
+    const code = (html.match(/name="code" value="([a-z0-9]+)"/i) || [])[1];
+    if (!code) fail('security: registration step 1 failed');
+    else {
+      for (const bad of ['deutschland|yes', 'deutschland\n|yes', 'deutschland\r\nyes']) {
+        html = await reg('pub.php?a=regsubmit2', { code, country: bad });
+        if (!/hle ein Land auf der Karte/.test(html)) fail(`security: country ${JSON.stringify(bad)} accepted`);
+      }
+      html = await reg('pub.php?a=regsubmit2', { code, country: 'deutschland' });
+      const act = (html.match(/href="([^"]*regactivate[^"]*)"/) || [])[1];
+      if (!act) fail('security: registration with a valid country failed');
+      else {
+        await go(page, act.replace(/&amp;/g, '&'), 'activate account (country check)');
+        const row = sql(`SELECT CONCAT(bigacc, '/', extacc_id, '/', email) FROM users WHERE name='${nick}'`);
+        if (row !== `no//${nick.toLowerCase()}@example.invalid`) fail(`security: registration stored unexpected values: ${row}`);
+      }
+    }
+  }
 
   await browser.close();
   console.log(`\n${pagesVisited} page loads, ${failures.length} failures`);
