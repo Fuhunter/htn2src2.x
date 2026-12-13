@@ -326,6 +326,8 @@ case '3':
 		$start = ctype_digit($start) ? (int)$start : time();
 		file_put_contents('data/newround.txt', (string)$start);
 		file_put_contents('data/roundend.txt', (string)($start + $cfg['round_duration'] - 3600));
+		// erste Punkteberechnung erst nach einem Intervall (sonst blockiert sie den ersten Login)
+		file_put_contents('data/calc-time.dat', (string)(time() + (int)($cfg['game_update'] ?? 10800)));
 		echo '   <h3>HTN.Lan wurde erfolgreich konfiguriert.</h3>'."\n";
 		echo '    <p><a href="?step=5">Weiter</a> zum füllen der Subnets</p>'."\n";
 		break;

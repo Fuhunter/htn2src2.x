@@ -35,20 +35,18 @@ $news_pro_page=1;
   if (db_num_rows($result)>0) {
     while($news=db_fetch_array($result)) {
       $newstext=explode(" ", nl2br($news['text'])); $newstext2='';
-      for ($i=0; $i<80; $i++) {
-        $newstext2.=$newstext[$i].' ';
-      }
+      $newstext2=implode(' ', array_slice($newstext, 0, 80)).' ';
       $relatedlinks='';
       if ($news['url1']!="" && $news['link1']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url1']."\" target=\"_blank\">".$news['link1']."</a><br>"; }
       if ($news['url2']!="" && $news['link2']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url2']."\" target=\"_blank\">".$news['link2']."</a><br>"; }
       if ($news['url3']!="" && $news['link3']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url3']."\" target=\"_blank\">".$news['link3']."</a><br>"; }
       if ($relatedlinks=="") { $relatedlinks="<i>nicht vorhanden</i>"; }
-      if (isset($usr['stat']) && $usr['stat']>=100) { $adminoption="<a href=\"secret.php?a=news&b=edit&id=".$news['id']."&sid=".$sid."\">edit</a> | <a href=\"secret.php?a=news&b=del&id=".$news['id']."&sid=".$sid."\">del</a>"; }
+      if (isset($usr['stat']) && $usr['stat']>=100) { $adminoption="<a href=\"secret.php?a=news&b=edit&id=".$news['id']."&sid=".($sid ?? '')."\">edit</a> | <a href=\"secret.php?a=news&b=del&id=".$news['id']."&sid=".($sid ?? '')."\">del</a>"; }
       else { $adminoption=""; }
       echo "
       <table width=\"80%\">
       <tr><th>".$news['kategorie']." :: ".$news['title']." ".$adminoption."</th><th width=\"20%\">Related Links:</th></tr>
-      <tr><td>".text_replace($newstext2)."...<br><a href=\"?action=comment&id=".$news['id']."&sid=".$sid."\">Read more ...</a></td><td valign=\"top\">".$relatedlinks."</td></tr>
+      <tr><td>".text_replace($newstext2)."...<br><a href=\"?action=comment&id=".$news['id']."&sid=".($sid ?? '')."\">Read more ...</a></td><td valign=\"top\">".$relatedlinks."</td></tr>
       <tr><th>erstellt am: ".date("d.m.Y", $news['time']).", ".date("H:i", $news['time'])." Uhr von ".$news['autor']."</th><th>&nbsp;</th></tr>
       </table>";
     }

@@ -16,7 +16,7 @@ jobs:
           - { project: htn2src.2.1-rc2, path: /, dbcmd: 'docker compose exec -T db mysql -uhtn -phtn htn_server1 -N -e' }
           - { project: htn2src2.x,      path: /, sql: 'docker compose exec -T db mysql -uhtn -phtn htn_server1' }
           - { project: htn-reloaded,    path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htn2' }
-          - { project: htnlan-1.5,      path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htnlan' }
+          - { project: htnlan-1.5,      path: /, mysql: 'docker compose exec -T db mysql -uhtn -phtn htnlan', tokencmd: 'docker compose exec -T web cat /var/www/html/data/install.token' }
           - { project: htnbb,           path: /forum/ }
     env:
       # Passwort der mitgelieferten Admin-/Test-Accounts (docker/02-admin-password.sh)
@@ -67,6 +67,7 @@ jobs:
           HTN_TEST_DB_CMD: ${{ matrix.dbcmd }}
           # 2.x: the test reads registration codes from the database
           HTN_SQL: ${{ matrix.sql }}
+          HTN_TOKEN_CMD: ${{ matrix.tokencmd }}
         run: node tests/playthrough.js
 
       - name: No PHP errors, warnings or deprecations
