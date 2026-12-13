@@ -69,7 +69,10 @@ if($usr['login_time'] < time() - 5 * 3600 || $usr['sid_lastcall'] < time() - 360
 
 if($usr['last_verified'] + 3600 < time() && $enable_visual_confirmation)
 {
-  $ix = mt_rand(1, 1000);
+  $ix = random_int(1, 1000);
+  // Bild bei Bedarf erzeugen (new_images.php muss nicht vorher laufen)
+  if (!is_file($DATADIR . '/verifyimgs/' . $ix . '.png') || db_num_rows(db_query('SELECT id FROM verifyimgs WHERE id=' . $ix)) == 0)
+    htn_captcha_make($server, $ix);
   $dbc->db_query('UPDATE `users` SET `verifyimg`=' . $ix . ' WHERE `id`=' . $usr['id'] . ' LIMIT 1');
   
   $layout->createlayout_top('Session bestätigen!');

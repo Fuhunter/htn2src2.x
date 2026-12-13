@@ -22,8 +22,7 @@ $db_port = 3306;
 # VERSCHIEDENE EINSTELLUNGEN:
 $admin_email = 'admin@localhost'; // Email-Adresse des Administrators!
 $account_activation_per_email = false; // Account-Freischaltung per Email ?
-$enable_visual_confirmation = false; // Anti-Bot-Bildchen? (Env: HTN_VISUAL_CONFIRMATION=1, Bilder vorher mit "php new_images.php" erzeugen)
-// Um Anti-Bot-Bildchen generieren zu lassen, /new_images.php?code=sdap432i aufrufen.
+$enable_visual_confirmation = true; // Anti-Bot-Bildchen (stündlich)? Abschalten nur zum Testen: Env HTN_VISUAL_CONFIRMATION=0
 
 $GAME_MODE = '2.1';
 // hier 2.0 oder 2.1 eintragen:

@@ -146,3 +146,39 @@ $lock_ip = 1; // 1=an 0=aus
 $ipfn = 'data/reloadsperre_IPs.dat';
 
 $rem_e_a = array();
+
+/**
+ * Erzeugt das Anti-Bot-Bild Nr. $id (GD) für Server $server und speichert
+ * den Code in der Tabelle verifyimgs. Wird von new_images.php (alle 1000)
+ * und bei Bedarf von ingame.php (fehlendes Bild) aufgerufen.
+ */
+function htn_captcha_make($server, $id)
+{
+    static $fonts = null;
+    if ($fonts === null) {
+        $fonts = array(imageloadfont(__DIR__ . '/data/atommicclock.gdf'), imageloadfont(__DIR__ . '/data/backlash.gdf'));
+    }
+    $dir = __DIR__ . '/data/_server' . (int)$server . '/verifyimgs';
+    if (!is_dir($dir)) @mkdir($dir, 0775, true);
+
+    $img = imagecreate(100, 50);
+    $clr_ix = random_int(0, 1);
+    $bg = $clr_ix == 1 ? imagecolorallocate($img, random_int(0, 255), random_int(0, 100), 0)
+                       : imagecolorallocate($img, random_int(0, 255), 255, random_int(0, 255));
+    imagefill($img, 0, 0, $bg);
+    $chars = '';
+    foreach (array(random_int(1, 10), random_int(35, 40), random_int(60, 70)) as $x) {
+        switch (random_int(0, 2)) {
+            case 0: $char = chr(random_int(65, 90)); $font = $fonts[random_int(0, 1)]; break;
+            case 1: $char = (string)random_int(0, 9); $font = $fonts[0]; break;
+            default: $char = chr(random_int(97, 122)); $font = $fonts[random_int(0, 1)]; break;
+        }
+        $chars .= $char;
+        $fg = $clr_ix == 0 ? imagecolorallocate($img, random_int(0, 255), random_int(0, 100), 0)
+                           : imagecolorallocate($img, random_int(0, 255), 255, random_int(0, 255));
+        imagestring($img, $font, $x, random_int(1, 50 - imagefontheight($font)), $char, $fg);
+    }
+    imagepng($img, $dir . '/' . (int)$id . '.png');
+    db_query('REPLACE INTO verifyimgs SET id=' . (int)$id . ', `chars`=\'' . db_escape($chars) . '\'');
+    return $chars;
+}

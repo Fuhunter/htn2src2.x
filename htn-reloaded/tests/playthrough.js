@@ -12,13 +12,18 @@
  *
  *   HTN_URL=http://localhost:8080/ node tests/playthrough.js
  *
- * If the server runs with HTN_VISUAL_CONFIRMATION=1 (hourly anti-bot captcha),
- * set HTN_TEST_CAPTCHA_SQL to a command that runs SQL on the game database,
- * e.g. "mysql -N -uhtn -phtnpass -h127.0.0.1 htn2". The test then reads the
- * captcha code server-side and solves it. Off by default.
+ * The game asks every player once per hour to type the code of an anti-bot
+ * image (captcha, always on). The test reads the expected code server-side
+ * from the database with HTN_MYSQL, a command that runs SQL from stdin:
+ *
+ *   HTN_URL=http://localhost:8080/ \
+ *   HTN_MYSQL='docker compose exec -T db mysql -uhtn -phtn htn2' \
+ *   node tests/playthrough.js
+ *
+ * Default: local MySQL ("mysql -h127.0.0.1 -uhtn -phtnpass htn_rel").
  */
 const { chromium } = require('playwright');
-const { execFileSync } = require('child_process');
+const { execSync } = require('child_process');
 
 const BASE = (process.env.HTN_URL || 'http://localhost:8080/').replace(/\/?$/, '/');
 const RUN = Date.now().toString(36).slice(-5);
@@ -48,19 +53,32 @@ async function check(page, what) {
   return true;
 }
 
-const CAPTCHA_SQL = process.env.HTN_TEST_CAPTCHA_SQL || '';
+const MYSQL = process.env.HTN_MYSQL || 'mysql -h127.0.0.1 -uhtn -phtnpass htn_rel';
 let captchasSolved = 0;
 
+function sql(query) {
+  return execSync(`${MYSQL} -N -B`, { input: query, stdio: ['pipe', 'pipe', 'ignore'] }).toString().trim();
+}
+
 async function solveCaptcha(page) {
-  if (!CAPTCHA_SQL || !(await page.$('#confirm-session'))) return;
+  if (!(await page.$('#confirm-session'))) return;
   const sid = sidOf(page) || '';
   if (!/^[0-9a-f]+$/.test(sid)) return;
   const img = await page.getAttribute('#confirm-session img', 'src');
   const r = await page.request.get(BASE + img);
   if (r.headers()['content-type'] !== 'image/png' || (await r.body()).length < 100) fail('captcha image missing');
-  const parts = CAPTCHA_SQL.split(' ');
-  const code = execFileSync(parts[0], [...parts.slice(1), '-e',
-    `SELECT v.chars FROM users u JOIN verifyimgs v ON v.id=u.verifyimg WHERE u.sid='${sid}'`], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  if (captchasSolved === 0 && !solveCaptcha.triedWrong) {
+    // Ein falscher Code muss abgelehnt werden
+    solveCaptcha.triedWrong = true;
+    await page.fill('input[name=chars]', '#!#');
+    await Promise.all([page.waitForNavigation(), page.click('#confirm-session input[type=submit]')]);
+    if (!/falsch abgetippt/.test(await page.content())) fail('wrong captcha code was accepted');
+    await page.goto(BASE + `game.php?m=start&sid=${sid}`);
+    if (!(await page.$('#confirm-session'))) { fail('captcha not shown again'); return; }
+    return solveCaptcha(page);
+  }
+  const code = sql(`SELECT v.chars FROM users u JOIN verifyimgs v ON v.id=u.verifyimg WHERE u.sid='${sid}';`);
+  if (!code) fail('captcha code not found in database (check HTN_MYSQL)');
   await page.fill('input[name=chars]', code);
   await Promise.all([page.waitForNavigation(), page.click('#confirm-session input[type=submit]')]);
   if (await page.$('#confirm-session') || /falsch abgetippt/.test(await page.content())) fail('captcha not accepted');
@@ -305,7 +323,8 @@ async function submitForm(page, formSelector, what) {
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   await browser.close();
-  if (CAPTCHA_SQL) console.log(`captchas solved: ${captchasSolved}`);
+  console.log(`captchas solved: ${captchasSolved}`);
+  if (captchasSolved === 0) fail('no captcha was shown');
   console.log(`\n${pagesVisited} page loads, ${failures.length} failures`);
   process.exit(failures.length ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(2); });
