@@ -1,16 +1,14 @@
 <div class="content" id="public"><h2>Willkommen bei HackTheNet</h2>                                                                                                                                                                                     <!--<script type="text/javascript" src="http://www.adprovider.de/spss2/script.php?s=388"></script>//-->
 
 <?php
-$s1='checked="checked" '; $s2='';
-if(substr_count(($_COOKIE['htnLoginData4']),'|')==2)
+// Gespeicherter Login: das Cookie enthÃ¤lt nur noch Server und Nickname,
+// niemals das Passwort (frÃ¼her MD5-Hash, und es wurde per eval() verarbeitet).
+$usrname=''; $pwd=''; $sv='';
+if(substr_count((string)($_COOKIE['htnLoginData5'] ?? ''),'|')==1)
 {
-  list($server,$usrname,$pwd) = explode('|',$_COOKIE['htnLoginData4']);
-  $server = (int)$server;
-  $usrname = htmlentities($usrname);
-  $pwd = htmlentities($pwd);
-  eval("\$s$server='checked=\"checked\" ';");
-	$usrname="value=\"$usrname\" ";	$pwd='value="[xpwd]" ';
-	$sv='checked="checked" ';
+  list($server,$nick) = explode('|',(string)$_COOKIE['htnLoginData5']);
+  $usrname='value="'.htmlspecialchars($nick, ENT_QUOTES, 'UTF-8').'" ';
+  $sv='checked="checked" ';
 }
 echo $notif;
 
@@ -24,7 +22,7 @@ echo $notif;
 <tr><th>Nickname:</th><td><input name="nick" maxlength="20" <?=$usrname?>/></td></tr>
 <tr><th>Passwort:</th><td><input type="password" name="pwd" <?=$pwd?>/></td></tr>
 <th>Erweitert:</th><td><input type="checkbox" name="save" value="yes" <?=$sv?>/> Login speichern<br />
-<input type="checkbox" name="noipcheck" value="yes" /> keine IP-Überprüfung<br />(nicht empfohlen)</td></tr>
+<input type="checkbox" name="noipcheck" value="yes" /> keine IP-ÃœberprÃ¼fung<br />(nicht empfohlen)</td></tr>
 <tr><th colspan="2" style="text-align:right;"><input type="submit" value="  Enter  " /></th></tr>
 </table>
 </form>
@@ -34,7 +32,7 @@ echo $notif;
 <?php
 $cnt1=GetOnlineUserCnt(1);
 echo 'Spieler online (Server 1): '.$cnt1.'<br />'.LF;
-?></p><p><a href="pub.php?d=stats">Ausführliche Statistik</a></p></div>
+?></p><p><a href="pub.php?d=stats">AusfÃ¼hrliche Statistik</a></p></div>
 
 <div class="info"><h3>Aktuelle News</h3>
 <p>Auf unseren Seiten sehen wir den Internet Explorer nicht so gerne, wir empfehlen statt dessen den <a href="http://www.mozilla-europe.org/de/">Firefox</a>.</p>

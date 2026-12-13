@@ -1,13 +1,10 @@
 <?php
-include('config.php');
-mysql_select_db($database_prefix);
-$ix=mt_rand(1,1000);
-$r=db_query('SELECT `key` FROM `verify_imgs` WHERE `id`=\''.$ix.'\' LIMIT 1');
-$key=mysql_result($r,0,'key');
+$r=db_query('SELECT `key` FROM `verify_imgs` ORDER BY RAND() LIMIT 1');
+$key=htmlspecialchars((string)db_result($r,0,'key'));
 ?>
 
-<div id="public-login"><h3>Log In für HTN.LAN</h3>
-<?
+<div id="public-login"><h3>Log In fÃ¼r HTN.LAN</h3>
+<?php
 if (file_exists("./data/newround.txt"))
 {
 	$new_round_time = file_get("./data/newround.txt");
@@ -32,7 +29,7 @@ if (file_exists("./data/roundend.txt"))
 <tr><td colspan="2"><a href="#public-login-extended-options">Erweiterte Optionen anzeigen &raquo;</a></td></tr>
 <tr id="public-login-extended-options">
 <th>Erweiterte Optionen:</th><td><input type="checkbox" name="save" value="yes" <?=$sv?>/> Login speichern<br />
-<input type="checkbox" name="noipcheck" value="yes" /> IP-Überprüfung deaktivieren (nicht empfohlen)</td></tr>
+<input type="checkbox" name="noipcheck" value="yes" /> IP-ÃœberprÃ¼fung deaktivieren (nicht empfohlen)</td></tr>
 <tr><td colspan="2"><input type="hidden" name="server" value="1" /><input type="submit" value="Enter" /></td></tr>
 </table>
 </form>

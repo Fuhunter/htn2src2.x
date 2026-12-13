@@ -1,16 +1,17 @@
-<?
+<?php
+# Wird nur von user.php?a=acp eingebunden, nie direkt aufgerufen
+if(!defined('IN_HTN') || !isset($usr['stat']) || $usr['stat']<1000) die('Hacking attempt');
 
 include('data/static/country_data.inc.php');
 
-mysql_connect($db_host, $db_username, $db_password);
 
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 
 mt_srand();
 
-#<------------ den ganzen Ländern die IPs zuweisen------------>
+#<------------ den ganzen LÃ¤ndern die IPs zuweisen------------>
 $i = 1;
-while (list ($key) = each ($countrys)) {
+foreach($countrys as $key=>$_each_val) {
 
    $country_name[$i] = $countrys[$key]['name'];
    $aip[$i] = $countrys[$key]['subnet'];
@@ -127,7 +128,7 @@ for ($land=1;  $land<$i; $land++) {
 
       $sqlab  = "select id from pcs WHERE ip = '$lip'";
 
-      $res = @mysql_num_rows(mysql_db_query(dbname($server), $sqlab));
+      $res = @db_num_rows(db_db_query(dbname($server), $sqlab));
 		
     	if (file_exists("./data/newround.txt"))
 	{
@@ -153,7 +154,7 @@ for ($land=1;  $land<$i; $land++) {
           	$counter++;
 
           } else {
-	echo mysql_error();
+	echo db_error();
           	$fehler_counter++;
 
           }
@@ -178,7 +179,7 @@ for ($land=1;  $land<$i; $land++) {
 
     	{
 
-    		echo "<p><b>Das Land ".$country_name[$land]." wurde mit ".$counter." PCs gefüllt!</b><br /></p>";
+    		echo "<p><b>Das Land ".$country_name[$land]." wurde mit ".$counter." PCs gefÃ¼llt!</b><br /></p>";
 
     	}
 
@@ -186,7 +187,7 @@ for ($land=1;  $land<$i; $land++) {
 
     	{
 
-    		echo "<p><b>Das Land ".$country_name[$land]." wurde mit ".$counter." PCs gefüllt!<br />".$fehler_counter++." PC's konnten nicht eingefügt werden</b></p>";
+    		echo "<p><b>Das Land ".$country_name[$land]." wurde mit ".$counter." PCs gefÃ¼llt!<br />".$fehler_counter++." PC's konnten nicht eingefÃ¼gt werden</b></p>";
 
     	}
 
@@ -198,16 +199,15 @@ for ($land=1;  $land<$i; $land++) {
 
     {
 
-      echo "<p>Leider konnte das Land nicht mit PCs gefüllt werden.<br><br>";	
+      echo "<p>Leider konnte das Land nicht mit PCs gefÃ¼llt werden.<br><br>";	
 
-      echo "Das kann daran liegen dass das Subnet bereits gefüllt wurde.<br />Sonst könnte es daran liegen dass MySQL nicht läuft oder die Tabellen nicht existieren.</p>";
+      echo "Das kann daran liegen dass das Subnet bereits gefÃ¼llt wurde.<br />Sonst kÃ¶nnte es daran liegen dass MySQL nicht lÃ¤uft oder die Tabellen nicht existieren.</p>";
 
     }
 
 }
 
 
-mysql_close();
 
 
 

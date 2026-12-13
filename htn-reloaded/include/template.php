@@ -27,8 +27,8 @@ public function __construct($path = '')
 }
 
 /**
-* replace() - Ersetzt platzhalter für includierte Files und Kommentaren
-* @param Str $str enthält der Template
+* replace() - Ersetzt platzhalter fÃ¼r includierte Files und Kommentaren
+* @param Str $str enthÃ¤lt der Template
 * @return String
 */
 protected function replace($str)
@@ -56,7 +56,7 @@ protected function replace($str)
   } // ende foreach
   $str = preg_replace("/".'{'."include=\"(.*)\"".'}'."/isUe", "file_get_contents(\$this->templateDir.'\\1'.'.'.'\\2'.'tpl')", $str);
  } // ende while
- // Kommentare löschen
+ // Kommentare lÃ¶schen
  $str = preg_replace("/".'\{\*'."(.*)".'\*\}'."/isUe", "", $str);
 
  $this->template=$str;
@@ -90,7 +90,7 @@ function replaceLanguage($lang)
 
 
 /**
-* getTpl() - Gibt den Template Inhalt zurück
+* getTpl() - Gibt den Template Inhalt zurÃ¼ck
 * @return String
 */
 public function getTpl()

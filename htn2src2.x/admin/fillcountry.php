@@ -1,4 +1,7 @@
-<?
+<?php
+$aip=''; # PHP 8: Variablen initialisieren
+# Wird nur von user.php?a=acp eingebunden, nie direkt aufgerufen
+if(!defined('IN_HTN') || !isset($usr['stat']) || $usr['stat']<1000) die('Hacking attempt');
 
 
 
@@ -10,9 +13,9 @@ FILLCOUNTRY by Schnitzel & sofalord from fillcountry by erazorlll
 
 Funktionen:
 
-Dieses Script füllt einfach eure Länder mit herrenlosen PCs die ihre Werte (CPU, Ram, usw.) durch den Zufall erhalten.
+Dieses Script fÃ¼llt einfach eure LÃ¤nder mit herrenlosen PCs die ihre Werte (CPU, Ram, usw.) durch den Zufall erhalten.
 
-Weiter können 0-Punkte oder 1024-Punkte PC's eingefügt werden
+Weiter kÃ¶nnen 0-Punkte oder 1024-Punkte PC's eingefÃ¼gt werden
 
 
 
@@ -22,9 +25,9 @@ History:
 
 <0.4>
 
-- implementierung der data/static/country_data.inc.php um alle länder mitreinzubekommen.
+- implementierung der data/static/country_data.inc.php um alle lÃ¤nder mitreinzubekommen.
 
-- $dateiname um nich jedem xbilibigen zugriff zu gewähren :D
+- $dateiname um nich jedem xbilibigen zugriff zu gewÃ¤hren :D
 
 
 
@@ -32,9 +35,9 @@ History:
 
 - alles in einem
 
-- pc's löschen rausgenommen
+- pc's lÃ¶schen rausgenommen
 
-- schnitzel random pc script verbessrung (abhängigkeiten)
+- schnitzel random pc script verbessrung (abhÃ¤ngigkeiten)
 
 
 
@@ -42,15 +45,15 @@ History:
 
 - yeah endlich ein gescheiter Auswahlbereich (Design, Aufbau)
 
-- Länder zu 25/50/75/100 Prozent füllen
+- LÃ¤nder zu 25/50/75/100 Prozent fÃ¼llen
 
-- PCs wieder löschen
+- PCs wieder lÃ¶schen
 
 - Bugfix
 
 
 
-- HiJack Abhängigkeits-Check bleibt noch ausgebaut (ist eh sehr sehr unwarscheinlich das ein PC alle Voraussetzungen erfüllt, vorher gewinn ich im Loto ;) )
+- HiJack AbhÃ¤ngigkeits-Check bleibt noch ausgebaut (ist eh sehr sehr unwarscheinlich das ein PC alle Voraussetzungen erfÃ¼llt, vorher gewinn ich im Loto ;) )
 
 
 
@@ -58,21 +61,21 @@ History:
 
 - Punkte werden gleich mitberechnet
 
-- HiJack Abhängigkeits-Check erstmal wieder ausgebaut (kommt in der nächsten Version)
+- HiJack AbhÃ¤ngigkeits-Check erstmal wieder ausgebaut (kommt in der nÃ¤chsten Version)
 
-- 2 Variablen verändert
+- 2 Variablen verÃ¤ndert
 
-- Kommentare hinzugefügt
+- Kommentare hinzugefÃ¼gt
 
 
 
 <0.1>
 
-- IP-Überprüfung
+- IP-ÃœberprÃ¼fung
 
-- HiJack-Prüfung (MalwareKit ausgebaut? Cpu? Ram? usw.)
+- HiJack-PrÃ¼fung (MalwareKit ausgebaut? Cpu? Ram? usw.)
 
-- 2 Extra-Dateien für 0-Punkte und 1024-Punkte PCs
+- 2 Extra-Dateien fÃ¼r 0-Punkte und 1024-Punkte PCs
 
 
 
@@ -96,17 +99,16 @@ if ($usr['stat']<100)
 
 include('data/static/country_data.inc.php');
 
-mysql_connect($db_host, $db_username, $db_password);
 
-mysql_select_db(dbname($server));
+db_select_db(dbname($server));
 
 mt_srand();
 
-#<------------ den ganzen Ländern die IPs zuweisen------------>
+#<------------ den ganzen LÃ¤ndern die IPs zuweisen------------>
 
-if($_POST['name']) {
+if(($_POST['name'] ?? '')) {
 
-$aip = $countrys[$_POST['name']]['subnet'];
+$aip = $countrys[($_POST['name'] ?? '')]['subnet'];
 
 }
 
@@ -114,27 +116,27 @@ $aip = $countrys[$_POST['name']]['subnet'];
 
 
 
-if ($_POST['delja'] == "1") {
+if (($_POST['delja'] ?? '') == "1") {
 
 
 
-mysql_query("DELETE FROM pcs WHERE owner = '0' AND owner_name = ''");
+db_query("DELETE FROM pcs WHERE owner = '0' AND owner_name = ''");
 
 
 
-    $num3 = mysql_affected_rows();
+    $num3 = db_affected_rows();
 
       if ($num3>0)
 
-         echo "<p><b>Alle herrenlosen PCs wurden gelöscht!</b><br /></p>";
+         echo "<p><b>Alle herrenlosen PCs wurden gelÃ¶scht!</b><br /></p>";
 
       else
 
       {
 
-      echo "<p>Leider konnten die PC's nicht gelösch worden.<br><br>";	
+      echo "<p>Leider konnten die PC's nicht gelÃ¶sch worden.<br><br>";	
 
-      echo "Das kann daran liegen dass das Subnet bereits leer sind.<br />Sonst könnte es daran liegen dass MySQL nicht läuft oder die Tabellen nicht existieren.<a href=\"$dateiname\">Zurück</a></p>";
+      echo "Das kann daran liegen dass das Subnet bereits leer sind.<br />Sonst kÃ¶nnte es daran liegen dass MySQL nicht lÃ¤uft oder die Tabellen nicht existieren.<a href=\"$dateiname\">ZurÃ¼ck</a></p>";
 
       }
 
@@ -142,11 +144,11 @@ mysql_query("DELETE FROM pcs WHERE owner = '0' AND owner_name = ''");
 
 elseif ($aip>0) {
 
-    $land = $_POST['name'];
+    $land = ($_POST['name'] ?? '');
 
 
 
-    for ($cip=1; $cip<=$_POST['bip']; $cip++)
+    for ($cip=1; $cip<=($_POST['bip'] ?? ''); $cip++)
 
     {
 	  $cipneu = mt_rand() % 255 + 1;
@@ -252,7 +254,7 @@ elseif ($aip>0) {
 
       $sqlab  = "select id from pcs WHERE ip = '$lip'";
 
-      $res = @mysql_num_rows(mysql_db_query(dbname($server), $sqlab));
+      $res = @db_num_rows(db_db_query(dbname($server), $sqlab));
 		
     	if (file_exists("./data/newround.txt"))
 	{
@@ -267,19 +269,19 @@ elseif ($aip>0) {
 
       {
 
-          if($_POST['pc_art'] == "0") {  ## 0 pkt pc
+          if(($_POST['pc_art'] ?? '') == "0") {  ## 0 pkt pc
 
             $sql="INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points)values('NoName', '$lip', '', '', '0', '0', '', '1', '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '1000', '$starttime', '$land', '0')";
 
           }
 
-          if($_POST['pc_art'] == "512") { ## zufall pc
+          if(($_POST['pc_art'] ?? '') == "512") { ## zufall pc
 
             $sql="INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points) values ('NoName', '$lip', '', '', '0', '0', '', '$cpurand', '$ramrand', '$lanrand', '$moneyrand', '$bucksbunkerrand', '$onlinewerbungrand', '$dialerrand', '$auktionsbetrugrand', '$bankhackrand', '$firewallrand', '$malwarerand', '$antivirusrand', '$IDSrand', '$ipspoofingrand', '$hjrand', '$sdkrand', '$trojanerrand', '$crand', '$starttime', '$land', '$ppc')";
 
           }
 
-          if($_POST['pc_art'] == "1024") { ## 1024 pkt pc
+          if(($_POST['pc_art'] ?? '') == "1024") { ## 1024 pkt pc
 
             $sql="INSERT INTO pcs(name, ip, owner, owner_name, owner_points, owner_cluster, owner_cluster_code, cpu, ram, lan, mm, bb, ads, dialer, auctions, bankhack, fw, mk, av, ids, ips, rh, sdk, trojan, credits, lmupd, country, points) values ('NoName', '$lip', '', '', '0', '0', '', '21', '9', '10', '10', '10', '10', '5', '5', '5', '10', '10', '10', '10', '10', '10', '5', '5', '130000', '$starttime', '$land', '1024')";
 
@@ -292,7 +294,7 @@ elseif ($aip>0) {
           	$counter++;
 
           } else {
-	echo mysql_error();
+	echo db_error();
           	$fehler_counter++;
 
           }
@@ -317,7 +319,7 @@ elseif ($aip>0) {
 
     	{
 
-    		echo "<p><b>Das Land ".$countrys[$land]['name']." wurde mit ".$counter." PCs gefüllt!</b><br /></p>";
+    		echo "<p><b>Das Land ".$countrys[$land]['name']." wurde mit ".$counter." PCs gefÃ¼llt!</b><br /></p>";
 
     	}
 
@@ -325,7 +327,7 @@ elseif ($aip>0) {
 
     	{
 
-    		echo "<p><b>Das Land ".$countrys[$land]['name']." wurde mit ".$counter." PCs gefüllt!<br />".$fehler_counter++." PC's konnten nicht eingefügt werden</b></p>";
+    		echo "<p><b>Das Land ".$countrys[$land]['name']." wurde mit ".$counter." PCs gefÃ¼llt!<br />".$fehler_counter++." PC's konnten nicht eingefÃ¼gt werden</b></p>";
 
     	}
 
@@ -337,9 +339,9 @@ elseif ($aip>0) {
 
     {
 
-      echo "<p>Leider konnte das Land nicht mit PCs gefüllt werden.<br><br>";	
+      echo "<p>Leider konnte das Land nicht mit PCs gefÃ¼llt werden.<br><br>";	
 
-      echo "Das kann daran liegen dass das Subnet bereits gefüllt wurde.<br />Sonst könnte es daran liegen dass MySQL nicht läuft oder die Tabellen nicht existieren.</p>";
+      echo "Das kann daran liegen dass das Subnet bereits gefÃ¼llt wurde.<br />Sonst kÃ¶nnte es daran liegen dass MySQL nicht lÃ¤uft oder die Tabellen nicht existieren.</p>";
 
     }
 
@@ -349,13 +351,13 @@ elseif ($aip>0) {
 
 echo'
 
-<div id="settings-settings"><h3>Subnetze füllen</h3>
+<div id="settings-settings"><h3>Subnetze fÃ¼llen</h3>
 
 <p>
 
 <form action="user.php" method="POST">
 
-<p><b>Wählen sie ein Land aus:</b></p>';
+<p><b>WÃ¤hlen sie ein Land aus:</b></p>';
 
 
 
@@ -365,7 +367,7 @@ echo'
 
 echo '<p><select size="1" name="name">';
 
-while (list ($key) = each ($countrys)) {
+foreach($countrys as $key=>$_each_val) {
 
    echo'<option value="'.$countrys[$key]['id'].'">'.$countrys[$key]['name'].'</option>';
 
@@ -377,7 +379,7 @@ echo'
 
 
 
-    <p><b>Welche Art von PC\'s sollen aufgefüllt werden?</b></p>
+    <p><b>Welche Art von PC\'s sollen aufgefÃ¼llt werden?</b></p>
 
     <p>
 
@@ -393,7 +395,7 @@ echo'
 
   <p>
 
-  <p><b>Wie viel Prozent sollen gefüllt werden?</b></p>
+  <p><b>Wie viel Prozent sollen gefÃ¼llt werden?</b></p>
 
   <p><select size="1" name="bip">
 
@@ -411,7 +413,7 @@ echo'
 
 <input type="hidden" name="sid" value='.$sid.'>
 
-  <p><input type="submit" value="F&uuml;llen" name="aschick"><input type="reset" value="Zurücksetzen" name="B2"></p>
+  <p><input type="submit" value="F&uuml;llen" name="aschick"><input type="reset" value="ZurÃ¼cksetzen" name="B2"></p>
 
 </form>
 
@@ -428,13 +430,13 @@ echo'
 
 <input type="hidden" name="sid" value='.$sid.'>
 
-<p><b>Willst du alle herrenlosen PCs löschen?</b></p>
+<p><b>Willst du alle herrenlosen PCs lÃ¶schen?</b></p>
 
 
 
 <p><input type="radio" value="1" name="delja">Ja<br /></p>
 
-<p><input type="submit" value="L&ouml;schen" name="baschick"><input type="reset" value="Zurücksetzen" name="B3"></form></p></div>
+<p><input type="submit" value="L&ouml;schen" name="baschick"><input type="reset" value="ZurÃ¼cksetzen" name="B3"></form></p></div>
 
 ';
 
@@ -442,7 +444,6 @@ echo'
 
 
 
-mysql_close();
 
 
 

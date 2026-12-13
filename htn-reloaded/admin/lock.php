@@ -6,17 +6,17 @@ if ( !defined('IN_HTN') )
 // User Sperren
 $error="";$ok="";$grund="";$locktime=""; 
 // Daten Abfragen wenn Formular abgeschickt wurde
-if (isset($_POST['submit']) && $_POST['submit'] == "Abschicken")
+if (isset($_POST['submit']) && ($_POST['submit'] ?? '') == "Abschicken")
 { 
- if (isset ($_POST['adminname']) && $_POST['adminname']!=""){$adminname=mysql_escape_string($_POST['adminname']);}	
-  else{$error.="Bitte das Feld Gesperrt von Ausfüllen.<br>";}
- if (isset ($_POST['username']) && $_POST['username']!=""){$username=mysql_escape_string($_POST['username']);}	
-  else{$error.="Bitte das Feld User Name Ausfüllen.<br>";}
- if (isset ($_POST['locktime']) && $_POST['locktime']!=""){$locktime=(int)(60*60*(mysql_escape_string($_POST['locktime'])));$locktime=(time()+$locktime);}
-  else{$error.="Bitte das Feld Dauer der Sperrung Ausfüllen.<br>Angaben in Stunden. 0 für Endlose Sperrung<br>";}
- if (isset ($_POST['grund']) && $_POST['grund']!=""){$grund=mysql_escape_string($_POST['grund']);}
-  else{$error.="Bitte das Feld Grund der Gesperrt Ausfüllen.<br>"; }
- if (isset ($_POST['lock']) && $_POST['lock']!=""){$lock=mysql_escape_string($_POST['lock']);}
+ if (isset ($_POST['adminname']) && ($_POST['adminname'] ?? '')!=""){$adminname=db_escape(($_POST['adminname'] ?? ''));}	
+  else{$error.="Bitte das Feld Gesperrt von AusfÃ¼llen.<br>";}
+ if (isset ($_POST['username']) && ($_POST['username'] ?? '')!=""){$username=db_escape(($_POST['username'] ?? ''));}	
+  else{$error.="Bitte das Feld User Name AusfÃ¼llen.<br>";}
+ if (isset ($_POST['locktime']) && ($_POST['locktime'] ?? '')!=""){$locktime=(int)(60*60*(db_escape(($_POST['locktime'] ?? ''))));$locktime=(time()+$locktime);}
+  else{$error.="Bitte das Feld Dauer der Sperrung AusfÃ¼llen.<br>Angaben in Stunden. 0 fÃ¼r Endlose Sperrung<br>";}
+ if (isset ($_POST['grund']) && ($_POST['grund'] ?? '')!=""){$grund=db_escape(($_POST['grund'] ?? ''));}
+  else{$error.="Bitte das Feld Grund der Gesperrt AusfÃ¼llen.<br>"; }
+ if (isset ($_POST['lock']) && ($_POST['lock'] ?? '')!=""){$lock=db_escape(($_POST['lock'] ?? ''));}
    	
  if ($lock=="no" && $username!=""){$error="";}
  if ($error=="")
@@ -38,17 +38,17 @@ if (isset($_POST['submit']) && $_POST['submit'] == "Abschicken")
 
  <FORM action="index.php?m=lock&amp;sid=<?=$sid;?>" method="post" class="lock"> 
   <label>Gesperrt von</label>
-  <INPUT name="adminname" size="15" value="<?if (isset($adminname)){echo htmlentities($adminname);}?>"maxlength="60"><br>
+  <INPUT name="adminname" size="15" value="<?php if (isset($adminname)){echo htmlentities($adminname);}?>"maxlength="60"><br>
   <label class="lock">User Name</label>
   <INPUT name="username" size="15" maxlength="60">
   <label>Dauer der Sperrung</label>
   <INPUT name="locktime" size="5" maxlength="60"><br>
   <label>Grund der Sperrung</label><br>
-  <TEXTAREA name="grund" rows="5" cols="45" wrap="virtual"><?
+  <TEXTAREA name="grund" rows="5" cols="45" wrap="virtual"><?php 
   if (isset($grund)){echo htmlentities($grund);}?></TEXTAREA><br>
   <INPUT type="radio" name="lock" value="yes" checked>Sperren
   <INPUT type="radio" name="lock" value="no">Aufheben<br>
-  <INPUT type="reset" value="Löschen">
+  <INPUT type="reset" value="LÃ¶schen">
   <INPUT type="submit" name="submit" value="Abschicken">
  </FORM>
 

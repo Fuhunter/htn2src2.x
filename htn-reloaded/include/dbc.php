@@ -13,12 +13,14 @@ class dbc
             return $database_name;
         }
     }
+
     public function db_select($name)
     {
-        $r = mysql_select_db($name);
-        if (mysql_error() != '' || $r == false)
+        $r = db_select_db($name);
+        if ($r == false)
         {
-            die('Fehler beim Auswaehlen der DB:<br />' . mysql_error());
+            error_log('HTN: cannot select database ' . $name . ': ' . db_error());
+            die('Fehler beim Auswaehlen der DB!');
         }
         return $r;
     }
@@ -27,15 +29,16 @@ class dbc
     {
         global $_query_cnt;
 
-        $r = mysql_query($q);
-        $_query_cnt++;
-        if (mysql_error() != '')
+        $r = db_raw_query($q);
+        $_query_cnt = (int)$_query_cnt + 1;
+        if ($r === false)
         {
-            die('<tt>' . $q . '</tt><br />caused an error:<br />' . mysql_error());
+            error_log('HTN SQL error: ' . db_error() . ' in query: ' . $q);
+            if (defined('HTN_DEBUG') && HTN_DEBUG)
+                die('<tt>' . htmlspecialchars($q) . '</tt><br />caused an error:<br />' . htmlspecialchars(db_error()));
+            die('Datenbankfehler! Bitte nochmal probieren.');
         }
         return $r;
     }
 
 }
-
-?>

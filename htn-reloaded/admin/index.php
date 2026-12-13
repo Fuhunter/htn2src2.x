@@ -1,18 +1,10 @@
 <?php
-error_reporting(E_ALL);
-session_start();
 define('IN_HTN', 1);
-// Prüfen ob Berechtig ist
-if (!isset($_SESSION['level']) || $_SESSION['level'] !=5){ exit();}
-// Game sid holen
-if(isset($_GET['sid'])){$sid = $_GET['sid'];}
+// Session-ID und Berechtigung (level >= 5) werden in gres.php geprÃ¼ft
+include_once(__DIR__ . '/gres.php');
+include_once(__DIR__ . '/layout.php');
 
-include_once('gres.php');
-include_once('layout.php');
-
-//Standart Menü Ausgeben
+//Standart MenÃ¼ Ausgeben
 createlayout_top('Administration');
-include_once('content.php');
+include_once(__DIR__ . '/content.php');
 createlayout_bottom();
-
-

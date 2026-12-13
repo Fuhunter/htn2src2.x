@@ -6,22 +6,22 @@ include('ingame.php');
 
 if((int)$usr['stat']<10) { header('HTTP/1.0 404 Not Found'); exit; }
 
-$action=$_REQUEST['page'];
-if($action=='') $action=$_REQUEST['mode'];
-if($action=='') $action=$_REQUEST['action'];
-if($action=='') $action=$_REQUEST['a'];
-if($action=='') $action=$_REQUEST['m'];
+$action=($_REQUEST['page'] ?? '');
+if($action=='') $action=($_REQUEST['mode'] ?? '');
+if($action=='') $action=($_REQUEST['action'] ?? '');
+if($action=='') $action=($_REQUEST['a'] ?? '');
+if($action=='') $action=($_REQUEST['m'] ?? '');
 
 switch($action) {
 case 'file':  // ----------------------------------- FILE --------------------------------
 
-switch($_REQUEST['type']) {
-case 'pc': $dat=getpc($_REQUEST['id']); break;
-case 'user': $dat=getuser($_REQUEST['id']); break;
-case 'cluster': $dat=getcluster($_REQUEST['id']); break;
+switch(($_REQUEST['type'] ?? '')) {
+case 'pc': $dat=getpc(($_REQUEST['id'] ?? '')); break;
+case 'user': $dat=getuser(($_REQUEST['id'] ?? '')); break;
+case 'cluster': $dat=getcluster(($_REQUEST['id'] ?? '')); break;
 }
 
-$title='htn_server'.$server.'.'.$_REQUEST['type'].'s.'.$dat['id'];
+$title='htn_server'.$server.'.'.($_REQUEST['type'] ?? '').'s.'.$dat['id'];
 
 if($usr['stat']==1000) $hw='Du bist Administrator und darfst alles ansehen und &auml;ndern!'; else $hw='Du darfst dir alles angucken, aber nichts &auml;ndern!';
 
@@ -48,13 +48,13 @@ echo '<div class="content" id="secret">
 '.$notif.'
 <h3>'.$title.'</h3>
 <p>'.$hw.'</p><br />
-<form action="secret.php?a=save&amp;sid='.$sid.'&amp;type='.$_REQUEST['type'].'&amp;id='.$_REQUEST['id'].'" method="post">
+<form action="secret.php?a=save&amp;sid='.$sid.'&amp;type='.($_REQUEST['type'] ?? '').'&amp;id='.($_REQUEST['id'] ?? '').'" method="post">
 <table>
 <tr><th>ID</th><th>Wert</th><th>Erkl&auml;rung</th></tr>';
 
-while(list($bez,$val)=each($dat)) {
+foreach($dat as $bez=>$val) {
   echo '<tr>';
-  $val=htmlspecialchars($val);
+  $val=htmlspecialchars((string)$val);
   echo '<th>'.$bez.'</th>';
   if($usr['stat']==1000) {
     echo '<td>';
@@ -99,17 +99,17 @@ break;
 
 case 'save':  // ----------------------------------- SAVE --------------------------------
 if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
-switch($_REQUEST[type]) {
-case 'pc': savepc($_REQUEST['id'],$_POST); break;
-case 'user': saveuser($_REQUEST['id'],$_POST); break;
-case 'cluster': savecluster($_REQUEST['id'],$_POST); break;
+switch(($_REQUEST['type'] ?? '')) {
+case 'pc': savepc(($_REQUEST['id'] ?? ''),$_POST); break;
+case 'user': saveuser(($_REQUEST['id'] ?? ''),$_POST); break;
+case 'cluster': savecluster(($_REQUEST['id'] ?? ''),$_POST); break;
 }
-header('Location: secret.php?sid='.$sid.'&mode=file&type='.$_REQUEST['type'].'&id='.$_REQUEST['id'].'&ok=GESPEICHERT');
+header('Location: secret.php?sid='.$sid.'&mode=file&type='.($_REQUEST['type'] ?? '').'&id='.($_REQUEST['id'] ?? '').'&ok=GESPEICHERT');
 break;
 
 
 case 'cboard': // ----------------------------------- CBOARD --------------------------------
-$cix=$_REQUEST['id'];
+$cix=($_REQUEST['id'] ?? '');
 if($cix==18) { simple_message('Nix gibts!'); exit; }
 $cluster=getcluster($cix);
 if($cluster==false) exit;
@@ -118,10 +118,10 @@ createlayout_top('HackTheNet - FREMDES Board');
 echo '<div id="cluster-board" class="content">';
 echo '<h2>FREMDES Board</h2>';
 
-switch($_REQUEST['board']) {
+switch(($_REQUEST['board'] ?? '')) {
 case 'showthread':
 
-$id=(double)$_REQUEST['threadid'];
+$id=(float)($_REQUEST['threadid'] ?? '');
 
 function show_beitrag($data) {
   global $STYLESHEET,$DATADIR,$sid;
@@ -137,12 +137,12 @@ echo '<table>
 </table><br />';
 }
 
-$result=db_query('SELECT * FROM cboards WHERE thread LIKE \''.mysql_escape_string($id).'\'');
-if(mysql_num_rows($result)>0) {
+$result=db_query('SELECT * FROM cboards WHERE thread LIKE \''.db_escape($id).'\'');
+if(db_num_rows($result)>0) {
   settype($a,'array');
-  show_beitrag(mysql_fetch_assoc($result));
-  $result=db_query('SELECT * FROM cboards WHERE relative LIKE \''.mysql_escape_string($id).'\' ORDER BY time ASC;');
-  while($data=mysql_fetch_assoc($result)):
+  show_beitrag(db_fetch_assoc($result));
+  $result=db_query('SELECT * FROM cboards WHERE relative LIKE \''.db_escape($id).'\' ORDER BY time ASC;');
+  while($data=db_fetch_assoc($result)):
     show_beitrag($data);
   endwhile;
   foreach($a as $item) show_beitrag($item);
@@ -161,16 +161,16 @@ echo '<tr class=head><td><b>Titel</b></td><td><b>Autor</b></td><td><b>Datum</b><
 echo '</tr>';
 
 $output='';
-$result=db_query('SELECT * FROM cboards WHERE cluster LIKE \''.mysql_escape_string($cix).'\' AND box LIKE \''.mysql_escape_string($boxid).'\' AND relative LIKE \'-1\' ORDER BY time ASC;');
-$cnt=mysql_num_rows($result);
-while($data=mysql_fetch_assoc($result)):
+$result=db_query('SELECT * FROM cboards WHERE cluster LIKE \''.db_escape($cix).'\' AND box LIKE \''.db_escape($boxid).'\' AND relative LIKE \'-1\' ORDER BY time ASC;');
+$cnt=db_num_rows($result);
+while($data=db_fetch_assoc($result)):
   $tmp='';
-  $r=db_query('SELECT * FROM cboards WHERE cluster LIKE \''.mysql_escape_string($cix).'\' AND relative LIKE \''.mysql_escape_string($data['thread']).'\' ORDER BY time ASC;');
-  $aws=mysql_num_rows($r);
+  $r=db_query('SELECT * FROM cboards WHERE cluster LIKE \''.db_escape($cix).'\' AND relative LIKE \''.db_escape($data['thread']).'\' ORDER BY time ASC;');
+  $aws=db_num_rows($r);
   if($aws>0) {
-    $lastm_usr['id']=mysql_result($r,$aws-1,'user');
-    $lastm_usr['name']=mysql_result($r,$aws-1,'user_name'); #=getuser(mysql_result($r,$aws-1,'user'),'id');
-    $lastm_time=mysql_result($r,$aws-1,'time');
+    $lastm_usr['id']=db_result($r,$aws-1,'user');
+    $lastm_usr['name']=db_result($r,$aws-1,'user_name'); #=getuser(mysql_result($r,$aws-1,'user'),'id');
+    $lastm_time=db_result($r,$aws-1,'time');
   } else $lastm_time=$data['time'];
 
   $tmp.='<tr class=greytr style="font-size:8pt;">';
@@ -208,9 +208,9 @@ case 'news':  // ----------------------------------- News ----------------------
 if($usr['stat']<100) { simple_message('Das darf nur der KING!'); }
 else {
   createlayout_top('Admin');
-  if ($_GET['b']=="add") {
-    if ($_POST['submit']=="") {
-      echo "<form action=\"secret.php?a=news&b=add&sid=".$sid."\" method=\"post\"><h3>News ändern</h3>
+  if (($_GET['b'] ?? '')=="add") {
+    if (($_POST['submit'] ?? '')=="") {
+      echo "<form action=\"secret.php?a=news&b=add&sid=".$sid."\" method=\"post\"><h3>News Ã¤ndern</h3>
             <table>
             <tr><th>Username:</th><td><a href=\"user.php?a=info&amp;user=".$usrid."&amp;sid=".$sid."\">".$usr['name']."</a></td></tr>
             <tr><th>Titel:</th><td><input type=\"text\" name=\"titel\" maxlength=\"40\" size=\"40\"></td></tr>
@@ -225,29 +225,29 @@ else {
             <tr><th>&nbsp;</th><td><input type=\"submit\" name=\"submit\" value=\" Weiter \"></td>
             </table></form>";
     } else {
-      if ($_POST['url1']=="" && $_POST['link1']!="") { $_POST['url1']==""; $_POST['link1']==""; }
-      if ($_POST['url1']!="" && $_POST['link1']=="") { $_POST['url1']==""; $_POST['link1']=="".$_POST['url1'].""; }
-      if ($_POST['url2']=="" && $_POST['link2']!="") { $_POST['url2']==""; $_POST['link2']==""; }
-      if ($_POST['url2']!="" && $_POST['link2']=="") { $_POST['url2']==""; $_POST['link2']=="".$_POST['url2'].""; }
-      if ($_POST['url3']=="" && $_POST['link3']!="") { $_POST['url3']==""; $_POST['link3']==""; }
-      if ($_POST['url3']!="" && $_POST['link3']=="") { $_POST['url3']==""; $_POST['link3']=="".$_POST['url3'].""; }
-      mysql_query('INSERT INTO news(`id`, `time`, `autor`, `autor_id`, `title`, `kategorie`, `url1`, `link1`, `url2`, `link2`, `url3`, `link3`, `text`) VALUES("", "'.time().'", "'.$usr['name'].'", "'.$usrid.'", "'.mysql_escape_string($_POST['titel']).'", "'.mysql_escape_string($_POST['kategorie']).'", "'.mysql_escape_string($_POST['url1']).'", "'.mysql_escape_string($_POST['link1']).'", "'.mysql_escape_string($_POST['url2']).'", "'.mysql_escape_string($_POST['link2']).'", "'.mysql_escape_string($_POST['url3']).'", "'.mysql_escape_string($_POST['link3']).'", "'.mysql_escape_string($_POST['text']).'")');
-      echo '<div class=content><h2>Admin</h2><br>News wurde hinzugefügt.</div>';
+      if (($_POST['url1'] ?? '')=="" && ($_POST['link1'] ?? '')!="") { ($_POST['url1'] ?? '')==""; ($_POST['link1'] ?? '')==""; }
+      if (($_POST['url1'] ?? '')!="" && ($_POST['link1'] ?? '')=="") { ($_POST['url1'] ?? '')==""; ($_POST['link1'] ?? '')=="".($_POST['url1'] ?? '').""; }
+      if (($_POST['url2'] ?? '')=="" && ($_POST['link2'] ?? '')!="") { ($_POST['url2'] ?? '')==""; ($_POST['link2'] ?? '')==""; }
+      if (($_POST['url2'] ?? '')!="" && ($_POST['link2'] ?? '')=="") { ($_POST['url2'] ?? '')==""; ($_POST['link2'] ?? '')=="".($_POST['url2'] ?? '').""; }
+      if (($_POST['url3'] ?? '')=="" && ($_POST['link3'] ?? '')!="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==""; }
+      if (($_POST['url3'] ?? '')!="" && ($_POST['link3'] ?? '')=="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')=="".($_POST['url3'] ?? '').""; }
+      db_raw_query('INSERT INTO news(`id`, `time`, `autor`, `autor_id`, `title`, `kategorie`, `url1`, `link1`, `url2`, `link2`, `url3`, `link3`, `text`) VALUES("", "'.time().'", "'.$usr['name'].'", "'.$usrid.'", "'.db_escape(($_POST['titel'] ?? '')).'", "'.db_escape(($_POST['kategorie'] ?? '')).'", "'.db_escape(($_POST['url1'] ?? '')).'", "'.db_escape(($_POST['link1'] ?? '')).'", "'.db_escape(($_POST['url2'] ?? '')).'", "'.db_escape(($_POST['link2'] ?? '')).'", "'.db_escape(($_POST['url3'] ?? '')).'", "'.db_escape(($_POST['link3'] ?? '')).'", "'.db_escape(($_POST['text'] ?? '')).'")');
+      echo '<div class=content><h2>Admin</h2><br>News wurde hinzugefÃ¼gt.</div>';
     }
   }
-  if ($_GET['b']=="del" || $_GET['b']=="edit") {
-    $newsid=$_GET['id'];
+  if (($_GET['b'] ?? '')=="del" || ($_GET['b'] ?? '')=="edit") {
+    $newsid=($_GET['id'] ?? '');
     if ($newsid=="") { $newsid=1; }
     if (!is_numeric($newsid)) { echo 'hacking attempt.'; exit(); }
     $news=getNews($newsid);
     if ($news!=false) {
-      if ($_GET['b']=="del") {
-        mysql_query('DELETE FROM news WHERE id='.$news['id']); mysql_query('DELETE FROM news_comment WHERE news_id='.$news['id']);
-        echo '<div class=content><h2>Admin</h2><br>News wurde gelöscht.</div>';
+      if (($_GET['b'] ?? '')=="del") {
+        db_raw_query('DELETE FROM news WHERE id='.$news['id']); db_raw_query('DELETE FROM news_comment WHERE news_id='.$news['id']);
+        echo '<div class=content><h2>Admin</h2><br>News wurde gelÃ¶scht.</div>';
       }
-      if ($_GET['b']=="edit") {
-        if ($_POST['submit']=="") {
-          echo "<form action=\"secret.php?a=news&b=edit&id=".$newsid."&sid=".$sid."\" method=\"post\"><h3>News ändern</h3>
+      if (($_GET['b'] ?? '')=="edit") {
+        if (($_POST['submit'] ?? '')=="") {
+          echo "<form action=\"secret.php?a=news&b=edit&id=".$newsid."&sid=".$sid."\" method=\"post\"><h3>News Ã¤ndern</h3>
                 <table>
                 <tr><th>Username:</th><td><a href=\"user.php?a=info&amp;user=".$usrid."&amp;sid=".$sid."\">".$news['autor']."</a></td></tr>
                 <tr><th>Titel:</th><td><input type=\"text\" name=\"titel\" maxlength=\"40\" value=\"".$news['title']."\" size=\"40\"></td></tr>
@@ -262,15 +262,15 @@ else {
                 <tr><th>&nbsp;</th><td><input type=\"submit\" name=\"submit\" value=\" Weiter \"></td>
                 </table></form>";
         } else {
-          if ($_POST['url1']=="" && $_POST['link1']!="") { $_POST['url1']==""; $_POST['link1']==""; }
-          if ($_POST['url1']!="" && $_POST['link1']=="") { $_POST['url1']==""; $_POST['link1']==$_POST['url1']; }
-          if ($_POST['url2']=="" && $_POST['link2']!="") { $_POST['url2']==""; $_POST['link2']==""; }
-          if ($_POST['url2']!="" && $_POST['link2']=="") { $_POST['url2']==""; $_POST['link2']==$_POST['url2']; }
-          if ($_POST['url3']=="" && $_POST['link3']!="") { $_POST['url3']==""; $_POST['link3']==""; }
-          if ($_POST['url3']!="" && $_POST['link3']=="") { $_POST['url3']==""; $_POST['link3']==$_POST['url3']; }
+          if (($_POST['url1'] ?? '')=="" && ($_POST['link1'] ?? '')!="") { ($_POST['url1'] ?? '')==""; ($_POST['link1'] ?? '')==""; }
+          if (($_POST['url1'] ?? '')!="" && ($_POST['link1'] ?? '')=="") { ($_POST['url1'] ?? '')==""; ($_POST['link1'] ?? '')==($_POST['url1'] ?? ''); }
+          if (($_POST['url2'] ?? '')=="" && ($_POST['link2'] ?? '')!="") { ($_POST['url2'] ?? '')==""; ($_POST['link2'] ?? '')==""; }
+          if (($_POST['url2'] ?? '')!="" && ($_POST['link2'] ?? '')=="") { ($_POST['url2'] ?? '')==""; ($_POST['link2'] ?? '')==($_POST['url2'] ?? ''); }
+          if (($_POST['url3'] ?? '')=="" && ($_POST['link3'] ?? '')!="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==""; }
+          if (($_POST['url3'] ?? '')!="" && ($_POST['link3'] ?? '')=="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==($_POST['url3'] ?? ''); }
 
-          mysql_query('UPDATE news SET title="'.$_POST['titel'].'", kategorie="'.$_POST['kategorie'].'", url1="'.$_POST['url1'].'", link1="'.$_POST['link1'].'", url2="'.$_POST['url2'].'", link2="'.$_POST['link2'].'", url3="'.$_POST['url3'].'", link3="'.$_POST['link3'].'", text="'.$_POST['text'].'" WHERE id='.$_GET['id']);
-          echo '<div class=content><h2>Admin</h2><br>News wurde geändert.</div>';
+          db_raw_query('UPDATE news SET title="'.($_POST['titel'] ?? '').'", kategorie="'.($_POST['kategorie'] ?? '').'", url1="'.($_POST['url1'] ?? '').'", link1="'.($_POST['link1'] ?? '').'", url2="'.($_POST['url2'] ?? '').'", link2="'.($_POST['link2'] ?? '').'", url3="'.($_POST['url3'] ?? '').'", link3="'.($_POST['link3'] ?? '').'", text="'.($_POST['text'] ?? '').'" WHERE id='.($_GET['id'] ?? ''));
+          echo '<div class=content><h2>Admin</h2><br>News wurde geÃ¤ndert.</div>';
         }
       }
     } else { echo '<div class=content><h2>Admin</h2><br>News nicht vorhanden.</div>'; }
@@ -285,26 +285,26 @@ case 'newsc':  // ----------------------------------- News Kommentar -----------
 if($usr['stat']<100) { simple_message('Das darf nur der KING!'); }
 else {
   createlayout_top('Admin');
-  $cid=$_GET['id'];
+  $cid=($_GET['id'] ?? '');
   if (!is_numeric($cid)) { echo 'hacking attempt.'; exit(); }
-  $news=mysql_query('SELECT id FROM news_comment WHERE id='.$cid);
-  if (mysql_num_rows($news)>0) {
-    if ($_GET['b']=="del") {
-      mysql_query('DELETE FROM news_comment WHERE id='.$cid);
-      echo '<div class=content><h2>Admin</h2><br>Kommentar wurde gelöscht.</div>';
+  $news=db_raw_query('SELECT id FROM news_comment WHERE id='.$cid);
+  if (db_num_rows($news)>0) {
+    if (($_GET['b'] ?? '')=="del") {
+      db_raw_query('DELETE FROM news_comment WHERE id='.$cid);
+      echo '<div class=content><h2>Admin</h2><br>Kommentar wurde gelÃ¶scht.</div>';
     }
-    if ($_GET['b']=="edit") {
-      if ($_POST['submit']) {
+    if (($_GET['b'] ?? '')=="edit") {
+      if (($_POST['submit'] ?? '')) {
         $s='';
-        while(list($bez, $val)=each($_POST)) {
-          if ($bez!="submit") { $s.=mysql_escape_string($bez).'=\''.mysql_escape_string($val).'\','; }
+        foreach($_POST as $bez=>$val) {
+          if (in_array($bez, array('titel','text'), true)) { $s.='`'.$bez.'`=\''.db_escape($val).'\','; }
         }
         $s=trim($s,',');
-        if($s != '') mysql_query('UPDATE news_comment SET '.$s.' WHERE id=\''.mysql_escape_string($cid).'\'');
-        echo '<div class=content><h2>Admin</h2><br>Kommentar wurde geändert.</div>';
+        if($s != '') db_raw_query('UPDATE news_comment SET '.$s.' WHERE id=\''.db_escape($cid).'\'');
+        echo '<div class=content><h2>Admin</h2><br>Kommentar wurde geÃ¤ndert.</div>';
       } else {
-        $comment=mysql_fetch_assoc(mysql_query('SELECT * FROM news_comment WHERE id='.$cid));
-        echo "<form action=\"secret.php?a=newsc&b=edit&id=".$cid."&sid=".$sid."\" method=\"post\"><h3>Kommentare ändern</h3>
+        $comment=db_fetch_assoc(db_raw_query('SELECT * FROM news_comment WHERE id='.$cid));
+        echo "<form action=\"secret.php?a=newsc&b=edit&id=".$cid."&sid=".$sid."\" method=\"post\"><h3>Kommentare Ã¤ndern</h3>
               <table width=\"80%\">
               <tr><th>Username:</th><td><a href=\"user.php?a=info&amp;user=".$comment['autor_id']."&amp;sid=".$sid."\">".$comment['autor']."</a></td></tr>
               <tr><th>Titel:</th><td><input type=\"text\" name=\"titel\" maxlength=\"40\" value=\"".$comment['titel']."\" size=\"40\"></td></tr>
@@ -328,7 +328,7 @@ echo '<div class=content>
 <h3>User l&ouml;schen</h3>
 <b>Wenn du wirklich den Account l&ouml;schen willst, dann klick auf den Button!</b>
 <br /><form action="secret.php?a=delacc2&amp;sid='.$sid.'"  method="post">
-<input type=hidden name="user" value="'.$_REQUEST['user'].'">
+<input type=hidden name="user" value="'.($_REQUEST['user'] ?? '').'">
 <input type=submit value=" ACCOUNT L&Ouml;SCHEN ">
 </form>
 </div>';
@@ -337,34 +337,34 @@ break;
 
 case 'delacc2':  // ----------------------------------- DEL ACC 2 --------------------------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
-  $u=delete_account($_POST['user']);
-  db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\''.mysql_escape_string($u['id']).'\', payload=\''.mysql_escape_string($u['name'].' '.$u['email'].' deleted by '.$usr['name']).'\';');
+  $u=delete_account(($_POST['user'] ?? ''));
+  db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\''.db_escape($u['id']).'\', payload=\''.db_escape($u['name'].' '.$u['email'].' deleted by '.$usr['name']).'\';');
   simple_message('deleted');
-  mysql_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "delete", "'.$usrid.'", "deleted user '.$uid.'")');
+  db_raw_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "delete", "'.$usrid.'", "deleted user '.$uid.'")');
 break;
 
 case 'delockacc':  // ----------------------------------- LOCK ACC --------------------------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
-  $uid=(int)$_REQUEST['user'];
+  $uid=(int)($_REQUEST['user'] ?? '');
   setuserval('locked','',$uid);
   simple_message('delocked');
-  mysql_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "delock", "'.$usrid.'", "delocked user '.$uid.'")');
+  db_raw_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "delock", "'.$usrid.'", "delocked user '.$uid.'")');
 break;
 
 case 'lockacc2':  // ----------------------------------- LOCK ACC --------------------------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
-  $uid=(int)$_REQUEST['user'];
-  db_query('INSERT INTO logs SET type=\'lockuser\', usr_id=\''.mysql_escape_string($uid).'\', payload=\'locked by '.mysql_escape_string($usr[name]).'\';');
-  setuserval('locked',$_POST['grund'],$uid);
+  $uid=(int)($_REQUEST['user'] ?? '');
+  db_query('INSERT INTO logs SET type=\'lockuser\', usr_id=\''.db_escape($uid).'\', payload=\'locked by '.db_escape($usr['name']).'\';');
+  setuserval('locked',($_POST['grund'] ?? ''),$uid);
   simple_message('locked');
-  mysql_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "lock", "'.$usrid.'", "locked user '.$uid.'")');
+  db_raw_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "lock", "'.$usrid.'", "locked user '.$uid.'")');
 break;
 
 case 'lockacc': // ------------------------------------ LOCK ACC --------------------------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
   createlayout_top('Admin');
   echo '<table><tr><th>Grund:</th></tr>';
-  echo '<form action="secret.php?a=lockacc2&amp;sid='.$sid.'&amp;user='.$_GET['user'].'" method="post">';
+  echo '<form action="secret.php?a=lockacc2&amp;sid='.$sid.'&amp;user='.($_GET['user'] ?? '').'" method="post">';
   echo '<tr><td><input type="text" name="grund" size="20" maxlength="100"></td></tr>';
   echo '<tr><td><input type=submit value="Lock"></td></tr></table></form></div>';
   createlayout_bottom();
@@ -374,7 +374,7 @@ case 'warn': // ------------------------------------ VERWARNUNG ----------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
   createlayout_top('Admin');
   echo '<table><tr><th>Grund:</th></tr>';
-  echo '<form action="secret.php?a=warn2&amp;sid='.$sid.'&amp;user='.$_GET['user'].'" method="post">';
+  echo '<form action="secret.php?a=warn2&amp;sid='.$sid.'&amp;user='.($_GET['user'] ?? '').'" method="post">';
   echo '<tr><td><input type="text" name="grund" size="20" maxlength="100"></td></tr>';
   echo '<tr><td><input type=submit value="Warn"></td></tr></table></form></div>';
   createlayout_bottom();
@@ -382,42 +382,42 @@ break;
 
 case 'warn2': // ------------------------------------ VERWARNUNG --------------------------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
-  $uid=(int)$_REQUEST['user'];
-  $verwarnungenresult=mysql_query('SELECT verwarnung FROM `users` WHERE id=\''.$uid.'\'');
-  while($verwarnungen=mysql_fetch_array($verwarnungenresult)) {
+  $uid=(int)($_REQUEST['user'] ?? '');
+  $verwarnungenresult=db_raw_query('SELECT verwarnung FROM `users` WHERE id=\''.$uid.'\'');
+  while($verwarnungen=db_fetch_array($verwarnungenresult)) {
     $verwarnung=$verwarnungen['verwarnung'];
     $verwarnung++;
   }
-  db_query('UPDATE users SET verwarnung=\''.mysql_escape_string($verwarnung).'\' WHERE id=\''.$uid.'\'');
+  db_query('UPDATE users SET verwarnung=\''.db_escape($verwarnung).'\' WHERE id=\''.$uid.'\'');
   if ($verwarnung == "3") { db_query('UPDATE users SET locked=\'zuviele Verwarnungen\' WHERE id=\''.$uid.'\''); simple_message('warned and locked'); }
   else {
     simple_message('warned'); 
-    $newmails=mysql_fetch_assoc(db_query('SELECT newmail FROM users WHERE id='.$uid.' LIMIT 1'));
+    $newmails=db_fetch_assoc(db_query('SELECT newmail FROM users WHERE id='.$uid.' LIMIT 1'));
     $newmail=$newmails['newmail']; $newmail++;
     db_query('UPDATE users SET newmail='.$newmail.' WHERE id='.$uid); 
-    db_query('INSERT INTO sysmsgs(`msg`, `user`, `time`, `text`, `xread`) VALUES("", '.$uid.', '.time().', "Du hast soeben eine Verwarnung erhalten. Grund dafür: '.$_POST['grund'].'", "no")');
+    db_query('INSERT INTO sysmsgs(`msg`, `user`, `time`, `text`, `xread`) VALUES("", '.$uid.', '.time().', "Du hast soeben eine Verwarnung erhalten. Grund dafÃ¼r: '.($_POST['grund'] ?? '').'", "no")');
   }
   db_query("INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES(\"\", \"warn\", ".$usrid.", \"warned user ".$uid."\")");
 break;
 
 case 'dewarn': // ------------------------------------ VERWARNUNG --------------------------------
   if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
-  $uid=(int)$_REQUEST['user'];
-  $verwarnungenresult=mysql_query('SELECT verwarnung FROM `users` WHERE id=\''.$uid.'\'');
-  while($verwarnungen=mysql_fetch_array($verwarnungenresult)) {
+  $uid=(int)($_REQUEST['user'] ?? '');
+  $verwarnungenresult=db_raw_query('SELECT verwarnung FROM `users` WHERE id=\''.$uid.'\'');
+  while($verwarnungen=db_fetch_array($verwarnungenresult)) {
     $verwarnung=$verwarnungen['verwarnung'];
     $verwarnung--;
   }
-  db_query('UPDATE users SET verwarnung=\''.mysql_escape_string($verwarnung).'\' WHERE id=\''.$uid.'\'');
+  db_query('UPDATE users SET verwarnung=\''.db_escape($verwarnung).'\' WHERE id=\''.$uid.'\'');
   if ($verwarnung == "2") { db_query('UPDATE users SET locked=\'\' WHERE id=\''.$uid.'\''); simple_message('dewarned and delocked'); }
   else { 
     simple_message('dewarned');
-    $newmails=mysql_fetch_array(mysql_query('SELECT newmail FROM users WHERE id='.$uid));
+    $newmails=db_fetch_array(db_raw_query('SELECT newmail FROM users WHERE id='.$uid));
     $newmail=$newmails['newmail']; $newmail++;
-    mysql_query('UPDATE users SET newmail='.$newmail.' WHERE id='.$uid); 
-    mysql_query('INSERT INTO sysmsgs(`msg`, `user`, `time`, `text`, `xread`) VALUES("", '.$uid.', '.time().', "Dir wurde soeben eine Verwarnung gelöscht.", "no")'); 
+    db_raw_query('UPDATE users SET newmail='.$newmail.' WHERE id='.$uid); 
+    db_raw_query('INSERT INTO sysmsgs(`msg`, `user`, `time`, `text`, `xread`) VALUES("", '.$uid.', '.time().', "Dir wurde soeben eine Verwarnung gelÃ¶scht.", "no")'); 
   }
-  mysql_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "dewarn", "'.$usrid.'", "dewarned user '.$uid.'")');
+  db_raw_query('INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES("", "dewarn", "'.$usrid.'", "dewarned user '.$uid.'")');
 break;
 
 case 'inactives':
@@ -427,9 +427,9 @@ createlayout_top();
 $z=0;
 $ts=mktime(0,0,0,7,13,2004);
 echo 'seit '.nicetime($ts).' haben sich <strong>';
-$r=db_query('SELECT * FROM users WHERE login_time < \''.mysql_escape_string($ts).'\';');
+$r=db_query('SELECT * FROM users WHERE login_time < \''.db_escape($ts).'\';');
 #$r=db_query('SELECT * FROM users WHERE locked=\'yes\';');
-echo mysql_num_rows($r).'</strong> User nicht mehr eingeloggt!<br>';
+echo db_num_rows($r).'</strong> User nicht mehr eingeloggt!<br>';
 
 EXIT;
 
@@ -437,12 +437,12 @@ set_time_limit(600);
 ignore_user_abort(0);
 
 
-while($data=mysql_fetch_assoc($r)):
-  /*mail($data['email'], 'Dein HackTheNet-Account wird bald gelöscht!',
+while($data=db_fetch_assoc($r)):
+  /*mail($data['email'], 'Dein HackTheNet-Account wird bald gelÃ¶scht!',
   'Hallo '.$data[name].'!'.LF.'Du hast dich in deinen Account des browserbasierten Online-Spiels '.
   'HackTheNet ( http://www.hackthenet.org/ ) seit '.nicetime($data[login_time]).' nicht mehr '.
   'eingeloggt.'.LF.'Wenn du dich nicht bis zum 3. Juli, 24 Uhr mit den folgenden Daten einloggst, '.
-  'wird dein Account automatisch gelöscht!'.LF."\n".'Nickname: '.$data['name'].LF.'Passwort: '.$data['password'].LF.'Server: 1'.LF."\n".
+  'wird dein Account automatisch gelÃ¶scht!'.LF."\n".'Nickname: '.$data['name'].LF.'Passwort: '.$data['password'].LF.'Server: 1'.LF."\n".
   'MfG'.LF.'Das HackTheNet-Team',
   'From: HackTheNet <robot@hackthenet.org>');*/
   #delete_account($data['id']);
@@ -457,7 +457,7 @@ break;
 case 'investigate':
 echo '<pre>';
 $r=db_query('SELECT * FROM `transfers` WHERE `from_id`=483 AND `from_type` LIKE \'cluster\';');
-while($data=mysql_fetch_assoc($r)):
+while($data=db_fetch_assoc($r)):
   echo "\n".nicetime($data['time'])."\t";
   echo $data['credits'].' Credits nach ';
   if($data['to_type']=='user') {
@@ -480,11 +480,11 @@ createlayout_top();
 include('data/static/country_data.inc.php');
 reset($countrys);
 $gcnt=0;
-while(list($bez,$item)=each($countrys)):
-  $r=db_query('SELECT pcs.id AS pcs_id, pcs.ip AS pcs_ip, pcs.name AS pcs_name, pcs.points AS pcs_points, users.id AS users_id, users.name AS users_name, users.points AS users_points, clusters.id AS clusters_id, clusters.name AS clusters_name FROM (clusters RIGHT JOIN users ON clusters.id = users.cluster) RIGHT JOIN pcs ON users.id = pcs.owner WHERE pcs.country LIKE \''.mysql_escape_string($item['id']).'\' AND pcs.points<\'50\' ORDER BY pcs.id ASC;');
+foreach($countrys as $bez=>$item):
+  $r=db_query('SELECT pcs.id AS pcs_id, pcs.ip AS pcs_ip, pcs.name AS pcs_name, pcs.points AS pcs_points, users.id AS users_id, users.name AS users_name, users.points AS users_points, clusters.id AS clusters_id, clusters.name AS clusters_name FROM (clusters RIGHT JOIN users ON clusters.id = users.cluster) RIGHT JOIN pcs ON users.id = pcs.owner WHERE pcs.country LIKE \''.db_escape($item['id']).'\' AND pcs.points<\'50\' ORDER BY pcs.id ASC;');
     #$r=db_query('SELECT id FROM pcs WHERE country=\''.mysql_escape_string($item['id']).'\' AND owner_name=\'\';');
-    $r2=db_query('SELECT id FROM pcs WHERE country=\''.mysql_escape_string($item['id']).'\';');
-    echo 'ohneowner: '.mysql_num_rows($r).' gesamt: '.mysql_num_rows($r2).'<br>\n';
+    $r2=db_query('SELECT id FROM pcs WHERE country=\''.db_escape($item['id']).'\';');
+    echo 'ohneowner: '.db_num_rows($r).' gesamt: '.db_num_rows($r2).'<br>\n';
 
     #$r=db_query('SELECT users.name FROM pcs RIGHT JOIN users ON pcs.owner=users.id WHERE pcs.country=\''.mysql_escape_string($item['id']).'\';');
 /*
@@ -508,7 +508,7 @@ while(list($bez,$item)=each($countrys)):
       echo '$i ';
     endwhile;
 */
-endwhile;
+endforeach;
 
 createlayout_bottom();
 
@@ -538,7 +538,7 @@ $items=array('id'=>'interne Kennnummer','name'=>'Name', 'ads'=>'Werbung', 'diale
   'box1'=>'Ordner 1 (Board)', 'box2'=>'Ordner 2 (Board)','box3'=>'Ordner 3 (Board)',
   'acceptnew'=>'Neue Mitglieder?','da_avail'=>'Distributed Attack?');
 $s=idtoname($id);
-if($s=='') $s=$items[$id];
+if($s=='') $s=($items[$id] ?? '');
 return $s;
 }
 

@@ -7,10 +7,10 @@ if (!defined('IN_HTN'))
 $error = "";
 $ok = "";
 
-if (isset($_POST['submit']) && $_POST['submit'] == "Abschicken")
+if (isset($_POST['submit']) && ($_POST['submit'] ?? '') == "Abschicken")
 { 
 
-  $Sqlup="UPDATE news SET titel='".$_POST['titel']."',news='".$_POST['news']."' 
+  $Sqlup="UPDATE news SET titel='".($_POST['titel'] ?? '')."',news='".($_POST['news'] ?? '')."' 
   WHERE id=1";	
   db_query($Sqlup);
  	

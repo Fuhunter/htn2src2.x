@@ -1,31 +1,38 @@
 <?php
 
 define('IN_HTN',1);
-include('gres.php');
+include_once 'gres.php';
+$notloggedout='';
 
-$ref=$_SERVER['HTTP_REFERER'];
+$ref=($_SERVER['HTTP_REFERER'] ?? '');
 $refd=parse_url($ref);
-#echo $refd['host'].' '.$_SERVER['HTTP_HOST'];
-if($ref!='' && $refd['host']!=$_SERVER['HTTP_HOST'] && $refd['host']!='ssl-id1.de' && count($_GET)<2) die('Rejected! Please don\'t use your own log in pages.');
+$refhost=($refd['host'] ?? '').(isset($refd['port']) ? ':'.$refd['port'] : '');
+if($ref!='' && strcasecmp($refhost, ($_SERVER['HTTP_HOST'] ?? ''))!=0 && count($_GET)<2) die('Rejected! Please don\'t use your own log in pages.');
 
-$action=$_REQUEST['page'];
-if($action=='') $action=$_REQUEST['mode'];
-if($action=='') $action=$_REQUEST['action'];
-if($action=='') $action=$_REQUEST['a'];
-if($action=='') $action=$_REQUEST['m'];
+$action=($_REQUEST['page'] ?? '');
+if($action=='') $action=($_REQUEST['mode'] ?? '');
+if($action=='') $action=($_REQUEST['action'] ?? '');
+if($action=='') $action=($_REQUEST['a'] ?? '');
+if($action=='') $action=($_REQUEST['m'] ?? '');
 
 if($action=='login')
 {
  
- if((int)@file_get('data/calc-time.dat')<=time() || @file_get('data/calc-running.dat')=='yes' && $_POST['bypass']!=1)
+ # Eine abgebrochene Punkteberechnung darf das Spiel nicht dauerhaft sperren
+ if(file_exists('data/calc-running.dat') && filemtime('data/calc-running.dat') < time()-20*60)
  {
-  $pwd = htmlentities($_REQUEST['pwd']);
-  $nick = htmlentities($_REQUEST['nick']);
-  $server = (int)$_REQUEST['server'];
-  $save = $_POST['save'];
-  $key = $_POST['key'];
-  $chars = $_POST['chars'];
-  $ipcheck = $_REQUEST['noipcheck'];
+  @unlink('data/calc-running.dat');
+ }
+ 
+ if((int)@file_get('data/calc-time.dat')<=time() || @file_get('data/calc-running.dat')=='yes' && ($_POST['bypass'] ?? '')!=1)
+ {
+  $pwd = htmlspecialchars((string)($_REQUEST['pwd'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $nick = htmlspecialchars((string)($_REQUEST['nick'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $server = (int)($_REQUEST['server'] ?? '');
+  $save = htmlspecialchars((string)($_POST['save'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $key = htmlspecialchars((string)($_POST['key'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $chars = htmlspecialchars((string)($_POST['chars'] ?? ''), ENT_QUOTES, 'UTF-8');
+  $ipcheck = htmlspecialchars((string)($_REQUEST['noipcheck'] ?? ''), ENT_QUOTES, 'UTF-8');
   $stat=@file_get('data/calc-stat.dat');
   echo '<html>
   <head>
@@ -50,63 +57,41 @@ if($action=='login')
   exit;
  }
  
- $pwd=trim($_REQUEST['pwd']);
+ $pwd=trim(($_REQUEST['pwd'] ?? ''));
  $postpwd=$pwd;
- $usrname=trim($_REQUEST['nick']);
- $server=(int)$_REQUEST['server'];
+ $usrname=trim(($_REQUEST['nick'] ?? ''));
+ $server=(int)($_REQUEST['server'] ?? '');
  if($server!=1 && $server!=2)
  {
   simple_message('Falsche Server-Angabe!');
   exit;
  }
  
- $cookie=false;
- 
- if(substr_count(($_COOKIE['htnLoginData4']),'|')==2 && $_POST['save']=='yes') 
+ # Login speichern: das Cookie enthÃ¤lt nur Server und Nickname, nie das Passwort.
+ if(($_POST['save'] ?? '')=='yes') 
  {
-  list($serverdummy, $usrnamedummy, $pwd)=explode('|', $_COOKIE['htnLoginData4']);
-  $cookie=true;
- }
- if($_POST['save']=='yes') 
- {
-  if($cookie==false)
-  {
-   setcookie('htnLoginData4', $server.'|'.$usrname.'|'.md5($pwd), time()+10*365*24*60*60);
-  }
-  else 
-  {
-   if($usrnamedummy!=$usrname || $postpwd!='[xpwd]') $pwd=md5($postpwd);
-   setcookie('htnLoginData4', $server.'|'.$usrname.'|'.$pwd, time()+10*365*24*60*60);
-   $cookie=true;
-  }
+  setcookie('htnLoginData5', $server.'|'.$usrname, array('expires'=>time()+365*24*60*60, 'httponly'=>true, 'samesite'=>'Lax'));
  }
  else
  {
-  setcookie('htnLoginData4');
+  setcookie('htnLoginData5', '', array('expires'=>time()-3600, 'httponly'=>true, 'samesite'=>'Lax'));
  }
+ # Alte Cookies (mit MD5-Passwort-Hash) entfernen
+ if(isset($_COOKIE['htnLoginData4'])) setcookie('htnLoginData4', '', time()-3600);
  
- mysql_select_db(dbname($server));
+ db_select(dbname($server));
  
- #echo $pwd.'<br>';
- if($cookie!==true)
+ $r=db_query('SELECT * FROM users WHERE name=\''.db_escape($usrname).'\' LIMIT 1;');
+ 
+ 
+ if(@db_num_rows($r) == 1)
  {
-  $pwd=md5($pwd);
- }
- #echo $pwd;
- 
- if(preg_match("/^[a-z0-9]+$/i", $pwd) == false || strlen($pwd) != 32 || preg_match("/(_|%)/", $pwd)) die('FUCK OFF!');
- 
- $r=db_query('SELECT * FROM users WHERE name=\''.mysql_escape_string($usrname).'\' LIMIT 1;');
- 
- 
- if(@mysql_num_rows($r) == 1)
- {
-  $usr = mysql_fetch_assoc($r);
+  $usr = db_fetch_assoc($r);
   
-  if($usr['password'] != $pwd)
+  if(!htn_password_check($pwd, $usr['password'], $usr['id']))
   {
-    simple_message('Passwort für diesen Account falsch!');
-    db_query('INSERT INTO logs SET type=\'badlogin\', usr_id=\'' . $usr['id'] . '\', payload=\'pwd='.mysql_escape_string($_REQUEST['pwd']).', ip='.mysql_escape_string($_SERVER["REMOTE_ADDR"]).'\';'); #ip= added by zakx at Wed Oct 27 16:42:43 GMT-2 2004
+    simple_message('Passwort fÃ¼r diesen Account falsch!');
+    db_query('INSERT INTO logs SET type=\'badlogin\', usr_id=\'' . $usr['id'] . '\', payload=\'ip='.db_escape(($_SERVER["REMOTE_ADDR"] ?? '')).'\';'); #ip= added by zakx at Wed Oct 27 16:42:43 GMT-2 2004
     exit;
   }
   
@@ -126,18 +111,13 @@ if($action=='login')
     <br /><br /><br /><br />
     <h1>Account gesperrt!</h1>
     <b>Dieser Account wurde durch den Spiel-Administrator <em>'.$usr['locked_by'].'</em> '.$time.' gesperrt!</b>
-    <br /><br />Der Grund dafür ist: <em>'.$usr['locked_reason'].'</em><br />Bei Fragen, Beschwerden und wenn
+    <br /><br />Der Grund dafÃ¼r ist: <em>'.$usr['locked_reason'].'</em><br />Bei Fragen, Beschwerden und wenn
     du die genauen Gr&uuml;nde wissen willst, schick eine Email an <a href="mailto:'.$admin_email.'?subject='.urlencode('Sperrung des Accounts '.$usr['name']).'">'.$admin_email.'</a>!
     </body></html>';
     exit;
    }
-   $sid=$server.random_string(9);
-   $sidfile='data/login/'.$usr['sid'].'.txt';
-   if(file_exists($sidfile))
-   {
-    @unlink($sidfile); 
-   }
-   elseif($usr['sid']!='')
+   $sid=create_sid($server);
+   if($usr['sid']!='')
    {
     $notloggedout='&nlo=1'; 
    }
@@ -152,13 +132,13 @@ if($action=='login')
    {
     $pcid = (int)$usr['pcs'];
    }
-   #$pcid=mysql_result(db_query('SELECT id FROM pcs WHERE owner=\''.$usrid.'\' LIMIT 1'),'id');
+   #$pcid=db_result(db_query('SELECT id FROM pcs WHERE owner=\''.$usrid.'\' LIMIT 1'),'id');
    #write_session_data();
    
    $ip=GetIP();
    $ip2=$ip['ip'];
    $ip=($ip['proxy']=='' ? $ip['ip'] : $ip['ip'].' over '.$ip['proxy']);
-   if($_REQUEST['noipcheck']!='yes') 
+   if(($_REQUEST['noipcheck'] ?? '')!='yes') 
    {
     $noipcheck=$usr['noipcheck'];
    }
@@ -167,11 +147,11 @@ if($action=='login')
     $ip='noip';
     $noipcheck='yes';
    }
-   @db_query('INSERT INTO logins ( ip, usr_id, time, user_agent ) VALUES ( \''.mysql_escape_string($ip2).'\', \''.$usrid.'\', \''.mysql_escape_string(time()).'\', \''.mysql_escape_string($_SERVER['HTTP_USER_AGENT']).'\' );');
-   db_query('UPDATE users SET sid=\''.mysql_escape_string($sid).'\', login_time=\''.time().'\', sid_ip=\''.mysql_escape_string($ip).'\', noipcheck=\''.$noipcheck.'\', last_verified=0, sid_pc=' . $pcid . ', sid_lastcall=' . time() . ' WHERE id=\''.$usrid.'\' LIMIT 1;');
+   @db_query('INSERT INTO logins ( ip, usr_id, time, user_agent ) VALUES ( \''.db_escape($ip2).'\', \''.$usrid.'\', \''.db_escape(time()).'\', \''.db_escape(($_SERVER['HTTP_USER_AGENT'] ?? '')).'\' );');
+   db_query('UPDATE users SET sid=\''.db_escape($sid).'\', login_time=\''.time().'\', sid_ip=\''.db_escape($ip).'\', noipcheck=\''.$noipcheck.'\', last_verified=0, sid_pc=' . $pcid . ', sid_lastcall=' . time() . ' WHERE id=\''.$usrid.'\' LIMIT 1;');
    if(is_noranKINGuser($usrid)===false) 
    {
-    $s='data/_server'.$server.'/logins_'.strftime('%x').'.txt';
+    $s='data/_server'.$server.'/logins_'.htn_strftime('%x').'.txt';
     file_put($s,((int)@file_get($s))+1);
    }
    header('Location: game.php?m=start&sid='.$sid.$notloggedout);
@@ -192,12 +172,13 @@ if($action=='login')
 elseif($action=='logout') 
 {
  # ------------------------- LOG OUT ------------------------
- $sid = $_REQUEST['sid'];
+ $sid = ($_REQUEST['sid'] ?? '');
 
  $ip = GetIP();
  $ip = ($ip['proxy']=='' ? $ip['ip'] : $ip['ip'].' over '.$ip['proxy']);
  
-  $server = (int)$sid{0};
+  if(!preg_match('/^[0-9][a-z0-9]+$/i', (string)$sid)) { header('Location: pub.php'); exit; }
+  $server = (int)$sid[0];
   db_select(dbname($server));
   $usr = getuser($sid, 'sid');
   if($usr !== false)
@@ -208,7 +189,7 @@ elseif($action=='logout')
    }
    db_query('UPDATE users SET sid=\'\', sid_lastcall=0 WHERE id=\'' . $usr['id'] . '\' AND sid=\'' . $sid . '\'');
   }
- if($_GET['redir'] == 'forum') 
+ if(($_GET['redir'] ?? '') == 'forum') 
  {
   header('Location: http://forum.hackthenet.org/'); 
  }

@@ -1,15 +1,16 @@
 <div class="content" id="public"><h2>Willkommen HTN.LAN</h2>
 
 <?php
-include('config.php');
-$s1="checked=\"checked\" ";
-if(substr_count(($_COOKIE['htnLoginData4']),"|")==2) {	list($server,$usrname,$pwd)=explode("|",$_COOKIE['htnLoginData4']);	eval("\$s$server='checked=\"checked\" ';");
-	$usrname="value=\"$usrname\" ";	$pwd="value=\"[xpwd]\" ";	$sv="checked=\"checked\" ";}
+$usrname=''; $pwd=''; $sv='';
+$cookie=(string)($_COOKIE['htnLoginData5'] ?? '');
+if(substr_count($cookie,'|')==1) {
+  list($cserver,$cnick)=explode('|',$cookie);
+  $usrname='value="'.htmlspecialchars($cnick, ENT_QUOTES, 'UTF-8').'" ';
+  $sv='checked="checked" ';
+}
 echo $notif;
 ?>
-<script Language="JavaScript">
-document.write ('<scr' + 'ipt Language="JavaScript" src="http://www.euros4click.de/showme.php?id=796"></scr' + 'ipt>');
-</script><div style="float:left">
+<div style="float:left">
 <p><a href="http://www.browsergames24.de/modules.php?name=Web_Links&l_op=ratelink&lid=744" target="_blank"><img src="http://www.browsergames24.de/votebg.gif" alt="Vote for us @ BG24"></a>&nbsp;&nbsp;
 </p></div>
 <form action="https://www.paypal.com/cgi-bin/webscr" method="post">
@@ -23,16 +24,16 @@ document.write ('<scr' + 'ipt Language="JavaScript" src="http://www.euros4click.
 
 $news_pro_page=1;
   echo '<div class="info"><h3>News</h3></div>';
-  $page=$_GET['p'];
-  $maxpages=ceil(mysql_num_rows(mysql_query('SELECT id FROM news'))/$news_pro_page);
+  $page=($_GET['p'] ?? '');
+  $maxpages=ceil(db_num_rows(db_raw_query('SELECT id FROM news'))/$news_pro_page);
   if ($page=="") { $page=1; }
   if (!is_numeric($page)) { echo 'hacking attempt.'; exit(); }
   if ($page<1) { $page=1; }
   if ($page>$maxpages) { $page=1; }
-  $result=mysql_query('SELECT * FROM news ORDER BY id DESC LIMIT '.($page -1) * $news_pro_page.','.$news_pro_page);
-  if ($usr['stat']>=100) { echo "<dl><a href=\"secret.php?a=news&b=add&sid=".$sid."\">News-Eintrag hinzufügen</a></dl><br>"; }
-  if (mysql_num_rows($result)>0) {
-    while($news=mysql_fetch_array($result)) {
+  $result=db_raw_query('SELECT * FROM news ORDER BY id DESC LIMIT '.($page -1) * $news_pro_page.','.$news_pro_page);
+  if (isset($usr['stat']) && $usr['stat']>=100) { echo "<dl><a href=\"secret.php?a=news&b=add&sid=".$sid."\">News-Eintrag hinzufÃ¼gen</a></dl><br>"; }
+  if (db_num_rows($result)>0) {
+    while($news=db_fetch_array($result)) {
       $newstext=explode(" ", nl2br($news['text'])); $newstext2='';
       for ($i=0; $i<80; $i++) {
         $newstext2.=$newstext[$i].' ';
@@ -42,7 +43,7 @@ $news_pro_page=1;
       if ($news['url2']!="" && $news['link2']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url2']."\" target=\"_blank\">".$news['link2']."</a><br>"; }
       if ($news['url3']!="" && $news['link3']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url3']."\" target=\"_blank\">".$news['link3']."</a><br>"; }
       if ($relatedlinks=="") { $relatedlinks="<i>nicht vorhanden</i>"; }
-      if ($usr['stat']>=100) { $adminoption="<a href=\"secret.php?a=news&b=edit&id=".$news['id']."&sid=".$sid."\">edit</a> | <a href=\"secret.php?a=news&b=del&id=".$news['id']."&sid=".$sid."\">del</a>"; }
+      if (isset($usr['stat']) && $usr['stat']>=100) { $adminoption="<a href=\"secret.php?a=news&b=edit&id=".$news['id']."&sid=".$sid."\">edit</a> | <a href=\"secret.php?a=news&b=del&id=".$news['id']."&sid=".$sid."\">del</a>"; }
       else { $adminoption=""; }
       echo "
       <table width=\"80%\">
@@ -55,7 +56,7 @@ $news_pro_page=1;
       $pagem = $page - 1;
       $pagep = $page + 1;
       $pagepp = $page + 2;
-      echo "<dl><a href=\"?m=start&p=1&sid=".$sid."\">«</a> ";
+      echo "<dl><a href=\"?m=start&p=1&sid=".$sid."\">Â«</a> ";
       if (!($page == "1")) {
         echo "<a href=\"?m=start&p=".$pagem."&sid=".$sid."\"><</a> ";
       }
@@ -78,21 +79,18 @@ $news_pro_page=1;
       else {
         echo "<a href=\"?m=start&p=".$pagep."&sid=".$sid."\">></a> ";
       }
-      echo "<a href=\"?m=start&p=".$maxpages."&sid=".$sid."\">»</a></dl> ";
+      echo "<a href=\"?m=start&p=".$maxpages."&sid=".$sid."\">Â»</a></dl> ";
     }
   } else { echo '<dl>Es wurden noch keine News geschrieben</dl>'; }
 
 ?>
 <?php
-include('config.php');
-mysql_select_db($database_prefix);
-$ix=mt_rand(1,1000);
-$r=db_query('SELECT `key` FROM `verify_imgs` WHERE `id`=\''.$ix.'\' LIMIT 1');
-$key=mysql_result($r,0,'key');
+$r=db_query('SELECT `key` FROM `verify_imgs` ORDER BY RAND() LIMIT 1');
+$key=htmlspecialchars((string)db_result($r,0,'key'));
 ?>
 
-<div id="public-login"><h3>Log In für HTN.LAN</h3>
-<?
+<div id="public-login"><h3>Log In fÃ¼r HTN.LAN</h3>
+<?php
 if (file_exists("./data/newround.txt"))
 {
 	$new_round_time = file_get("./data/newround.txt");
@@ -122,7 +120,7 @@ if (file_exists("./data/roundend.txt"))
 <tr><td colspan="2"><a href="#public-login-extended-options">Erweiterte Optionen anzeigen &raquo;</a></td></tr>
 <tr id="public-login-extended-options">
 <th>Erweiterte Optionen:</th><td><input type="checkbox" name="save" value="yes" <?=$sv?>/> Login speichern<br />
-<input type="checkbox" name="noipcheck" value="yes" /> IP-Überprüfung deaktivieren (nicht empfohlen)</td></tr>
+<input type="checkbox" name="noipcheck" value="yes" /> IP-ÃœberprÃ¼fung deaktivieren (nicht empfohlen)</td></tr>
 <tr><td colspan="2"><input type="hidden" name="server" value="1" /><input type="submit" value="Enter" /></td></tr>
 </table>
 </form>
@@ -131,12 +129,12 @@ if (file_exists("./data/roundend.txt"))
 <?php
 $gcnt=GetOnlineUserCnt(1);
 echo "Spieler online: $gcnt<br />\n";
-?></p><p><a href="pub.php?d=stats">Ausführliche Statistik</a></p>
+?></p><p><a href="pub.php?d=stats">AusfÃ¼hrliche Statistik</a></p>
 </div>
 
 <div class="info"><h3>Copyright</h3>
-<p>Dies ist die Veröffentlichte Version vom originalen <a href="http://www.htn-lan.com" target="_blank">HTN.LAN by Schnitzel</a></p>
-<p>Für weitere Informationen zu HTN.LAN besuche das <a href="http://www.htn-lan.com/forum" target="_blank">Forum</a></p>
-<p>Diese Version ist ein veränderte Version von <a href='http://www.hackthenet.org' target='_blank'>HackTheNet</a><br>
-Herzlichen Dank an das Team von HackTheNet für den HTNV2 Source.</p>
+<p>Dies ist die VerÃ¶ffentlichte Version vom originalen <a href="http://www.htn-lan.com" target="_blank">HTN.LAN by Schnitzel</a></p>
+<p>FÃ¼r weitere Informationen zu HTN.LAN besuche das <a href="http://www.htn-lan.com/forum" target="_blank">Forum</a></p>
+<p>Diese Version ist ein verÃ¤nderte Version von <a href='http://www.hackthenet.org' target='_blank'>HackTheNet</a><br>
+Herzlichen Dank an das Team von HackTheNet fÃ¼r den HTNV2 Source.</p>
 </div>

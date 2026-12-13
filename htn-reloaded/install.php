@@ -12,10 +12,10 @@
 define('DEFAULT_LANG', 'de');
 
 include('config.php');
-if ($htn_installed) { echo "<br>Wenn du HTN 2.1 neu installieren willst l&öuml;sche bitte diese Zeile aus deiner config.php:<br><i>\$htn_installed = true;</i>"; 
+if ($htn_installed) { echo "<br>Wenn du HTN 2.1 neu installieren willst l&ouml;sche bitte diese Zeile aus deiner config.php:<br><i>\$htn_installed = true;</i>"; 
 	exit; }
  
-$step = $_GET['step'];
+$step = ($_GET['step'] ?? '');
 if ($step == "") { $step = 1; }
  
  
@@ -61,7 +61,7 @@ function chmod_R($path, $filemode) {
     <!-- Schritt 1 -->
     <li>
      <a href="#" title="">
-      <? if ($step==1) { echo '<font color="red">'; } ?><strong>Schritt 1</strong><? if ($step==1) { echo '</font>'; } ?>
+      <?php  if ($step==1) { echo '<font color="red">'; } ?><strong>Schritt 1</strong><?php  if ($step==1) { echo '</font>'; } ?>
       <br />
       <em>Sprache w&auml;hlen</em>
      </a>
@@ -70,25 +70,25 @@ function chmod_R($path, $filemode) {
     <!-- Schritt 2 -->
     <li>
      <a href="#" title="">
-      <? if ($step==2) { echo '<font color="red">'; } ?><strong>Schritt 2</strong><? if ($step==2) { echo '</font>'; } ?>
+      <?php  if ($step==2) { echo '<font color="red">'; } ?><strong>Schritt 2</strong><?php  if ($step==2) { echo '</font>'; } ?>
       <br />
       <em>Pr&Uuml;fen der Einstellungen</em>
      </a>
-     <div class="help">In diesem Schritt werden verschiedene Einstellungen gepr&üuml;ft.<div>
+     <div class="help">In diesem Schritt werden verschiedene Einstellungen gepr&uuml;ft.<div>
     </li>
     <!-- Schritt 3 -->
     <li>
      <a href="#" title="">
-      <? if ($step==3) { echo '<font color="red">'; } ?><strong>Schritt 3</strong><? if ($step==3) { echo '</font>'; } ?>
+      <?php  if ($step==3) { echo '<font color="red">'; } ?><strong>Schritt 3</strong><?php  if ($step==3) { echo '</font>'; } ?>
       <br />
       <em>Eingabe Ihrer Daten</em>
      </a>
-     <div class="help">In diesem Schritt <i>m&üuml;ssen</i> die Daten angeben, mit denen HTN 2.1 sp&auml;ter laufen wird.</div>
+     <div class="help">In diesem Schritt <i>m&uuml;ssen</i> die Daten angeben, mit denen HTN 2.1 sp&auml;ter laufen wird.</div>
     </li>
     <!-- Schritt 4 -->
     <li>
      <a href="#" title="">
-      <? if ($step==4) { echo '<font color="red">'; } ?><strong>Schritt 4</strong><? if ($step==4) { echo '</font>'; } ?>
+      <?php  if ($step==4) { echo '<font color="red">'; } ?><strong>Schritt 4</strong><?php  if ($step==4) { echo '</font>'; } ?>
       <br />
       <em>Konfigurieren von HTN 2.1 .</em>
      </a>
@@ -122,7 +122,7 @@ function chmod_R($path, $filemode) {
       case "2":
       $failure = 0;
       $phpversion = explode(".", phpversion());
-      echo '   <h3>Einstellungen pr&üuml;fen</h3>'."\n";
+      echo '   <h3>Einstellungen pr&uuml;fen</h3>'."\n";
       if ($phpversion[0]==5) {
           echo '    <p>PHP Version: <font color="green">PHP'.$phpversion[0].'</font>'."\n";
       }
@@ -176,7 +176,7 @@ function chmod_R($path, $filemode) {
       if ($failure == 0)
       {
       	  echo '    <form method="post" action="?step=3">'."\n";
-      	  echo '    <input type="hidden" name="lang" value="'.$_POST['lang'].'">'."\n";
+      	  echo '    <input type="hidden" name="lang" value="'.($_POST['lang'] ?? '').'">'."\n";
       	  echo '    <p><input type="submit" value="Weiter"></input> mit Eingabe der Daten</p>'."\n";
       } else {
           echo '    <p>Bitte &auml;ndern Sie die aktuellen Ordnerrechte-Einstellungen, bei den rot markierten Ordnern/Dateien</p>'."\n";
@@ -208,7 +208,7 @@ function chmod_R($path, $filemode) {
       echo '       <td><input type="reset"  value="   L&ouml;schen   "></input></td>'."\n";
       echo '      </tr>'."\n";
       echo '     </table>'."\n";
-      echo '    <input type="hidden" name="lang" value="'.$_POST['lang'].'">'."\n";
+      echo '    <input type="hidden" name="lang" value="'.($_POST['lang'] ?? '').'">'."\n";
       echo '    </form>'."\n";
       break;
  
@@ -223,47 +223,47 @@ function chmod_R($path, $filemode) {
       **/
  
  
-      $handler = @mysql_connect($_POST['host'], $_POST['name'], $_POST['pass']);
+      $handler = @mysql_connect(($_POST['host'] ?? ''), ($_POST['name'] ?? ''), ($_POST['pass'] ?? ''));
       if (!$handler) {
           echo '   <h3>Es konnte keine Verbindung zur Datenbank hergestellt werden.</h3><br /><p> <a href="javascript:history.back(\'-1\')"><b>Hier</b></a> klicken um die Daten nochmals einzugeben.</p>'."\n";
           exit;
       }
-      $database = mysql_escape_string($_POST['db']);
-      $do = $_GET['do'];
+      $database = db_escape(($_POST['db'] ?? ''));
+      $do = ($_GET['do'] ?? '');
       switch ($do) {
           default:
           /**
-               * Erstellt eine Datenbank und f&üuml;llt diese
+               * Erstellt eine Datenbank und f&uuml;llt diese
                **/
-          mysql_query("CREATE DATABASE IF NOT EXISTS `".$database."`",$handler);
-          $dbselect = mysql_select_db($database, $handler); // Datenbank ausw&auml;hlen
+          db_raw_query("CREATE DATABASE IF NOT EXISTS `".$database."`",$handler);
+          $dbselect = db_select_db($database, $handler); // Datenbank ausw&auml;hlen
           if (!$dbselect) {
           echo '   <h3>Die Datenbank konnte nicht erstellt werden!</h3><br /><p> <a href="javascript:history.back(\'-1\')"><b>Hier</b></a> klicken um die Daten nochmals einzugeben.</p>'."\n";
           exit;
           }
  
-          mysql_query("DROP TABLE IF EXISTS abooks_entrys", $handler);
-          mysql_query("DROP TABLE IF EXISTS attacks", $handler);
-          mysql_query("DROP TABLE IF EXISTS cboards", $handler);
-          mysql_query("DROP TABLE IF EXISTS clusters", $handler);
-          mysql_query("DROP TABLE IF EXISTS cl_pacts", $handler);
-          mysql_query("DROP TABLE IF EXISTS cl_reqs", $handler);
-          mysql_query("DROP TABLE IF EXISTS da_participants", $handler);
-          mysql_query("DROP TABLE IF EXISTS distr_attacks", $handler);
-          mysql_query("DROP TABLE IF EXISTS logins", $handler);
-          mysql_query("DROP TABLE IF EXISTS logs", $handler);
-          mysql_query("DROP TABLE IF EXISTS mails", $handler);
-          mysql_query("DROP TABLE IF EXISTS pcs", $handler);
-          mysql_query("DROP TABLE IF EXISTS rank_clusters", $handler);
-          mysql_query("DROP TABLE IF EXISTS rank_users", $handler);
-          mysql_query("DROP TABLE IF EXISTS setting", $handler);
-          mysql_query("DROP TABLE IF EXISTS sysmsgs", $handler);
-          mysql_query("DROP TABLE IF EXISTS transfers", $handler);
-          mysql_query("DROP TABLE IF EXISTS upgrades", $handler);
-          mysql_query("DROP TABLE IF EXISTS users", $handler);
-          mysql_query("DROP TABLE IF EXISTS verify_imgs", $handler);
+          db_raw_query("DROP TABLE IF EXISTS abooks_entrys", $handler);
+          db_raw_query("DROP TABLE IF EXISTS attacks", $handler);
+          db_raw_query("DROP TABLE IF EXISTS cboards", $handler);
+          db_raw_query("DROP TABLE IF EXISTS clusters", $handler);
+          db_raw_query("DROP TABLE IF EXISTS cl_pacts", $handler);
+          db_raw_query("DROP TABLE IF EXISTS cl_reqs", $handler);
+          db_raw_query("DROP TABLE IF EXISTS da_participants", $handler);
+          db_raw_query("DROP TABLE IF EXISTS distr_attacks", $handler);
+          db_raw_query("DROP TABLE IF EXISTS logins", $handler);
+          db_raw_query("DROP TABLE IF EXISTS logs", $handler);
+          db_raw_query("DROP TABLE IF EXISTS mails", $handler);
+          db_raw_query("DROP TABLE IF EXISTS pcs", $handler);
+          db_raw_query("DROP TABLE IF EXISTS rank_clusters", $handler);
+          db_raw_query("DROP TABLE IF EXISTS rank_users", $handler);
+          db_raw_query("DROP TABLE IF EXISTS setting", $handler);
+          db_raw_query("DROP TABLE IF EXISTS sysmsgs", $handler);
+          db_raw_query("DROP TABLE IF EXISTS transfers", $handler);
+          db_raw_query("DROP TABLE IF EXISTS upgrades", $handler);
+          db_raw_query("DROP TABLE IF EXISTS users", $handler);
+          db_raw_query("DROP TABLE IF EXISTS verify_imgs", $handler);
  
-          mysql_query("CREATE TABLE `abooks_entrys` (
+          db_raw_query("CREATE TABLE `abooks_entrys` (
   `id` mediumint(8) unsigned NOT NULL auto_increment,
   `user` smallint(5) unsigned NOT NULL default '0',
   `remote_user` smallint(5) unsigned NOT NULL default '0',
@@ -273,7 +273,7 @@ function chmod_R($path, $filemode) {
 ) TYPE=MyISAM AUTO_INCREMENT=10", $handler);
  
  
-mysql_query("CREATE TABLE `attacks` (
+db_raw_query("CREATE TABLE `attacks` (
   `id` bigint(20) NOT NULL auto_increment,
   `from_pc` smallint(6) default '0',
   `from_usr` smallint(6) default '0',
@@ -294,7 +294,7 @@ mysql_query("CREATE TABLE `attacks` (
 ) TYPE=MyISAM AUTO_INCREMENT=1", $handler);
  
  
-mysql_query("CREATE TABLE `cboards` (
+db_raw_query("CREATE TABLE `cboards` (
   `cluster` smallint(6) default NULL,
   `thread` int(9) NOT NULL auto_increment,
   `relative` int(9) default NULL,
@@ -313,7 +313,7 @@ mysql_query("CREATE TABLE `cboards` (
 ) TYPE=MyISAM AUTO_INCREMENT=1", $handler);
  
  
-mysql_query("CREATE TABLE `clusters` (
+db_raw_query("CREATE TABLE `clusters` (
   `id` int(6) NOT NULL auto_increment,
   `name` varchar(50) default NULL,
   `code` varchar(16) default NULL,
@@ -338,7 +338,7 @@ mysql_query("CREATE TABLE `clusters` (
 ) TYPE=MyISAM AUTO_INCREMENT=3", $handler);
  
  
-mysql_query("CREATE TABLE `cl_pacts` (
+db_raw_query("CREATE TABLE `cl_pacts` (
   `cluster` smallint(6) default NULL,
   `convent` tinyint(4) default NULL,
   `partner` smallint(6) default NULL,
@@ -347,7 +347,7 @@ mysql_query("CREATE TABLE `cl_pacts` (
 ) TYPE=MyISAM", $handler);
  
  
-mysql_query("CREATE TABLE `cl_reqs` (
+db_raw_query("CREATE TABLE `cl_reqs` (
   `user` smallint(6) default NULL,
   `cluster` smallint(6) default NULL,
   `comment` text,
@@ -357,7 +357,7 @@ mysql_query("CREATE TABLE `cl_reqs` (
 ) TYPE=MyISAM", $handler);
  
  
-mysql_query("CREATE TABLE `da_participants` (
+db_raw_query("CREATE TABLE `da_participants` (
   `relative` int(11) NOT NULL default '0',
   `pc` smallint(6) NOT NULL default '0',
   `ip` varchar(7) NOT NULL default '',
@@ -367,7 +367,7 @@ mysql_query("CREATE TABLE `da_participants` (
 ) TYPE=MyISAM", $handler);
  
  
-mysql_query("CREATE TABLE `distr_attacks` (
+db_raw_query("CREATE TABLE `distr_attacks` (
   `id` smallint(6) NOT NULL auto_increment,
   `cluster` smallint(6) default NULL,
   `initiator_pc` smallint(6) default NULL,
@@ -379,7 +379,7 @@ mysql_query("CREATE TABLE `distr_attacks` (
 ) TYPE=MyISAM AUTO_INCREMENT=1", $handler);
  
  
-mysql_query("CREATE TABLE `logins` (
+db_raw_query("CREATE TABLE `logins` (
   `id` bigint(20) NOT NULL auto_increment,
   `ip` varchar(64) NOT NULL default '',
   `usr_id` smallint(6) NOT NULL default '0',
@@ -391,7 +391,7 @@ mysql_query("CREATE TABLE `logins` (
 ) TYPE=MyISAM AUTO_INCREMENT=5", $handler);
  
  
-mysql_query("CREATE TABLE `logs` (
+db_raw_query("CREATE TABLE `logs` (
   `id` bigint(20) NOT NULL auto_increment,
   `type` enum('other','worm_clmoney','worm_blockpc','worm_pcsendmoney','delcluster','deluser','lockuser','badlogin','chclinfo','qubug','adminedit') NOT NULL default 'other',
   `usr_id` smallint(6) NOT NULL default '0',
@@ -401,7 +401,7 @@ mysql_query("CREATE TABLE `logs` (
 ) TYPE=MyISAM AUTO_INCREMENT=1", $handler);
  
  
-mysql_query("CREATE TABLE `mails` (
+db_raw_query("CREATE TABLE `mails` (
   `mail` bigint(20) NOT NULL auto_increment,
   `user` smallint(6) default NULL,
   `user2` smallint(6) default NULL,
@@ -416,7 +416,7 @@ mysql_query("CREATE TABLE `mails` (
 ) TYPE=MyISAM AUTO_INCREMENT=3", $handler);
 
 
-mysql_query("CREATE TABLE `news` (
+db_raw_query("CREATE TABLE `news` (
   `id` mediumint(8) unsigned NOT NULL auto_increment,
   `titel` varchar(60) NOT NULL,
   `news` varchar(250) NOT NULL,
@@ -425,7 +425,7 @@ mysql_query("CREATE TABLE `news` (
 ) TYPE=MyISAM AUTO_INCREMENT=1", $handler);
  
  
-mysql_query("CREATE TABLE `pcs` (
+db_raw_query("CREATE TABLE `pcs` (
   `id` smallint(6) NOT NULL auto_increment,
   `name` tinytext,
   `ip` varchar(7) default NULL,
@@ -468,7 +468,7 @@ mysql_query("CREATE TABLE `pcs` (
 ) TYPE=MyISAM AUTO_INCREMENT=4", $handler);
  
  
-mysql_query("CREATE TABLE `rank_clusters` (
+db_raw_query("CREATE TABLE `rank_clusters` (
   `platz` smallint(6) NOT NULL auto_increment,
   `cluster` smallint(6) default '0',
   `members` tinyint(4) default '0',
@@ -481,7 +481,7 @@ mysql_query("CREATE TABLE `rank_clusters` (
 ) TYPE=MyISAM AUTO_INCREMENT=2", $handler);
  
  
-mysql_query("CREATE TABLE `rank_users` (
+db_raw_query("CREATE TABLE `rank_users` (
   `platz` smallint(6) NOT NULL auto_increment,
   `id` smallint(6) default NULL,
   `name` varchar(50) default NULL,
@@ -491,7 +491,7 @@ mysql_query("CREATE TABLE `rank_users` (
 ) TYPE=MyISAM AUTO_INCREMENT=2", $handler);
  
  
-mysql_query("CREATE TABLE `setting` (
+db_raw_query("CREATE TABLE `setting` (
   `setting_id` int(11) NOT NULL auto_increment,
   `name` varchar(50) NOT NULL,
   `value` varchar(50) NOT NULL,
@@ -499,7 +499,7 @@ mysql_query("CREATE TABLE `setting` (
 ) TYPE=MyISAM AUTO_INCREMENT=10", $handler);
  
  
-mysql_query("INSERT INTO `setting` (`setting_id`, `name`, `value`) VALUES
+db_raw_query("INSERT INTO `setting` (`setting_id`, `name`, `value`) VALUES
 (1, 'max_pc', '25'),
 (2, 'update_int', '10800'),
 (3, 'min_attack_def', '9'),
@@ -510,11 +510,11 @@ mysql_query("INSERT INTO `setting` (`setting_id`, `name`, `value`) VALUES
 (8, 'online_time', '600'),
 (9, 'default_style', 'anti-ie'),
 (10, 're_install', 'false'),
-(11, 'lang', '".$_POST['lang']."')
+(11, 'lang', '".($_POST['lang'] ?? '')."')
 ", $handler);
  
  
-mysql_query("CREATE TABLE `sysmsgs` (
+db_raw_query("CREATE TABLE `sysmsgs` (
   `msg` int(11) NOT NULL auto_increment,
   `user` smallint(6) default NULL,
   `time` varchar(10) default NULL,
@@ -525,7 +525,7 @@ mysql_query("CREATE TABLE `sysmsgs` (
 ) TYPE=MyISAM AUTO_INCREMENT=1", $handler);
  
  
-mysql_query("CREATE TABLE `transfers` (
+db_raw_query("CREATE TABLE `transfers` (
   `from_id` smallint(6) default '0',
   `from_type` enum('cluster','user') NOT NULL default 'cluster',
   `from_usr` smallint(6) default NULL,
@@ -537,7 +537,7 @@ mysql_query("CREATE TABLE `transfers` (
 ) TYPE=MyISAM", $handler);
  
  
-mysql_query("CREATE TABLE `upgrades` (
+db_raw_query("CREATE TABLE `upgrades` (
   `id` bigint(20) NOT NULL auto_increment,
   `pc` smallint(6) NOT NULL default '0',
   `start` int(11) NOT NULL default '0',
@@ -550,7 +550,7 @@ mysql_query("CREATE TABLE `upgrades` (
 ) TYPE=MyISAM AUTO_INCREMENT=7", $handler);
  
  
-mysql_query("CREATE TABLE `users` (
+db_raw_query("CREATE TABLE `users` (
   `id` smallint(6) NOT NULL auto_increment,
   `name` varchar(40) default NULL,
   `email` varchar(50) default NULL,
@@ -610,24 +610,24 @@ mysql_query("CREATE TABLE `users` (
 ) TYPE=MyISAM AUTO_INCREMENT=3", $handler);
  
  
-mysql_query("CREATE TABLE `verify_imgs` (
+db_raw_query("CREATE TABLE `verify_imgs` (
   `id` smallint(6) NOT NULL default '0',
   `chars` char(3) NOT NULL default '',
   KEY `id` (`id`)
 ) TYPE=MyISAM", $handler);
  
-          if (!mysql_error())
+          if (!db_error())
           {
-              echo '   <h3>Datenbank wurde erstellt und gef&üuml;llt</h3>'."\n";
+              echo '   <h3>Datenbank wurde erstellt und gef&uuml;llt</h3>'."\n";
               echo '   <form method="post" action="?step=4&amp;do=config">'."\n";
-              echo '    <input type="hidden" name="name"  value="'.$_POST['name'].'"></input>'."\n";
-              echo '    <input type="hidden" name="pass"  value="'.$_POST['pass'].'"></input>'."\n";
-              echo '    <input type="hidden" name="db"    value="'.$_POST['db'].'"></input>'."\n";
-              echo '    <input type="hidden" name="host"  value="'.$_POST['host'].'"></input>'."\n";
+              echo '    <input type="hidden" name="name"  value="'.($_POST['name'] ?? '').'"></input>'."\n";
+              echo '    <input type="hidden" name="pass"  value="'.($_POST['pass'] ?? '').'"></input>'."\n";
+              echo '    <input type="hidden" name="db"    value="'.($_POST['db'] ?? '').'"></input>'."\n";
+              echo '    <input type="hidden" name="host"  value="'.($_POST['host'] ?? '').'"></input>'."\n";
               echo '    <p><a onClick="document.forms[0].submit();" href="#">Weiter</a> zu den Einstellungen</p>'."\n";
               echo '   </form>'."\n";
           } else {
-          echo mysql_error();
+          echo db_error();
           echo '   <h3>Die Datenbank konnte nicht erstellt werden!</h3><br /><p> <a href="javascript:history.back(\'-1\')"><b>Hier</b></a> klicken um die Daten nochmals einzugeben.</p>'."\n";
           exit;          
           }
@@ -638,19 +638,19 @@ mysql_query("CREATE TABLE `verify_imgs` (
           echo '     <table>'."\n";
           echo '      <tr>'."\n";
           echo '       <th>MySQL Benutzername</th>'."\n";
-          echo '       <td>'.$_POST['name'].'</td>'."\n";
+          echo '       <td>'.($_POST['name'] ?? '').'</td>'."\n";
           echo '      </tr>'."\n";
           echo '      <tr>'."\n";
           echo '       <th>MySQL Passwort</th>'."\n";
-          echo '       <td>'.$_POST['pass'].'</td>'."\n";
+          echo '       <td>'.($_POST['pass'] ?? '').'</td>'."\n";
           echo '      </tr>'."\n";
           echo '      <tr>'."\n";
           echo '       <th>MySQL Datenbank</th>'."\n";
-          echo '       <td>'.$_POST['db'].'</td>'."\n";
+          echo '       <td>'.($_POST['db'] ?? '').'</td>'."\n";
           echo '      </tr>'."\n";
           echo '      <tr>'."\n";
           echo '       <th>MySQL Server</th>'."\n";
-          echo '       <td>'.$_POST['host'].'</td>'."\n";
+          echo '       <td>'.($_POST['host'] ?? '').'</td>'."\n";
           echo '      </tr>'."\n";
           echo '    <form method="post" action="?step=4&amp;do=conf_write">'."\n";
           echo '      <tr>'."\n";
@@ -676,33 +676,33 @@ mysql_query("CREATE TABLE `verify_imgs` (
           echo '       <td><input type="reset"  value="   L&ouml;schen   "></input></td>'."\n";
           echo '      </tr>'."\n";
           echo '     </table>'."\n";
-          echo '    <input type="hidden" name="db" value="'.$_POST['db'].'">'."\n";
-          echo '    <input type="hidden" name="name" value="'.$_POST['name'].'">'."\n";
-          echo '    <input type="hidden" name="pass" value="'.$_POST['pass'].'">'."\n";
-          echo '    <input type="hidden" name="host" value="'.$_POST['host'].'">'."\n";
+          echo '    <input type="hidden" name="db" value="'.($_POST['db'] ?? '').'">'."\n";
+          echo '    <input type="hidden" name="name" value="'.($_POST['name'] ?? '').'">'."\n";
+          echo '    <input type="hidden" name="pass" value="'.($_POST['pass'] ?? '').'">'."\n";
+          echo '    <input type="hidden" name="host" value="'.($_POST['host'] ?? '').'">'."\n";
           echo '    </form>'."\n";
           break;
  
           case "conf_write":
  
-          $dbselect = mysql_select_db($database, $handler); // Datenbank ausw&auml;hlen
+          $dbselect = db_select_db($database, $handler); // Datenbank ausw&auml;hlen
           if (!$dbselect) {
               echo '   <h3><a href="javascript:history.back(\'-1\')">Datenbank konnte nicht ausgew&auml;hlt werden.</a></h3>'."\n";
               exit;
           }
-          mysql_query("INSERT INTO users
-                     VALUES ( 1, '".$_POST['admin_name']."', '".$_POST['admin_mail']."', '".md5($_POST['admin_pass'])."', '1', 'x', '0.0.0', 1, '1107786776', '1218800319', 1000, '', '', '', '', 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 33, '', '', 1, '15.08.', 1218800159, '1af728cc48', '127.0.0.1', 1, 1218800789, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes', 0, 0, '', 5 )",$handler
+          db_raw_query("INSERT INTO users
+                     VALUES ( 1, '".($_POST['admin_name'] ?? '')."', '".($_POST['admin_mail'] ?? '')."', '".md5(($_POST['admin_pass'] ?? ''))."', '1', 'x', '0.0.0', 1, '1107786776', '1218800319', 1000, '', '', '', '', 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 33, '', '', 1, '15.08.', 1218800159, '1af728cc48', '127.0.0.1', 1, 1218800789, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes', 0, 0, '', 5 )",$handler
           );
-          mysql_query("INSERT INTO `users` ( `id`, `name`, `email`, `password`, `pcs`, `gender`, `birthday`, `stat`, `liu`, `lic`, `clusterstat`, `homepage`, `infotext`, `wohnort`, `la`, `ads`, `bigacc`, `usessl`, `enable_usrimg`, `usrimg_fmt`, `noipcheck`, `newmail`, `lastmail`, `points`, `sig_mails`, `sig_board`, `cluster`, `cm`, `login_time`, `sid`, `sid_ip`, `sid_pc`, `sid_lastcall`, `locked`, `locked_till`, `locked_by`, `locked_reason`, `stylesheet`, `inbox_full`, `avatar`, `rank`, `da_avail`, `acode`, `tcode`, `pcview_ext`, `pcview_sorttype`, `calcrank`, `last_verified`, `verifyimg`, `extacc_id`, `level` )
+          db_raw_query("INSERT INTO `users` ( `id`, `name`, `email`, `password`, `pcs`, `gender`, `birthday`, `stat`, `liu`, `lic`, `clusterstat`, `homepage`, `infotext`, `wohnort`, `la`, `ads`, `bigacc`, `usessl`, `enable_usrimg`, `usrimg_fmt`, `noipcheck`, `newmail`, `lastmail`, `points`, `sig_mails`, `sig_board`, `cluster`, `cm`, `login_time`, `sid`, `sid_ip`, `sid_pc`, `sid_lastcall`, `locked`, `locked_till`, `locked_by`, `locked_reason`, `stylesheet`, `inbox_full`, `avatar`, `rank`, `da_avail`, `acode`, `tcode`, `pcview_ext`, `pcview_sorttype`, `calcrank`, `last_verified`, `verifyimg`, `extacc_id`, `level` )
 VALUES (
-'1', '".mysql_escape_string($_POST['admin_name'])."', '".mysql_escape_string($_POST['admin_mail'])."', '".md5($_POST['admin_pass'])."', '1', 'x', '0.0.0', 1, '1107786776', '1218800319', 1000, '', '', '', '', 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 33, '', '', 1, '15.08.', 1218800159, '1af728cc48', '127.0.0.1', 1, 1218800789, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes', 0, 0, '', 5
+'1', '".db_escape(($_POST['admin_name'] ?? ''))."', '".db_escape(($_POST['admin_mail'] ?? ''))."', '".md5(($_POST['admin_pass'] ?? ''))."', '1', 'x', '0.0.0', 1, '1107786776', '1218800319', 1000, '', '', '', '', 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 33, '', '', 1, '15.08.', 1218800159, '1af728cc48', '127.0.0.1', 1, 1218800789, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes', 0, 0, '', 5
 )");
-          mysql_query("INSERT INTO `pcs` ( `id`, `name`, `ip`, `owner`, `owner_name`, `owner_points`, `owner_cluster`, `owner_cluster_code`, `cpu`, `ram`, `lan`, `mm`, `bb`, `ads`, `dialer`, `auctions`, `bankhack`, `fw`, `mk`, `av`, `ids`, `ips`, `rh`, `sdk`, `trojan`, `credits`, `lmupd`, `country`, `points`, `la`, `buildstat`, `di`, `dt`, `lrh`, `blocked`, `upgrcode` )
+          db_raw_query("INSERT INTO `pcs` ( `id`, `name`, `ip`, `owner`, `owner_name`, `owner_points`, `owner_cluster`, `owner_cluster_code`, `cpu`, `ram`, `lan`, `mm`, `bb`, `ads`, `dialer`, `auctions`, `bankhack`, `fw`, `mk`, `av`, `ids`, `ips`, `rh`, `sdk`, `trojan`, `credits`, `lmupd`, `country`, `points`, `la`, `buildstat`, `di`, `dt`, `lrh`, `blocked`, `upgrcode` )
                 VALUES (
-                1, 'NoName', '92.1', 1, '".$_POST['admin_name']."', 0, 0, '', '2', 1, '1', '2.5', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, '1218800524', 'afghanistan', 33, '', NULL, '', '', '', NULL, '8192be0cb55c5696'
+                1, 'NoName', '92.1', 1, '".($_POST['admin_name'] ?? '')."', 0, 0, '', '2', 1, '1', '2.5', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, '1218800524', 'afghanistan', 33, '', NULL, '', '', '', NULL, '8192be0cb55c5696'
                 );",$handler
           );
-          mysql_query("INSERT INTO `clusters` ( `id`, `name`, `code`, `events`, `tax`, `money`, `infotext`, `points`, `logofile`, `homepage`, `box1`, `box2`, `box3`, `acceptnew`, `rank`, `notice`, `srate_total_cnt`, `srate_success_cnt`, `srate_noticed_cnt` )
+          db_raw_query("INSERT INTO `clusters` ( `id`, `name`, `code`, `events`, `tax`, `money`, `infotext`, `points`, `logofile`, `homepage`, `box1`, `box2`, `box3`, `acceptnew`, `rank`, `notice`, `srate_total_cnt`, `srate_success_cnt`, `srate_noticed_cnt` )
 VALUES (
 1, 'Administration', '=ADM!N=', ' 19:31 Der Cluster wird durch Administrator gegr&uuml;ndet!', 1, 8, NULL, 33, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte Beitr&auml;ge', 'yes', 0, NULL, 0, 0, 0
 );",$handler
@@ -730,9 +730,9 @@ if( !\$enable_multi_server_support )
 \$database_suffix = '';
  
 \$db_use_this_values = true; // Folgende Werte zum connecten auf den MySQL-Server benutzen?
-\$db_host='".$_POST['host']."';
-\$db_username='".$_POST['name']."';
-\$db_password='".$_POST['pass']."';
+\$db_host='".($_POST['host'] ?? '')."';
+\$db_username='".($_POST['name'] ?? '')."';
+\$db_password='".($_POST['pass'] ?? '')."';
  
 // Zugangs Konstanen
 define('dbname', \$database_name);
@@ -742,7 +742,7 @@ define('dbPw', \$db_password);
 define('prefix', \$database_prefix);
  
 # VERSCHIEDENE EINSTELLUNGEN:
-\$admin_email='".$_POST['admin_mail']."'; // Email-Adresse des Administrators!
+\$admin_email='".($_POST['admin_mail'] ?? '')."'; // Email-Adresse des Administrators!
 \$account_activation_per_email = false; // Account-Freischaltung per Email ?
 \$enable_visual_confirmation = false; // Anti-Bot-Bildchen?
 // Um Anti-Bot-Bildchen generieren zu lassen, /new_images.php?code=sdap432i aufrufen.
@@ -755,7 +755,7 @@ define('prefix', \$database_prefix);
 # KEINE MITSPIELER:
 \$no_ranking_users['server1'] = '1'; // durch Komma getrennte User-IDs von nicht in der Rangliste zu fuhrenden Spielern
  
-\$no_ranking_cluster['server1'] = 1; // Nur eine Angabe möglich für ID des Admin-Clusters
+\$no_ranking_cluster['server1'] = 1; // Nur eine Angabe mÃ¶glich fÃ¼r ID des Admin-Clusters
  
 //******************// ENDE DER HAUPT-KONFIGURATION //******************//
  
@@ -775,16 +775,16 @@ while ((\$row = \$stmt->fetch(PDO::FETCH_OBJ)))
 # KONSTANTEN
 define('MAX_PCS_PER_USER', \$name['max_pc']); # Maximale Anzahl von PCs pro Benutzer (nur im 2.1er-GAME_MODE)
  
-define('UPDATE_INTERVAL', \$name['update_int']); # Interval für Punkte-Updates in Sekunden
+define('UPDATE_INTERVAL', \$name['update_int']); # Interval fÃ¼r Punkte-Updates in Sekunden
 define('MIN_ATTACK_XDEFENCE', \$name['min_attack_def']);
-define('MIN_INACTIVE_TIME', \$name['min_incative']); # Inaktive Zeit vor möglichem Angriff
+define('MIN_INACTIVE_TIME', \$name['min_incative']); # Inaktive Zeit vor mÃ¶glichem Angriff
 define('REMOTE_HIJACK_DELAY', \$name['remote_hijack']); # Wartezeit zwischen zwei Remote Hijacks
  
 // int mktime ( [int Stunde [, int Minute [, int Sekunde [, int Monat [, int Tag [, int Jahr [, int is_dst]]]]]]])
  
 \$t_limit_server = 1; // Server-ID eines Servers der erst sp&auml;ter startet
 \$ts_server_start = mktime(10, 0, 0, 12, 18, 2004); // Wann startet er?
-\$transfer_ts = mktime(10, 0, 0, 1, 1, 2005); // Ab wann kann man auf ihm Überweisen? 
+\$transfer_ts = mktime(10, 0, 0, 1, 1, 2005); // Ab wann kann man auf ihm Ãœberweisen? 
  
 # DIVERSES
 \$STYLESHEET_BASEDIR = 'styles/';
@@ -798,7 +798,7 @@ define('SID_ONLINE_TIMEOUT', \$name['online_time']);
 \$stylesheets['konsole'] = array('id'=>'konsole', 'name'=>'Konsole', 'author'=>'Volkmar', 'bigacc'=>'yes');
 \$stylesheets['anti-ie'] = array('id'=>'anti-ie', 'name'=>'Anti-IE', 'author'=>'Volkmar', 'bigacc'=>'yes');
 \$stylesheets['modern'] = array('id'=>'modern', 'name'=>'Modern', 'author'=>'Volkmar und xXxUnKnownxXx', 'bigacc'=>'no');
-\$stylesheets['modern-ie'] = array('id'=>'modern-ie', 'name'=>'Modern f&üuml;r Internet Explorer', 'author'=>'Volkmar und xXxUnKnownxXx', 'bigacc'=>'yes'); 
+\$stylesheets['modern-ie'] = array('id'=>'modern-ie', 'name'=>'Modern f&uuml;r Internet Explorer', 'author'=>'Volkmar und xXxUnKnownxXx', 'bigacc'=>'yes'); 
  
 \$htn_installed = \$name['re_install'];
 ?>");

@@ -1,8 +1,8 @@
-<?
+<?php
+if(!defined('IN_HTN')) die('Hacking attempt');
 // erweiterte Statistik by SofaLord
-include('statistik/dataquery.class.php');
-mysql_connect($db_host, $db_username, $db_password) OR die(mysql_error());
-mysql_select_db(dbname($server)) OR die(mysql_error());
+include_once('statistik/dataquery.class.php');
+# Die Datenbankverbindung besteht bereits (gres.php)
 
 $day = time()-(60*60*24);
  //$day = 0;
@@ -118,7 +118,7 @@ $sql[21] = "SELECT COUNT( * ) as anzahl FROM `attacks` WHERE success = 0 AND `ti
 $sql2[21] = "SELECT COUNT( * ) as anzahl FROM `attacks` WHERE success = 0 ";
 $sql3[21] = "SELECT users.name AS name FROM `attacks`, `users` WHERE attacks.success=0 && users.id=attacks.from_usr LIMIT 1;";
 
-$text[22] = "Überwiesene Credits";
+$text[22] = "Ãœberwiesene Credits";
 $sql[22] = "SELECT SUM( credits ) as anzahl FROM `transfers` WHERE `time` >= '".$day."'";
 $sql2[22] = "SELECT SUM( credits ) as anzahl FROM `transfers` ";
 $sql3[22] = "SELECT users.name AS name FROM `transfers`, `users` WHERE users.id=transfers.from_usr LIMIT 1;";
@@ -132,9 +132,9 @@ foreach($sql as $query)
 	$scan1 = new dataquery($query);
 	if($result=$scan1->fetch())
 	{
-	    $ausgabe = @mysql_fetch_row(mysql_query($sql2[$counter]));	
-	    $ausgabe2 = @mysql_fetch_row(mysql_query($sql3[$counter]));
-	    echo "<tr><th>".$text[$counter].":</th><td>".$result['anzahl']."</td><td>".$ausgabe[0]."</td><td>".($ausgabe2[0]=="" ? '<i>noch keiner</i>' : $ausgabe2[0])."</td></tr>";
+	    $ausgabe = @db_fetch_row(db_raw_query($sql2[$counter]));	
+	    $ausgabe2 = @db_fetch_row(db_raw_query($sql3[$counter]));
+	    echo "<tr><th>".$text[$counter].":</th><td>".$result['anzahl']."</td><td>".($ausgabe[0] ?? 0)."</td><td>".(empty($ausgabe2[0]) ? '<i>noch keiner</i>' : $ausgabe2[0])."</td></tr>";
 	    $counter++;
 	}
 	$scan1->free();

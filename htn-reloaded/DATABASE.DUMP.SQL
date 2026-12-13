@@ -1,3 +1,16 @@
+-- HackTheNet Reloaded - Datenbank für MySQL 8 (utf8mb4, InnoDB)
+--
+-- Vorher eine leere Datenbank anlegen, z.B.:
+--   CREATE DATABASE htn2 CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+--   mysql htn2 < DATABASE.DUMP.SQL
+-- Bestehende Installationen: migrations/001-mysql8-php85.sql
+--
+-- Die Accounts "Administrator" und "TestUser" haben ein leeres Passwort.
+-- Bitte nach dem ersten Login unter Optionen ändern!
+
+SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION';
+SET NAMES utf8mb4;
+
 -- phpMyAdmin SQL Dump
 -- version 2.11.4
 -- http://www.phpmyadmin.net
@@ -14,23 +27,23 @@
 -- --------------------------------------------------------
 
 --
--- Tabellenstruktur für Tabelle `abook_entrys`
+-- Tabellenstruktur für Tabelle `abooks_entrys`
 --
 
-CREATE TABLE IF NOT EXISTS `abook_entrys` (
+CREATE TABLE IF NOT EXISTS `abooks_entrys` (
   `id` mediumint(8) unsigned NOT NULL auto_increment,
   `user` smallint(5) unsigned NOT NULL default '0',
   `remote_user` smallint(5) unsigned NOT NULL default '0',
   `group` enum('1','2','3','4') NOT NULL default '1',
   PRIMARY KEY  (`id`),
   KEY `user` (`user`)
-) TYPE=MyISAM  AUTO_INCREMENT=10 ;
+) ENGINE=InnoDB AUTO_INCREMENT=10 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
--- Daten für Tabelle `abook_entrys`
+-- Daten für Tabelle `abooks_entrys`
 --
 
-INSERT INTO `abook_entrys` (`id`, `user`, `remote_user`, `group`) VALUES
+INSERT INTO `abooks_entrys` (`id`, `user`, `remote_user`, `group`) VALUES
 (9, 1, 1, '1');
 
 -- --------------------------------------------------------
@@ -57,7 +70,7 @@ CREATE TABLE IF NOT EXISTS `attacks` (
   KEY `from_cluster` (`from_cluster`),
   KEY `to_cluster` (`to_cluster`),
   KEY `success` (`success`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `attacks`
@@ -77,7 +90,7 @@ CREATE TABLE IF NOT EXISTS `cboards` (
   `user` smallint(6) default NULL,
   `user_name` tinytext,
   `user_cstat` smallint(6) default NULL,
-  `time` varchar(10) default NULL,
+  `time` int(11) NOT NULL default '0',
   `subject` tinytext,
   `content` text,
   `box` tinyint(4) default NULL,
@@ -86,7 +99,7 @@ CREATE TABLE IF NOT EXISTS `cboards` (
   KEY `thread` (`thread`),
   KEY `relative` (`relative`),
   KEY `box` (`box`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `cboards`
@@ -121,7 +134,7 @@ CREATE TABLE IF NOT EXISTS `clusters` (
   `srate_noticed_cnt` int(11) default '0',
   PRIMARY KEY  (`id`),
   KEY `code` (`code`)
-) TYPE=MyISAM  AUTO_INCREMENT=3 ;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `clusters`
@@ -143,7 +156,7 @@ CREATE TABLE IF NOT EXISTS `cl_pacts` (
   `partner` smallint(6) default NULL,
   KEY `cluster` (`cluster`),
   KEY `partner` (`partner`)
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `cl_pacts`
@@ -163,7 +176,7 @@ CREATE TABLE IF NOT EXISTS `cl_reqs` (
   `dealed` char(3) default 'no',
   KEY `cluster` (`cluster`),
   KEY `dealed` (`dealed`)
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `cl_reqs`
@@ -183,7 +196,7 @@ CREATE TABLE IF NOT EXISTS `da_participants` (
   `owner` smallint(6) NOT NULL default '0',
   `owner_name` varchar(40) NOT NULL default '',
   KEY `relative` (`relative`)
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `da_participants`
@@ -205,7 +218,7 @@ CREATE TABLE IF NOT EXISTS `distr_attacks` (
   `item` enum('av','cpu','fw') NOT NULL default 'av',
   PRIMARY KEY  (`id`),
   KEY `cluster` (`cluster`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `distr_attacks`
@@ -227,7 +240,7 @@ CREATE TABLE IF NOT EXISTS `logins` (
   PRIMARY KEY  (`id`),
   KEY `usr_id` (`usr_id`),
   KEY `ip` (`ip`)
-) TYPE=MyISAM  AUTO_INCREMENT=5 ;
+) ENGINE=InnoDB AUTO_INCREMENT=5 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `logins`
@@ -252,7 +265,7 @@ CREATE TABLE IF NOT EXISTS `logs` (
   `payload` tinytext NOT NULL,
   PRIMARY KEY  (`id`),
   KEY `usr_id` (`usr_id`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `logs`
@@ -270,14 +283,14 @@ CREATE TABLE IF NOT EXISTS `mails` (
   `user` smallint(6) default NULL,
   `user2` smallint(6) default NULL,
   `user2_name` tinytext NOT NULL,
-  `time` varchar(10) default NULL,
+  `time` int(11) NOT NULL default '0',
   `subject` tinytext,
   `text` text,
   `box` char(3) default NULL,
   `xread` char(3) default NULL,
   PRIMARY KEY  (`mail`),
   KEY `user` (`user`)
-) TYPE=MyISAM  AUTO_INCREMENT=3 ;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `mails`
@@ -286,6 +299,20 @@ CREATE TABLE IF NOT EXISTS `mails` (
 INSERT INTO `mails` (`mail`, `user`, `user2`, `user2_name`, `time`, `subject`, `text`, `box`, `xread`) VALUES
 (1, 1, 1, 'Administrator', '1107786776', 'cool', 'hallo,<br />\n<br />\ncool!<br />\n<br />\ncu', 'in', 'yes'),
 (2, 1, 1, 'Administrator', '1107786776', 'cool', 'hallo,<br />\n<br />\ncool!<br />\n<br />\ncu', 'out', 'yes');
+
+-- --------------------------------------------------------
+
+--
+-- Tabellenstruktur für Tabelle `news`
+--
+
+CREATE TABLE IF NOT EXISTS `news` (
+  `id` mediumint(8) unsigned NOT NULL auto_increment,
+  `titel` varchar(60) NOT NULL,
+  `news` varchar(250) NOT NULL,
+  `Datum` timestamp NOT NULL default CURRENT_TIMESTAMP,
+  PRIMARY KEY  (`id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- --------------------------------------------------------
 
@@ -302,47 +329,47 @@ CREATE TABLE IF NOT EXISTS `pcs` (
   `owner_points` int(11) default NULL,
   `owner_cluster` smallint(6) default NULL,
   `owner_cluster_code` tinytext,
-  `cpu` varchar(4) NOT NULL default '',
-  `ram` tinyint(4) default NULL,
-  `lan` varchar(4) default NULL,
-  `mm` varchar(4) default NULL,
-  `bb` varchar(4) default NULL,
-  `ads` char(1) default NULL,
-  `dialer` char(1) default NULL,
-  `auctions` char(1) default NULL,
-  `bankhack` char(1) default NULL,
-  `fw` varchar(4) default NULL,
-  `mk` varchar(4) default NULL,
-  `av` varchar(4) default NULL,
-  `ids` varchar(4) default NULL,
-  `ips` varchar(4) default NULL,
-  `rh` varchar(4) default NULL,
-  `sdk` varchar(4) default NULL,
-  `trojan` varchar(4) default NULL,
-  `credits` int(11) default NULL,
-  `lmupd` varchar(10) default NULL,
+  `cpu` varchar(4) NOT NULL default '0',
+  `ram` tinyint(4) NOT NULL default '0',
+  `lan` varchar(4) NOT NULL default '0',
+  `mm` varchar(4) NOT NULL default '0',
+  `bb` varchar(4) NOT NULL default '0',
+  `ads` char(1) NOT NULL default '0',
+  `dialer` char(1) NOT NULL default '0',
+  `auctions` char(1) NOT NULL default '0',
+  `bankhack` char(1) NOT NULL default '0',
+  `fw` varchar(4) NOT NULL default '0',
+  `mk` varchar(4) NOT NULL default '0',
+  `av` varchar(4) NOT NULL default '0',
+  `ids` varchar(4) NOT NULL default '0',
+  `ips` varchar(4) NOT NULL default '0',
+  `rh` varchar(4) NOT NULL default '0',
+  `sdk` varchar(4) NOT NULL default '0',
+  `trojan` varchar(4) NOT NULL default '0',
+  `credits` int(11) NOT NULL default '0',
+  `lmupd` int(11) NOT NULL default '0',
   `country` enum('afghanistan','antarktis','antigua','argentinien','australien','austria','brasilien','china','deutschland','egypt','england','finnland','frankreich','griechenland','groenland','indien','irak','iran','irland','island','italien','japan','kanada','kuba','lybien','madagaskar','mexico','monaco','namibia','neuseeland','nordkorea','pakistan','peru','portugal','quatar','russland','saudi-arabien','schweden','schweiz','sierraleone','spanien','suedafrika','thailand','tuerkei','usa','vanuatu','vietnam','marlboro','atlantis','myth') NOT NULL default 'myth',
   `points` mediumint(8) unsigned default NULL,
-  `la` varchar(10) default NULL,
+  `la` int(11) NOT NULL default '0',
   `buildstat` tinytext,
-  `di` varchar(10) default NULL,
-  `dt` varchar(10) default NULL,
-  `lrh` varchar(10) default NULL,
-  `blocked` varchar(10) default NULL,
+  `di` int(11) NOT NULL default '0',
+  `dt` int(11) NOT NULL default '0',
+  `lrh` int(11) NOT NULL default '0',
+  `blocked` int(11) NOT NULL default '0',
   `upgrcode` varchar(32) NOT NULL default '',
   PRIMARY KEY  (`id`),
   KEY `ip` (`ip`),
   KEY `owner` (`owner`)
-) TYPE=MyISAM  AUTO_INCREMENT=4 ;
+) ENGINE=InnoDB AUTO_INCREMENT=4 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `pcs`
 --
 
 INSERT INTO `pcs` (`id`, `name`, `ip`, `owner`, `owner_name`, `owner_points`, `owner_cluster`, `owner_cluster_code`, `cpu`, `ram`, `lan`, `mm`, `bb`, `ads`, `dialer`, `auctions`, `bankhack`, `fw`, `mk`, `av`, `ids`, `ips`, `rh`, `sdk`, `trojan`, `credits`, `lmupd`, `country`, `points`, `la`, `buildstat`, `di`, `dt`, `lrh`, `blocked`, `upgrcode`) VALUES
-(1, 'NoName', '92.1', 1, 'Administrator', 0, 0, '', '2', 1, '1', '2.5', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, '1218800524', 'afghanistan', 33, '', NULL, '', '', '', NULL, '8192be0cb55c5696'),
-(2, 'NoName', '92.2', 2, 'TestUser', 0, 0, '', '0', 0, '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, '1218795339', 'afghanistan', 0, '', NULL, '', '', '', NULL, ''),
-(3, 'NoName', '92.3', 3, 'test', 0, 0, '', '0', 0, '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, '1218710280', 'afghanistan', 0, '', NULL, '', '', '', NULL, '');
+(1, 'NoName', '92.1', 1, 'Administrator', 0, 0, '', '2', 1, '1', '2.5', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, 1218800524, 'afghanistan', 33, 0, NULL, 0, 0, 0, 0, '8192be0cb55c5696'),
+(2, 'NoName', '92.2', 2, 'TestUser', 0, 0, '', '0', 0, '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, 1218795339, 'afghanistan', 0, 0, NULL, 0, 0, 0, 0, ''),
+(3, 'NoName', '92.3', 3, 'test', 0, 0, '', '0', 0, '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 13130, 1218710280, 'afghanistan', 0, 0, NULL, 0, 0, 0, 0, '');
 
 -- --------------------------------------------------------
 
@@ -360,7 +387,7 @@ CREATE TABLE IF NOT EXISTS `rank_clusters` (
   `av_pcs` float default '0',
   `success_rate` float default '0',
   PRIMARY KEY  (`platz`)
-) TYPE=MyISAM  AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `rank_clusters`
@@ -382,7 +409,7 @@ CREATE TABLE IF NOT EXISTS `rank_users` (
   `points` int(11) default '0',
   `cluster` smallint(6) default NULL,
   PRIMARY KEY  (`platz`)
-) TYPE=MyISAM  AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB AUTO_INCREMENT=2 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `rank_users`
@@ -402,7 +429,7 @@ CREATE TABLE IF NOT EXISTS `setting` (
   `name` varchar(50) NOT NULL,
   `value` varchar(50) NOT NULL,
   PRIMARY KEY  (`setting_id`)
-) TYPE=MyISAM  AUTO_INCREMENT=10 ;
+) ENGINE=InnoDB AUTO_INCREMENT=12 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `setting`
@@ -417,7 +444,9 @@ INSERT INTO `setting` (`setting_id`, `name`, `value`) VALUES
 (6, 'max_members', '32'),
 (7, 'server_limit', '1000'),
 (8, 'online_time', '600'),
-(9, 'default_style', 'crystal');
+(9, 'default_style', 'crystal'),
+(10, 're_install', 'true'),
+(11, 'lang', 'de');
 
 -- --------------------------------------------------------
 
@@ -428,12 +457,12 @@ INSERT INTO `setting` (`setting_id`, `name`, `value`) VALUES
 CREATE TABLE IF NOT EXISTS `sysmsgs` (
   `msg` int(11) NOT NULL auto_increment,
   `user` smallint(6) default NULL,
-  `time` varchar(10) default NULL,
+  `time` int(11) NOT NULL default '0',
   `text` text,
   `xread` char(3) default NULL,
   PRIMARY KEY  (`msg`),
   KEY `user` (`user`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB AUTO_INCREMENT=1 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `sysmsgs`
@@ -454,8 +483,8 @@ CREATE TABLE IF NOT EXISTS `transfers` (
   `to_type` enum('cluster','user') NOT NULL default 'cluster',
   `to_usr` smallint(6) default NULL,
   `credits` bigint(11) default '0',
-  `time` varchar(10) default NULL
-) TYPE=MyISAM;
+  `time` int(11) NOT NULL default '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `transfers`
@@ -478,7 +507,7 @@ CREATE TABLE IF NOT EXISTS `upgrades` (
   PRIMARY KEY  (`id`),
   UNIQUE KEY `uniqueid` (`uniqueid`),
   KEY `pc` (`pc`)
-) TYPE=MyISAM  AUTO_INCREMENT=7 ;
+) ENGINE=InnoDB AUTO_INCREMENT=7 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `upgrades`
@@ -495,18 +524,18 @@ CREATE TABLE IF NOT EXISTS `users` (
   `id` smallint(6) NOT NULL auto_increment,
   `name` varchar(40) default NULL,
   `email` varchar(50) default NULL,
-  `password` tinytext,
+  `password` varchar(255) default NULL,
   `pcs` text,
   `gender` enum('m','w','x') NOT NULL default 'x',
   `birthday` varchar(10) default '0.0.0',
   `stat` smallint(6) default '1',
-  `liu` varchar(10) default NULL,
-  `lic` varchar(10) default NULL,
+  `liu` int(11) NOT NULL default '0',
+  `lic` int(11) NOT NULL default '0',
   `clusterstat` smallint(6) default NULL,
   `homepage` tinytext,
   `infotext` text,
   `wohnort` tinytext,
-  `la` varchar(10) default NULL,
+  `la` int(11) NOT NULL default '0',
   `ads` enum('no','yes') NOT NULL default 'yes',
   `bigacc` enum('no','yes') NOT NULL default 'no',
   `usessl` enum('no','yes') NOT NULL default 'no',
@@ -514,7 +543,7 @@ CREATE TABLE IF NOT EXISTS `users` (
   `usrimg_fmt` enum('points','ranking','points ranking','cluster points','cluster ranking','cluster points ranking') NOT NULL default 'cluster points ranking',
   `noipcheck` enum('no','yes') NOT NULL default 'no',
   `newmail` tinyint(4) default '0',
-  `lastmail` varchar(10) default NULL,
+  `lastmail` int(11) NOT NULL default '0',
   `points` int(11) default '0',
   `sig_mails` tinytext,
   `sig_board` tinytext,
@@ -543,19 +572,20 @@ CREATE TABLE IF NOT EXISTS `users` (
   `verifyimg` smallint(6) NOT NULL default '0',
   `extacc_id` varchar(255) NOT NULL default '',
   `level` int(11) NOT NULL default '0',
+  `lang` varchar(3) NOT NULL default 'de',
   PRIMARY KEY  (`id`),
   UNIQUE KEY `name_2` (`name`),
   KEY `name` (`name`),
   KEY `sid` (`sid`)
-) TYPE=MyISAM  AUTO_INCREMENT=3 ;
+) ENGINE=InnoDB AUTO_INCREMENT=3 DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `users`
 --
 
 INSERT INTO `users` (`id`, `name`, `email`, `password`, `pcs`, `gender`, `birthday`, `stat`, `liu`, `lic`, `clusterstat`, `homepage`, `infotext`, `wohnort`, `la`, `ads`, `bigacc`, `usessl`, `enable_usrimg`, `usrimg_fmt`, `noipcheck`, `newmail`, `lastmail`, `points`, `sig_mails`, `sig_board`, `cluster`, `cm`, `login_time`, `sid`, `sid_ip`, `sid_pc`, `sid_lastcall`, `locked`, `locked_till`, `locked_by`, `locked_reason`, `stylesheet`, `inbox_full`, `avatar`, `rank`, `da_avail`, `acode`, `tcode`, `pcview_ext`, `pcview_sorttype`, `calcrank`, `last_verified`, `verifyimg`, `extacc_id`, `level`) VALUES
-(1, 'Administrator', 'admin@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '1', 'x', '0.0.0', 1, '1107786776', '1218800319', 1000, '', '', '', '', 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, '1107786776', 33, '', '', 1, '15.08.', 1218800159, '1af728cc48', '127.0.0.1', 1, 1218800789, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes', 0, 0, '', 5),
-(2, 'TestUser', 'test@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '2', 'x', '0.0.0', 1, '1107786798', '1107786798', 1000, NULL, NULL, NULL, NULL, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, NULL, 0, NULL, NULL, 2, '12.08.', 1218540141, '', '127.0.0.1', 2, 0, 'no', 0, '', '', 'crystal', NULL, NULL, 1, 'no', NULL, NULL, 'yes', '', 'yes', 0, 0, '', 0);
+(1, 'Administrator', 'admin@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '1', 'x', '0.0.0', 1000, '1107786776', '1218800319', 1000, '', '', '', 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, 1107786776, 33, '', '', 1, '15.08.', 1218800159, '1af728cc48', '127.0.0.1', 1, 1218800789, 'no', 0, '', '', 'anti-ie', '', '', 0, 'no', '', '', 'yes', '', 'yes', 0, 0, '', 5),
+(2, 'TestUser', 'test@localhost.lh', 'd41d8cd98f00b204e9800998ecf8427e', '2', 'x', '0.0.0', 1, '1107786798', '1107786798', 1000, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, 0, 0, NULL, NULL, 2, '12.08.', 1218540141, '', '127.0.0.1', 2, 0, 'no', 0, '', '', 'crystal', NULL, NULL, 1, 'no', NULL, NULL, 'yes', '', 'yes', 0, 0, '', 0);
 
 -- --------------------------------------------------------
 
@@ -567,7 +597,7 @@ CREATE TABLE IF NOT EXISTS `verifyimgs` (
   `id` smallint(6) NOT NULL default '0',
   `chars` char(3) NOT NULL default '',
   KEY `id` (`id`)
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 --
 -- Daten für Tabelle `verifyimgs`

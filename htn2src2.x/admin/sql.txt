@@ -6,7 +6,7 @@ USE usr_web43_3;
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `abooks`
+-- Tabellenstruktur fÃ¼r Tabelle `abooks`
 -- 
 
 CREATE TABLE `abooks` (
@@ -19,7 +19,7 @@ CREATE TABLE `abooks` (
 ) TYPE=MyISAM;
 
 -- 
--- Daten für Tabelle `abooks`
+-- Daten fÃ¼r Tabelle `abooks`
 -- 
 
 INSERT INTO `abooks` VALUES (6, '2', '', '', '');
@@ -27,7 +27,7 @@ INSERT INTO `abooks` VALUES (6, '2', '', '', '');
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `attacks`
+-- Tabellenstruktur fÃ¼r Tabelle `attacks`
 -- 
 
 CREATE TABLE `attacks` (
@@ -45,7 +45,7 @@ CREATE TABLE `attacks` (
 ) TYPE=MyISAM;
 
 -- 
--- Tabellenstruktur für Tabelle `cboards`
+-- Tabellenstruktur fÃ¼r Tabelle `cboards`
 -- 
 
 CREATE TABLE `cboards` (
@@ -63,7 +63,7 @@ CREATE TABLE `cboards` (
 ) TYPE=MyISAM AUTO_INCREMENT=1 ;
 
 -- 
--- Tabellenstruktur für Tabelle `cl_pacts`
+-- Tabellenstruktur fÃ¼r Tabelle `cl_pacts`
 -- 
 
 CREATE TABLE `cl_pacts` (
@@ -74,7 +74,7 @@ CREATE TABLE `cl_pacts` (
 
 
 -- 
--- Tabellenstruktur für Tabelle `cl_reqs`
+-- Tabellenstruktur fÃ¼r Tabelle `cl_reqs`
 -- 
 
 CREATE TABLE `cl_reqs` (
@@ -85,7 +85,7 @@ CREATE TABLE `cl_reqs` (
 ) TYPE=MyISAM;
 
 -- 
--- Tabellenstruktur für Tabelle `clusters`
+-- Tabellenstruktur fÃ¼r Tabelle `clusters`
 -- 
 
 CREATE TABLE `clusters` (
@@ -101,7 +101,7 @@ CREATE TABLE `clusters` (
   `homepage` tinytext,
   `box1` varchar(50) default 'Wichtig',
   `box2` varchar(50) default 'Allgemein',
-  `box3` varchar(50) default 'Alte Beiträge',
+  `box3` varchar(50) default 'Alte BeitrÃ¤ge',
   `acceptnew` char(3) default 'yes',
   `rank` smallint(6) default '0',
   `notice` text,
@@ -113,21 +113,21 @@ CREATE TABLE `clusters` (
 ) TYPE=MyISAM AUTO_INCREMENT=9 ;
 
 -- 
--- Daten für Tabelle `clusters`
+-- Daten fÃ¼r Tabelle `clusters`
 -- 
 
-INSERT INTO `clusters` VALUES (3, 'United Hacker Organisation', 'UHO', '10.05. um 16:22 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Beistandsvertrag</i> mit euch annulliert!\n09.05. um 11:36 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Beistandsvertrag</i> mit euch eingetragen.\n 23:28 Der Cluster wird durch GoldenEye gegr&uuml;ndet!', 1, 8, NULL, 1775, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte Beiträge', 'yes', 5, NULL, 16, 12, 4, '1');
+INSERT INTO `clusters` VALUES (3, 'United Hacker Organisation', 'UHO', '10.05. um 16:22 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Beistandsvertrag</i> mit euch annulliert!\n09.05. um 11:36 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Beistandsvertrag</i> mit euch eingetragen.\n 23:28 Der Cluster wird durch GoldenEye gegr&uuml;ndet!', 1, 8, NULL, 1775, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte BeitrÃ¤ge', 'yes', 5, NULL, 16, 12, 4, '1');
 INSERT INTO `clusters` VALUES (2, 'cRaZy lEuTz', '*cL', '09.05. um 06:42 Der Cluster [cluster=4]DK[/cluster] hat <i>Wing-Treaty</i> mit euch annulliert!\n09.05. um 06:36 [usr=4]mEgAfAnTa[/usr] verl&auml;sst den Cluster und wechselt zu [cluster=4]DK[/cluster].\n08.05. um 21:19 Der Cluster [cluster=4]DK[/cluster] hat <i>Wing-Treaty</i> mit euch eingetragen.\n08.05. um 15:28 [usr=4]mEgAfAnTa[/usr] tr&auml;gt <i>Wing-Treaty</i> mit dem Cluster [cluster=4]Blubb[/cluster] ein.\n 11:41 Der Cluster wird durch mEgAfAnTa gegr&uuml;ndet!', 1, 3, 'die *cL sind die Styler aus Ostberlin.... keiner kann sich mit uns messen---wir sind am TOLLsten!', 471, '', '', 'Wichtig', 'Allgemein', 'Alte Beitr&auml;ge', 'yes', 2, '', 0, 0, 0, '1');
 INSERT INTO `clusters` VALUES (4, 'Die Kiffer', 'DK', '10.05. um 19:54 [usr=4]mEgAfAnTa[/usr] tritt dem Cluster bei.\n10.05. um 18:59 [usr=4]mEgAfAnTa[/usr] verl&auml;sst den Cluster!\n09.05. um 06:42 [usr=2]MCS1408[/usr] annulliert <i>Wing-Treaty</i> mit dem Cluster [cluster=2]*cL[/cluster]!\n09.05. um 06:36 [usr=4]mEgAfAnTa[/usr] tritt dem Cluster bei.\n08.05. um 21:19 [usr=2]MCS1408[/usr] tr&auml;gt <i>Wing-Treaty</i> mit dem Cluster [cluster=2]*cL[/cluster] ein.\n08.05. um 15:28 Der Cluster [cluster=2]*cL[/cluster] hat <i>Wing-Treaty</i> mit euch eingetragen.\n 14:43 Der Cluster wird durch MCS1408 gegr&uuml;ndet!', 1, 10, 'wir sind die kiffer aus dem d&auml;nischen k&ouml;nigreich, auch wenns nich ganz stimm, aber sind ja gleich nebenan :/\r\naja und noch was: morgens nen joint und der tag is dein freund, noch nen joint hinterher und du hast nen freund mehr.\r\nu&auml;h', 18690, 'http://www.lustige-baby-bilder.de/Kiffen-Fahrzeuge-Erfindungen-Bilder/kiffen01_04.jpg', 'http://www.ich-will-kiffen.de', 'Wir', 'Kif-', 'fen', 'yes', 2, '', 124, 117, 16, '1');
 INSERT INTO `clusters` VALUES (5, 'Koreanische Demokratische Volksrepublik', 'KDVR', '13.05. um 23:27 [usr=9]Queribus[/usr] annulliert <i>Nicht-Angriffs-Pakt</i> mit dem Cluster [cluster=7]BdC[/cluster]!\n12.05. um 21:34 [usr=9]Queribus[/usr] annulliert <i>Kriegserkl&auml;rung</i> mit dem Cluster [cluster=7]BdC[/cluster]!\n12.05. um 21:34 [usr=9]Queribus[/usr] tr&auml;gt <i>Nicht-Angriffs-Pakt</i> mit dem Cluster [cluster=7]BdC[/cluster] ein.\n12.05. um 15:24 Der Cluster [cluster=7]BdC[/cluster] hat <i>Nicht-Angriffs-Pakt</i> mit euch eingetragen.\n10.05. um 17:45 [usr=9]Queribus[/usr] tr&auml;gt <i>Kriegserkl&auml;rung</i> mit dem Cluster [cluster=7]BdC[/cluster] ein.\n10.05. um 16:22 [usr=9]Queribus[/usr] annulliert <i>Beistandsvertrag</i> mit dem Cluster [cluster=3]UHO[/cluster]!\n10.05. um 14:42 Der Cluster [cluster=7]BdC[/cluster] hat <i>Beistandsvertrag</i> mit euch annulliert!\n09.05. um 16:12 Der Cluster [cluster=7]BdC[/cluster] hat <i>Beistandsvertrag</i> mit euch eingetragen.\n09.05. um 11:36 [usr=9]Queribus[/usr] tr&auml;gt <i>Beistandsvertrag</i> mit dem Cluster [cluster=3]UHO[/cluster] ein.\n 11:35 Der Cluster wird durch Queribus gegr&uuml;ndet!', 1, 5, '', 5533, 'http://www.unitedflags.com/images/flaggen_einzelansicht317x190/korea_nord.jpg', '', 'Wichtig', 'Allgemein', 'Alte Beitr&auml;ge', 'yes', 3, '', 56, 31, 34, '1');
-INSERT INTO `clusters` VALUES (6, 'Präsidiale Bundesrepublik Mexico', 'PBM', '13.05. um 19:21 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:20 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:20 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:19 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:19 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 16:48 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 200000 Credits.\n13.05. um 16:44 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n12.05. um 21:49 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 300000 Credits.\n12.05. um 19:55 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n12.05. um 19:54 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n12.05. um 19:53 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 200000 Credits.\n12.05. um 19:01 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100130 Credits.\n12.05. um 19:00 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 299871 Credits.\n11.05. um 18:11 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 130 Credits.\n11.05. um 18:10 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 499867 Credits.\n11.05. um 18:09 [usr=3]SournoisIntrus[/usr] setzt Mitgliedsbeitrag auf 99999 Credits pro Tag\n 16:06 Der Cluster wird durch SournoisIntrus gegr&uuml;ndet!', 99999, 2599999, 'exiko bzw. die Vereinigten Staaten von Mexiko setzen sich aus 31 Bundesstaaten zusammen. Die letzte &Auml;nderung der Verfassung aus dem Jahr 1917 fand 1994 statt.\r\n\r\nMexiko besitzt ein sehr gro&szlig;es Parlament (Congreso de la Uni&oacute;n), das in zwei Kammern geteilt ist, einerseits das Abgeordnetenhaus, die C&aacute;mara Federal de Diputados, mit 500 Mitgliedern und andererseits den Senat mit 128 Mitgliedern.\r\n\r\nDer Pr&auml;sident wird alle sechs Jahre direkt gew&auml;hlt und kann nicht wiedergew&auml;hlt werden.\r\n\r\nSt&auml;rkste Partei ist derzeit der Partido Acci&oacute;n Nacional/PAN mit 218 Abgeordneten, was nahezu einer Verdoppelung gegen&uuml;ber den vorhergehenden Wahlen entspricht, gefolgt von jener Partei, die etwa 70 Jahre lang die Politik des Landes fast uneingeschr&auml;nkt bestimmt hatte, dem Partido Revolucionario Institucional/PRI mit 209 Sitzen. Im Senat und in zahlreichen politischen Organisationen allerdings h&auml;lt PRI nach wie vor die Mehrheit. Alle anderen Parteien im Parlament liegen weit abgeschlagen zur&uuml;ck, wie der Partido de la Revoluci&oacute;n/PRD oder der Partido de Trabajo/PT. Die Versuche einiger Intellektueller in den letzten Jahren, eine neue Opposition in Form einer linken und &ouml;kologisch motivierten Partei aufzubauen, blieb bislang erfolglos.\r\n\r\nAktuelle politische Situation:\r\n\r\nMit der Wahl von Vicent Fox, dem ehemaligen Chef der Firma Coca Cola in Mexiko, dessen Ziel insbesondere die Modernisierung des Landes ist, haben sich die Beziehungen zu den USA deutlich verbessert, was einher ging mit einer Welle des neoliberalen Einflusses. Der Oberste Gerichtshof hat sich inzwischen gegen einen Teil der anstehenden Privatisierungsvorhaben ausgesprochen. Bereits neun Monate nach seinem Regierungsantritt stieg der Partido Verde Ecologista de M&eacute;xico/PVEM aus der Koalition mit PAN aus. Als Ausweg wurde ein Kooperationsabkommen mit den im Kongress vertretenen Parteien geschlossen.\r\n\r\nIm Jahr 2001 wurden die Geheimdienstarchive ge&ouml;ffnet, um die Menschenrechtsverletzungen der Vergangenheit aufkl&auml;ren zu k&ouml;nnen. Insbesondere geht es dabei um die ber&uuml;hmte Niederschlagung von Studentenunruhen im Jahr 1968, wo mehrere hundert StudentInnen erschossen wurden.\r\n\r\nUm die illegale Einwanderung von MexikanerInnen in die USA in den Griff zu bekommen (es wird vermutet, dass in den USA mehrere Millionen MexikanerInnen illegal leben), wurde 2002 ein Abkommen zur Verbesserung der Grenzabfertigung geschlossen. Der Kongress nahm wenige Wochen sp&auml;ter ein verfassungsm&auml;&szlig;iges Recht in Anspruch, um die offensichtlich freundliche Haltung des Pr&auml;sidenten gegen&uuml;ber den USA einzuschr&auml;nken: er verbot ihm eine geplante offizielle US-Reise.\r\n\r\nSeit dem Amtsantritt Fox‘ ist hat eine Verschlechterung der Beziehungen zwischen Mexiko und Kuba stattgefunden.\r\n\r\nIm J&auml;nner 2003 ist der bisherige Au&szlig;enminister, der renommierte Intellektuelle Jorge G. Casta&ntilde;eda, zur&uuml;ckgetreten. Als Grund wurde kolportiert, dass er sich auf seinem Posten gelangweilt habe. Damit ist der Regierung auch eine wesentliche Symbolfigur als Verbindung hin zur Zivilgesellschaft abhanden gekommen. Der Erfolg der Regierung Fox wird ohnehin international (insbesondere in Europa) immer wieder daran gemessen, wie sehr er bereit und erfolgreich ist, die sozialen Probleme in Chiapas und Oaxaca in den Griff zu bekommen. Er schien zumindest nach au&szlig;en hin in den ersten Monaten seiner Amtszeit sehr interessant an einem Dialog mit dem Ej&eacute;rcito Zapatista de Liberaci&oacute;n Nacional (EZLN) zu sein und einige Zugest&auml;ndnisse an die indigene Bev&ouml;lkerung zu machen. Seitdem aber ist das Engagement eingeschlafen. Die Indigenen sind nach wie vor marginalisiert bzw. von allen politischen, sozialen und wirtschaftlichen Verbesserungen ausgeschlossen.', 23686, 'http://www.andalemexico.com/photos/Mexico_map.jpg', '', 'Wichtig', 'Allgemein', 'Alte Beitr&auml;ge', 'yes', 1, '', 120, 110, 14, '1');
-INSERT INTO `clusters` VALUES (7, 'Bund der Caudillos', 'BdC', '13.05. um 23:27 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Nicht-Angriffs-Pakt</i> mit euch annulliert!\n12.05. um 21:34 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Kriegserkl&auml;rung</i> mit euch annulliert!\n12.05. um 21:34 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Nicht-Angriffs-Pakt</i> mit euch eingetragen.\n12.05. um 16:53 [usr=14]RufusMalibu[/usr] tritt dem Cluster bei.\n12.05. um 15:24 [usr=10]Franco[/usr] tr&auml;gt <i>Nicht-Angriffs-Pakt</i> mit dem Cluster [cluster=5]KDVR[/cluster] ein.\n10.05. um 17:45 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Kriegserkl&auml;rung</i> mit euch eingetragen.\n10.05. um 14:42 [usr=10]Franco[/usr] annulliert <i>Beistandsvertrag</i> mit dem Cluster [cluster=5]KDVR[/cluster]!\n09.05. um 16:12 [usr=10]Franco[/usr] tr&auml;gt <i>Beistandsvertrag</i> mit dem Cluster [cluster=5]KDVR[/cluster] ein.\n 16:11 Der Cluster wird durch Franco gegr&uuml;ndet!', 1, 9, NULL, 1549, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte Beiträge', 'yes', 6, NULL, 5, 1, 5, '1');
+INSERT INTO `clusters` VALUES (6, 'PrÃ¤sidiale Bundesrepublik Mexico', 'PBM', '13.05. um 19:21 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:20 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:20 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:19 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 19:19 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n13.05. um 16:48 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 200000 Credits.\n13.05. um 16:44 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n12.05. um 21:49 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 300000 Credits.\n12.05. um 19:55 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n12.05. um 19:54 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100000 Credits.\n12.05. um 19:53 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 200000 Credits.\n12.05. um 19:01 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 100130 Credits.\n12.05. um 19:00 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 299871 Credits.\n11.05. um 18:11 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 130 Credits.\n11.05. um 18:10 [usr=3]SournoisIntrus[/usr] spendet dem Cluster 499867 Credits.\n11.05. um 18:09 [usr=3]SournoisIntrus[/usr] setzt Mitgliedsbeitrag auf 99999 Credits pro Tag\n 16:06 Der Cluster wird durch SournoisIntrus gegr&uuml;ndet!', 99999, 2599999, 'exiko bzw. die Vereinigten Staaten von Mexiko setzen sich aus 31 Bundesstaaten zusammen. Die letzte &Auml;nderung der Verfassung aus dem Jahr 1917 fand 1994 statt.\r\n\r\nMexiko besitzt ein sehr gro&szlig;es Parlament (Congreso de la Uni&oacute;n), das in zwei Kammern geteilt ist, einerseits das Abgeordnetenhaus, die C&aacute;mara Federal de Diputados, mit 500 Mitgliedern und andererseits den Senat mit 128 Mitgliedern.\r\n\r\nDer Pr&auml;sident wird alle sechs Jahre direkt gew&auml;hlt und kann nicht wiedergew&auml;hlt werden.\r\n\r\nSt&auml;rkste Partei ist derzeit der Partido Acci&oacute;n Nacional/PAN mit 218 Abgeordneten, was nahezu einer Verdoppelung gegen&uuml;ber den vorhergehenden Wahlen entspricht, gefolgt von jener Partei, die etwa 70 Jahre lang die Politik des Landes fast uneingeschr&auml;nkt bestimmt hatte, dem Partido Revolucionario Institucional/PRI mit 209 Sitzen. Im Senat und in zahlreichen politischen Organisationen allerdings h&auml;lt PRI nach wie vor die Mehrheit. Alle anderen Parteien im Parlament liegen weit abgeschlagen zur&uuml;ck, wie der Partido de la Revoluci&oacute;n/PRD oder der Partido de Trabajo/PT. Die Versuche einiger Intellektueller in den letzten Jahren, eine neue Opposition in Form einer linken und &ouml;kologisch motivierten Partei aufzubauen, blieb bislang erfolglos.\r\n\r\nAktuelle politische Situation:\r\n\r\nMit der Wahl von Vicent Fox, dem ehemaligen Chef der Firma Coca Cola in Mexiko, dessen Ziel insbesondere die Modernisierung des Landes ist, haben sich die Beziehungen zu den USA deutlich verbessert, was einher ging mit einer Welle des neoliberalen Einflusses. Der Oberste Gerichtshof hat sich inzwischen gegen einen Teil der anstehenden Privatisierungsvorhaben ausgesprochen. Bereits neun Monate nach seinem Regierungsantritt stieg der Partido Verde Ecologista de M&eacute;xico/PVEM aus der Koalition mit PAN aus. Als Ausweg wurde ein Kooperationsabkommen mit den im Kongress vertretenen Parteien geschlossen.\r\n\r\nIm Jahr 2001 wurden die Geheimdienstarchive ge&ouml;ffnet, um die Menschenrechtsverletzungen der Vergangenheit aufkl&auml;ren zu k&ouml;nnen. Insbesondere geht es dabei um die ber&uuml;hmte Niederschlagung von Studentenunruhen im Jahr 1968, wo mehrere hundert StudentInnen erschossen wurden.\r\n\r\nUm die illegale Einwanderung von MexikanerInnen in die USA in den Griff zu bekommen (es wird vermutet, dass in den USA mehrere Millionen MexikanerInnen illegal leben), wurde 2002 ein Abkommen zur Verbesserung der Grenzabfertigung geschlossen. Der Kongress nahm wenige Wochen sp&auml;ter ein verfassungsm&auml;&szlig;iges Recht in Anspruch, um die offensichtlich freundliche Haltung des Pr&auml;sidenten gegen&uuml;ber den USA einzuschr&auml;nken: er verbot ihm eine geplante offizielle US-Reise.\r\n\r\nSeit dem Amtsantritt Foxâ€˜ ist hat eine Verschlechterung der Beziehungen zwischen Mexiko und Kuba stattgefunden.\r\n\r\nIm J&auml;nner 2003 ist der bisherige Au&szlig;enminister, der renommierte Intellektuelle Jorge G. Casta&ntilde;eda, zur&uuml;ckgetreten. Als Grund wurde kolportiert, dass er sich auf seinem Posten gelangweilt habe. Damit ist der Regierung auch eine wesentliche Symbolfigur als Verbindung hin zur Zivilgesellschaft abhanden gekommen. Der Erfolg der Regierung Fox wird ohnehin international (insbesondere in Europa) immer wieder daran gemessen, wie sehr er bereit und erfolgreich ist, die sozialen Probleme in Chiapas und Oaxaca in den Griff zu bekommen. Er schien zumindest nach au&szlig;en hin in den ersten Monaten seiner Amtszeit sehr interessant an einem Dialog mit dem Ej&eacute;rcito Zapatista de Liberaci&oacute;n Nacional (EZLN) zu sein und einige Zugest&auml;ndnisse an die indigene Bev&ouml;lkerung zu machen. Seitdem aber ist das Engagement eingeschlafen. Die Indigenen sind nach wie vor marginalisiert bzw. von allen politischen, sozialen und wirtschaftlichen Verbesserungen ausgeschlossen.', 23686, 'http://www.andalemexico.com/photos/Mexico_map.jpg', '', 'Wichtig', 'Allgemein', 'Alte Beitr&auml;ge', 'yes', 1, '', 120, 110, 14, '1');
+INSERT INTO `clusters` VALUES (7, 'Bund der Caudillos', 'BdC', '13.05. um 23:27 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Nicht-Angriffs-Pakt</i> mit euch annulliert!\n12.05. um 21:34 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Kriegserkl&auml;rung</i> mit euch annulliert!\n12.05. um 21:34 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Nicht-Angriffs-Pakt</i> mit euch eingetragen.\n12.05. um 16:53 [usr=14]RufusMalibu[/usr] tritt dem Cluster bei.\n12.05. um 15:24 [usr=10]Franco[/usr] tr&auml;gt <i>Nicht-Angriffs-Pakt</i> mit dem Cluster [cluster=5]KDVR[/cluster] ein.\n10.05. um 17:45 Der Cluster [cluster=5]KDVR[/cluster] hat <i>Kriegserkl&auml;rung</i> mit euch eingetragen.\n10.05. um 14:42 [usr=10]Franco[/usr] annulliert <i>Beistandsvertrag</i> mit dem Cluster [cluster=5]KDVR[/cluster]!\n09.05. um 16:12 [usr=10]Franco[/usr] tr&auml;gt <i>Beistandsvertrag</i> mit dem Cluster [cluster=5]KDVR[/cluster] ein.\n 16:11 Der Cluster wird durch Franco gegr&uuml;ndet!', 1, 9, NULL, 1549, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte BeitrÃ¤ge', 'yes', 6, NULL, 5, 1, 5, '1');
 INSERT INTO `clusters` VALUES (8, ':: Team von HackTheNet ::', ':: Team ::', ' 14:37 Der Cluster wird durch BODY-SNATCHER gegr&uuml;ndet!', 1, 3, 'Dies ist ein Cluster, der nur zu Testzwecken da ist. \r\n....................................................\r\nWir sorgen nur daf&uuml;r, dass das Spiel blanced bleibt.\r\n\r\n\r\nMfg The Team\r\n\r\n<a href=\\"http://www.fun-synchro.de\\">www.fun-synchro.de</a>|<a href=\\"http://www.beta-tests.net\\">www.beta-tests.net</a>|<a href=\\"http://www.htn-game.tk\\">www.htn-game.tk</a>', 2048, '', '', 'Wichtig', 'Allgemein', 'Alte Beitr&auml;ge', 'yes', 4, '', 0, 0, 0, '1');
 
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `da_participants`
+-- Tabellenstruktur fÃ¼r Tabelle `da_participants`
 -- 
 
 CREATE TABLE `da_participants` (
@@ -139,14 +139,14 @@ CREATE TABLE `da_participants` (
 ) TYPE=MyISAM;
 
 -- 
--- Daten für Tabelle `da_participants`
+-- Daten fÃ¼r Tabelle `da_participants`
 -- 
 
 
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `distr_attacks`
+-- Tabellenstruktur fÃ¼r Tabelle `distr_attacks`
 -- 
 
 CREATE TABLE `distr_attacks` (
@@ -160,14 +160,14 @@ CREATE TABLE `distr_attacks` (
 ) TYPE=MyISAM AUTO_INCREMENT=101 ;
 
 -- 
--- Daten für Tabelle `distr_attacks`
+-- Daten fÃ¼r Tabelle `distr_attacks`
 -- 
 
 
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `gewinnspiel`
+-- Tabellenstruktur fÃ¼r Tabelle `gewinnspiel`
 -- 
 
 CREATE TABLE `gewinnspiel` (
@@ -178,7 +178,7 @@ CREATE TABLE `gewinnspiel` (
 ) TYPE=MyISAM AUTO_INCREMENT=5 ;
 
 -- 
--- Daten für Tabelle `gewinnspiel`
+-- Daten fÃ¼r Tabelle `gewinnspiel`
 -- 
 
 INSERT INTO `gewinnspiel` VALUES (1, '', '"noch keine Runde"');
@@ -189,7 +189,7 @@ INSERT INTO `gewinnspiel` VALUES (4, '20000', '');
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `gewinnspiel_tipps`
+-- Tabellenstruktur fÃ¼r Tabelle `gewinnspiel_tipps`
 -- 
 
 CREATE TABLE `gewinnspiel_tipps` (
@@ -199,14 +199,14 @@ CREATE TABLE `gewinnspiel_tipps` (
 ) TYPE=MyISAM;
 
 -- 
--- Daten für Tabelle `gewinnspiel_tipps`
+-- Daten fÃ¼r Tabelle `gewinnspiel_tipps`
 -- 
 
 
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `logins`
+-- Tabellenstruktur fÃ¼r Tabelle `logins`
 -- 
 
 CREATE TABLE `logins` (
@@ -218,7 +218,7 @@ CREATE TABLE `logins` (
 ) TYPE=MyISAM AUTO_INCREMENT=378 ;
 
 -- 
--- Daten für Tabelle `logins`
+-- Daten fÃ¼r Tabelle `logins`
 -- 
 
 INSERT INTO `logins` VALUES (1, '217.186.42.118', 1, 1115387077);
@@ -602,7 +602,7 @@ INSERT INTO `logins` VALUES (377, '80.185.179.34', 14, 1116023177);
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `logs`
+-- Tabellenstruktur fÃ¼r Tabelle `logs`
 -- 
 
 CREATE TABLE `logs` (
@@ -614,7 +614,7 @@ CREATE TABLE `logs` (
 ) TYPE=MyISAM AUTO_INCREMENT=69 ;
 
 -- 
--- Daten für Tabelle `logs`
+-- Daten fÃ¼r Tabelle `logs`
 -- 
 
 INSERT INTO `logs` VALUES (1, 'badlogin', 0, 'nick=BODY-SNATCHER, pwd=crack4fun');
@@ -624,7 +624,7 @@ INSERT INTO `logs` VALUES (17, 'deluser', 5, 'Test martin_steinbrueck@freenet.de
 
 
 -- 
--- Tabellenstruktur für Tabelle `mails`
+-- Tabellenstruktur fÃ¼r Tabelle `mails`
 -- 
 
 CREATE TABLE `mails` (
@@ -641,7 +641,7 @@ CREATE TABLE `mails` (
 ) TYPE=MyISAM AUTO_INCREMENT=46 ;
 
 -- 
--- Tabellenstruktur für Tabelle `pcs`
+-- Tabellenstruktur fÃ¼r Tabelle `pcs`
 -- 
 
 CREATE TABLE `pcs` (
@@ -686,7 +686,7 @@ CREATE TABLE `pcs` (
 
 
 -- 
--- Tabellenstruktur für Tabelle `rank_clusters`
+-- Tabellenstruktur fÃ¼r Tabelle `rank_clusters`
 -- 
 
 CREATE TABLE `rank_clusters` (
@@ -702,7 +702,7 @@ CREATE TABLE `rank_clusters` (
 ) TYPE=MyISAM AUTO_INCREMENT=7 ;
 
 -- 
--- Daten für Tabelle `rank_clusters`
+-- Daten fÃ¼r Tabelle `rank_clusters`
 -- 
 
 INSERT INTO `rank_clusters` VALUES (1, 6, 1, 23686, 23686, 30, 30, 90.9664);
@@ -715,7 +715,7 @@ INSERT INTO `rank_clusters` VALUES (6, 7, 2, 1549, 774.5, 2, 1, 15);
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `rank_users`
+-- Tabellenstruktur fÃ¼r Tabelle `rank_users`
 -- 
 
 CREATE TABLE `rank_users` (
@@ -728,7 +728,7 @@ CREATE TABLE `rank_users` (
 ) TYPE=MyISAM AUTO_INCREMENT=13 ;
 
 -- 
--- Daten für Tabelle `rank_users`
+-- Daten fÃ¼r Tabelle `rank_users`
 -- 
 
 INSERT INTO `rank_users` VALUES (1, 3, 'SournoisIntrus', 23686, 6);
@@ -747,7 +747,7 @@ INSERT INTO `rank_users` VALUES (12, 13, 'Aragus', 24, 0);
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `sysmsgs`
+-- Tabellenstruktur fÃ¼r Tabelle `sysmsgs`
 -- 
 
 CREATE TABLE `sysmsgs` (
@@ -760,12 +760,12 @@ CREATE TABLE `sysmsgs` (
 ) TYPE=MyISAM AUTO_INCREMENT=194 ;
 
 -- 
--- Daten für Tabelle `sysmsgs`
+-- Daten fÃ¼r Tabelle `sysmsgs`
 -- 
 
 INSERT INTO `sysmsgs` VALUES (183, 4, '1115926979', '4 Mitglieder des Clusters [cluster=5]KDVR[/cluster] haben eine Distributed Attack gegen dich ausgef&uuml;hrt!<br />Sie konnte aber abgewehrt werden: Auf deinem PC 10.47.80.2 (SchuGga) gab es keinen Schaden!', 'yes');
 INSERT INTO `sysmsgs` VALUES (52, 9, '1115737846', '<b>Spionage-Bericht von 10.47.80.1</b> Besitzer: [usr=4]mEgAfAnTa[/usr]<br />\r\n    Prozessor = 4400 Mhz,<br />Arbeitsspeicher = 4096 MB RAM,<br /> MoneyMarket = v10,<br /> BucksBunker = v2.5,<br />\r\n    Firewall = v0,<br /> Anti-Virus-Programm = v10,<br /> IDS = v8.5,<br />\r\n    IPS = v2.5,<br /> Malware Kit = v10,<br /> Trojaner = v3.5,<br /> SDK = v5,<br />\r\n    Remote Hijack = v1,<br /> Distributed Attack = 0', 'no');
-INSERT INTO `sysmsgs` VALUES (54, 9, '1115739801', 'Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.101.128 (Pjöngjang) zu klauen!<br />Der Angreifer konnte als [usr=10]Franco[/usr] identifiziert werden!', 'no');
+INSERT INTO `sysmsgs` VALUES (54, 9, '1115739801', 'Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.101.128 (PjÃ¶ngjang) zu klauen!<br />Der Angreifer konnte als [usr=10]Franco[/usr] identifiziert werden!', 'no');
 INSERT INTO `sysmsgs` VALUES (56, 4, '1115741026', 'Es wurde versucht Anti-Virus-Programm auf deinem PC 10.47.80.1 (dRp3pP3r) zu blockieren. Der Angriff konnte aber abgeblockt werden!<br />Der Angreifer konnte als [usr=9]Queribus[/usr] identifiziert werden!', 'yes');
 INSERT INTO `sysmsgs` VALUES (57, 4, '1115743412', 'Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.80.1 (dRp3pP3r) zu klauen!<br />Der Angreifer konnte als [usr=9]Queribus[/usr] identifiziert werden!', 'yes');
 INSERT INTO `sysmsgs` VALUES (58, 4, '1115747541', '<b>Spionage-Bericht von 10.47.80.2</b> Besitzer: [usr=][/usr]<br />\r\n    Prozessor = 4000 Mhz,<br />Arbeitsspeicher = 256 MB RAM,<br /> MoneyMarket = v5,<br /> BucksBunker = v5,<br />\r\n    Firewall = v10,<br /> Anti-Virus-Programm = v3,<br /> IDS = v1,<br />\r\n    IPS = v1,<br /> Malware Kit = v8,<br /> Trojaner = v3,<br /> SDK = v5,<br />\r\n    Remote Hijack = v0,<br /> Distributed Attack = 0', 'yes');
@@ -791,7 +791,7 @@ INSERT INTO `sysmsgs` VALUES (107, 9, '1115802145', 'Die Distributed Attack auf 
 INSERT INTO `sysmsgs` VALUES (108, 4, '1115807112', 'Auf deinen Rechner 10.47.80.1 (dRp3pP3r) wurde ein Spionage-Angriff ver&uuml;bt!<br />Er war erfolgreich!<br />Der Feind konnte als [usr=9]Queribus[/usr] identifiziert werden!', 'yes');
 INSERT INTO `sysmsgs` VALUES (110, 4, '1115808437', 'Auf deinen PC 10.47.80.1 (dRp3pP3r) wurde ein SMASH-Angriff ver&uuml;bt! Er konnte aber abgewehrt werden!Der Angreifer konnte als [usr=9]Queribus[/usr] identifiziert werden!', 'yes');
 INSERT INTO `sysmsgs` VALUES (170, 9, '1115922793', '<b>Spionage-Bericht von 10.47.101.125</b> Besitzer: [usr=][/usr]<br />\r\n    Prozessor = 3200 Mhz,<br />Arbeitsspeicher = 1024 MB RAM,<br /> MoneyMarket = v10,<br /> BucksBunker = v10,<br />\r\n    Firewall = v3,<br /> Anti-Virus-Programm = v9,<br /> IDS = v1,<br />\r\n    IPS = v10,<br /> Malware Kit = v6,<br /> Trojaner = v3,<br /> SDK = v3,<br />\r\n    Remote Hijack = v0,<br /> Distributed Attack = 0', 'no');
-INSERT INTO `sysmsgs` VALUES (162, 9, '1115833336', 'Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.101.128 (Pjöngjang) zu klauen!<br />Der Angreifer konnte als [usr=10]Franco[/usr] identifiziert werden!', 'no');
+INSERT INTO `sysmsgs` VALUES (162, 9, '1115833336', 'Es wurde erfolglos versucht, Geld von deinem Rechner 10.47.101.128 (PjÃ¶ngjang) zu klauen!<br />Der Angreifer konnte als [usr=10]Franco[/usr] identifiziert werden!', 'no');
 INSERT INTO `sysmsgs` VALUES (191, 14, '1116019657', 'Es wurde versucht, deinen PC 10.47.78.128 (NoName) zu &uuml;bernehmen! Der Angriff schlug fehl!<br />Der Angreifer konnte als [usr=9]Queribus[/usr] identifiziert werden!', 'no');
 INSERT INTO `sysmsgs` VALUES (87, 9, '1115764398', '<b>Spionage-Bericht von 10.47.80.2</b> Besitzer: [usr=4]mEgAfAnTa[/usr]<br />\r\n    Prozessor = 4000 Mhz,<br />Arbeitsspeicher = 256 MB RAM,<br /> MoneyMarket = v8.5,<br /> BucksBunker = v5,<br />\r\n    Firewall = v10,<br /> Anti-Virus-Programm = v3,<br /> IDS = v1,<br />\r\n    IPS = v1,<br /> Malware Kit = v8,<br /> Trojaner = v3,<br /> SDK = v5,<br />\r\n    Remote Hijack = v0,<br /> Distributed Attack = 0', 'no');
 INSERT INTO `sysmsgs` VALUES (192, 14, '1116019833', 'Auf deinen PC 10.47.78.128 (NoName) wurde ein erfolgreicher Angriff ver&uuml;bt: Firewall ist blockiert bis morgen 01:00 Uhr!<br />Der Angreifer konnte leider nicht identifiziert werden!', 'no');
@@ -799,7 +799,7 @@ INSERT INTO `sysmsgs` VALUES (192, 14, '1116019833', 'Auf deinen PC 10.47.78.128
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `transfers`
+-- Tabellenstruktur fÃ¼r Tabelle `transfers`
 -- 
 
 CREATE TABLE `transfers` (
@@ -814,7 +814,7 @@ CREATE TABLE `transfers` (
 ) TYPE=MyISAM;
 
 -- 
--- Daten für Tabelle `transfers`
+-- Daten fÃ¼r Tabelle `transfers`
 -- 
 
 INSERT INTO `transfers` VALUES (1, 'user', 1, 395, 'user', 1, 10000, '1115551935');
@@ -941,7 +941,7 @@ INSERT INTO `transfers` VALUES (4969, 'user', 2, 4957, 'user', 2, 100000, '11160
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `upgrades`
+-- Tabellenstruktur fÃ¼r Tabelle `upgrades`
 -- 
 
 CREATE TABLE `upgrades` (
@@ -954,7 +954,7 @@ CREATE TABLE `upgrades` (
 ) TYPE=MyISAM AUTO_INCREMENT=6741 ;
 
 -- 
--- Daten für Tabelle `upgrades`
+-- Daten fÃ¼r Tabelle `upgrades`
 -- 
 
 INSERT INTO `upgrades` VALUES (6683, 6230, 1116023228, 1116024599, 'ids');
@@ -1141,7 +1141,7 @@ INSERT INTO `upgrades` VALUES (6718, 3589, 1116023357, 1116027556, 'cpu');
 -- --------------------------------------------------------
 
 -- 
--- Tabellenstruktur für Tabelle `users`
+-- Tabellenstruktur fÃ¼r Tabelle `users`
 -- 
 
 CREATE TABLE `users` (
@@ -1191,7 +1191,7 @@ CREATE TABLE `users` (
 ) TYPE=MyISAM AUTO_INCREMENT=15 ;
 
 -- 
--- Daten für Tabelle `users`
+-- Daten fÃ¼r Tabelle `users`
 -- 
 
 INSERT INTO `users` VALUES (1, 'BODY-SNATCHER', 'body-snatcher@gmx.de', '434d09302266ad231082529167fa4736', '1,392', 'x', '0.0.0', 1000, '1115822781', '1115918127', 1000, '', 'Die ist der Account des Admins von HackTheNet.....\r\n\r\nEr existiert nur zu Testzwecken und wird nicht zu aktiviem spielen genutzt.\r\n\r\nMfg BODY-SNATCHER\r\n\r\nPS: Ja ihr k&ouml;nnt angreifen es gibt keine Bans oder sonstige Strafen darauf...... ich schie&szlig;e auch net zur&uuml;ck ;). Seht die PCs einfach als NoNames.', '', '1115641828', 'yes', 'yes', 'no', 'yes', 'cluster points ranking', '', '0', '1115918181', 2048, '', '', 8, '12.05.', 1115918106, '175uTdLL399H7562', '217.186.38.212', 'no', 'crystal', '', '', 4, 'yes', 'Ik8v99316771JPt9', 'X33L97Kto6', 'yes', '', 'country ASC');

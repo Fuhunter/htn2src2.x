@@ -11,7 +11,7 @@ Ihr Waffen (Viren, Trojaner etc.) entwickeln und gegen eure Feinde einsetzen k&o
 <div id="faq-faq2">
 <h3>Ist die Teilnahme kostenlos?</h3>
 <p>Ja. Es entstehen nur die &uuml;blichen Internet-Nutzungs-Geb&uuml;hren.</p>
-<p>Allerdings sind manche (nicht spielbeeinflussende) Funktionen nur über einen kostenpflichtigen Extended Account möglich.</p>
+<p>Allerdings sind manche (nicht spielbeeinflussende) Funktionen nur Ã¼ber einen kostenpflichtigen Extended Account mÃ¶glich.</p>
 </div>
 <div id="faq-faq3">
 <h3>Was brauche ich, um mich anzumelden?</h3>

@@ -8,9 +8,9 @@ include 'gres.php';
 
 $secret_code = 'sdap432i';
 
-if($_GET['code'] != $secret_code) exit;
+if(($_GET['code'] ?? '') != $secret_code) exit;
 
-$server = (int)$_GET['server'];
+$server = (int)($_GET['server'] ?? '');
 if($server == 0) $server = 1;
 db_select(dbname($server));
 db_query('TRUNCATE TABLE verifyimgs');
@@ -85,7 +85,6 @@ for($i=0; $i<1000; $i++)
   imagepng($hImg, 'data/_server' . $server . '/verifyimgs/' . ($i+1) . '.png');
   db_query('INSERT INTO verifyimgs SET id=' . ($i+1) . ', chars=\''. $chars . '\'');
   
-  imagedestroy($hImg);
 }
 die('ok');
 

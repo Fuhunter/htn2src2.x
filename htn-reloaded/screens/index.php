@@ -1,12 +1,12 @@
 <html>
 <head>
-<title><? echo dirname($_SERVER['PHP_SELF']); ?></title>
+<title><?php  echo dirname($_SERVER['PHP_SELF']); ?></title>
 </head>
 <body>
-<h1><? echo dirname($_SERVER['PHP_SELF']); ?></h1>
+<h1><?php  echo dirname($_SERVER['PHP_SELF']); ?></h1>
 <hr />
 
-<?
+<?php 
 
 $files = array();
 $d = dir('./');
@@ -46,7 +46,7 @@ if($i > 0)
 }
 if($i < count($files)-1)
 {
-  echo '<a href="?file=' . htmlentities(urlencode($files[$i + 1])) . '">Nächstes Bild</a>';
+  echo '<a href="?file=' . htmlentities(urlencode($files[$i + 1])) . '">NÃ¤chstes Bild</a>';
 }
 if($i > 0 && $i < count($files)-1) echo '</p><hr />';
 

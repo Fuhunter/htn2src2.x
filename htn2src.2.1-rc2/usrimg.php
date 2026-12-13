@@ -4,14 +4,14 @@ define('IN_HTN',1);
 include 'gres.php';
 include 'layout.php';
 
-$url=$_SERVER['PHP_SELF'];
+$url=($_SERVER['PHP_SELF'] ?? '');
 $url=substr($url,strlen($url)-strpos(strrev($url),'/'));
 $url=trim(strrev(strstr(strrev($url),'.')),'.');
 list($server, $usrid)=explode('-', $url);
 $server=(int)$server;
 $usrid=(int)$usrid;
 
-if(!mysql_select_db(dbname($server))) exit;
+if(!db_select_db(dbname($server))) exit;
 $usr=getuser($usrid);
 if($usr===false || $usr['bigacc']!='yes') exit;
 if($usr['enable_usrimg']=='no') exit;

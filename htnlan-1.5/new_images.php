@@ -1,47 +1,38 @@
 <?php
-error_reporting(E_ALL);
-include_once('config.php');
+// Erzeugt die Anti-Bot-Bilder (Captchas) für den Login.
+// Wird von install.php und newround.php eingebunden.
+if(!defined('IN_HTN')) die('Hacking attempt');
+include_once 'config.php';
+include_once 'dbres.php';
 
-mysql_connect($db_host, $db_username, $db_password);
-mysql_select_db($database_prefix.$database_suffix);
-mysql_query('TRUNCATE TABLE verify_imgs;');
+if(!htn_db_open()) die('Datenbankzugriff gescheitert!');
+db_raw_query('TRUNCATE TABLE verify_imgs;');
 
 $verz='verifyimgs';
 
 $h=@opendir($verz);
   while($fn=@readdir($h)) {
-    if(@is_file($verz.'/'.$fn)) {
+    if(@is_file($verz.'/'.$fn) && substr($fn,0,1)!='.' && substr($fn,-4)=='.png') {
       @unlink($verz.'/'.$fn);
     }
   }
 @closedir($h);
 
+if(!function_exists('randomx')) {
 function RandomX($chars=6,$cs=true) { //------------------------ RandomX --------------------------
-mt_srand((double)microtime()*1000000);
+$alphabet='123456789abcdefghijklmnopqrstuvwxyz'.($cs ? 'ABCDEFGHIJKLMNOPQRSTUVWXYZ' : '');
 $s='';
-$aa=ord('a');
-
-$AA=ord('A');
-for($i=0;$i<$chars*2;$i++) {
-  if(mt_rand(0,1)==1) {
-    $s.=mt_rand(1,9);
-  } else {
-    mt_srand((double)microtime()*1000000);
-    if(mt_rand(0,1)==0 OR $cs==false) {
-      $s.=chr(mt_rand(0,25)+$aa);
-    } else {
-      $s.=chr(mt_rand(0,25)+$AA);
-    }
-  }
-}
-$s=substr($s,mt_rand(0,$chars),$chars);
+for($i=0;$i<$chars;$i++) $s.=$alphabet[random_int(0,strlen($alphabet)-1)];
 return $s;
+}
 }
 
 #header('content-type: image/png');
 
-@$fonts[1]=imageloadfont('data/atommicclock.gdf');
-@$fonts[0]=imageloadfont('data/almosnow.gdf');
+$fonts=array();
+$fonts[0]=@imageloadfont('data/almosnow.gdf');
+$fonts[1]=@imageloadfont('data/atommicclock.gdf');
+foreach($fonts as $fi=>$fnt) if($fnt===false) $fonts[$fi]=5; # eingebaute GD-Schrift als Ersatz
 #$fonts[1]=imageloadfont('data/borringlesson.gdf');
 #$fonts[2]=imageloadfont('data/caveman.gdf');
 #$fonts[2]=imageloadfont('data/crass.gdf');
@@ -81,7 +72,7 @@ function print_char($x)
   }
   
   $hFont=$fonts[$hFont];
-  $y=mt_rand(1, 50-imagefontheight($hFont));
+  $y=mt_rand(min(1, 50-imagefontheight($hFont)), max(1, 50-imagefontheight($hFont)));
   
   imagestring($hImg, $hFont, $x, $y, $char, $forecolor);
 }
@@ -140,10 +131,9 @@ imageellipse($hImg, mt_rand(1, 100), mt_rand(1, 50), 1, 1, 1);
   
   $key=randomx(6);
   
-  mysql_query('INSERT INTO verify_imgs VALUES(0, \''.$key.'\', \''.$chars.'\');');
+  db_raw_query('INSERT INTO verify_imgs (`key`, `chars`) VALUES(\''.db_escape($key).'\', \''.db_escape($chars).'\');');
   
   imagepng($hImg, 'verifyimgs/'.$key.'.png');
-  imagedestroy($hImg);
 }
 echo '<p>Anti-Bot Bilder wurden erstellt</p>';
 

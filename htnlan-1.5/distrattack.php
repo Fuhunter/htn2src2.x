@@ -4,7 +4,7 @@ define('IN_HTN',1);
 $FILE_REQUIRES_PC=FALSE;
 include('ingame.php');
 
-$action=$_REQUEST['page'];
+$action=($_REQUEST['page'] ?? '');
 
 # Cluster-Daten lesen:
 $clusterid=$usr['cluster'];
@@ -43,8 +43,8 @@ switch($action) {
 
 case 'list':  // -------------------------------- LIST -------------------------------
 
-$r=db_query('SELECT * FROM distr_attacks WHERE cluster='.mysql_escape_string($clusterid).';');
-$cnt=mysql_num_rows($r);
+$r=db_query('SELECT * FROM distr_attacks WHERE cluster='.db_escape($clusterid).';');
+$cnt=db_num_rows($r);
 
 echo '<div id="cluster-distributed-attacks">
 <h3>Distributed Attacks (Anzahl: '.$cnt.')</h3>';
@@ -65,7 +65,7 @@ echo '<table>
 ';
 
 $z=-1;
-while($item=mysql_fetch_assoc($r)):
+while($item=db_fetch_assoc($r)):
          $z++;
          $initusr=getuser($item['initiator_usr']);
          if($initusr!==false) {
@@ -73,9 +73,9 @@ while($item=mysql_fetch_assoc($r)):
                 $owner=getuser($p['owner']);
                 $targetitem=idtoname($item['item']);
 
-                $result=db_query('SELECT * FROM da_participants WHERE relative=\''.mysql_escape_string($item['id']).'\'');
+                $result=db_query('SELECT * FROM da_participants WHERE relative=\''.db_escape($item['id']).'\'');
 
-                $total=mysql_num_rows($result);
+                $total=db_num_rows($result);
 
                  echo '<tr>
 <td class="ip">10.47.'.$p['ip'].'<br />'.$targetitem.'<br /><br />Besitzer: <a href="user.php?page=info&amp;sid='.$sid.'&amp;user='.$p['owner'].'">'.$owner['name'].'</a></td>
@@ -85,7 +85,7 @@ while($item=mysql_fetch_assoc($r)):
 
                 $i=0;
                 echo '<a id="+" onClick="javascript:ToggleSubmenu('.$item['id'].'); return false;" href="#"><img id="Menu_'.$item['id'].'" src="static/plus.jpg" border="0">&nbsp;&nbsp;show/hide pcs</a><div id="Sub_'.$item['id'].'" style="display:none;">';
-                   while($b=mysql_fetch_assoc($result)):
+                   while($b=db_fetch_assoc($result)):
                     echo '10.47.'.$b['ip'].' (<a href="user.php?page=info&amp;sid='.$sid.'&amp;user='.$b['owner'].'">'.$b['owner_name'].'</a>)';
                     if($i<$total-1) echo '<br />';
                     $i++;
@@ -139,11 +139,11 @@ break;
 
 case 'create_submit': // -------------------------------- CREATE SUBMIT -------------------------------
 
-$t=$_POST['t'];
-$ip=$_POST['ip'];
+$t=($_POST['t'] ?? '');
+$ip=($_POST['ip'] ?? '');
 $e='';
 $ip=trim($ip," \n\r\x0b\0\t");
-if(eregi('^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$',$ip)==true) {
+if(preg_match('~^10\.47\.([0-9]{2,3})\.([0-9]{1,3})$~',$ip)) {
   $target=getpc(substr($ip,6),'ip');
   if($target==false) $e.='Ung&uuml;ltige Ziel-Adresse: Der PC existiert nicht!<br />';
 } else $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />';
@@ -155,7 +155,7 @@ switch($t) {
 }
 $owner=getuser($target['owner']);
 if (is_norankinguser($target['owner'])) { $e.='Du kannst den Administrator des Spiels nicht angreifen.'; }
-if (!is_pc_attackable($target, $owner) && $target['owner']!=0) { $e.='Gegen diesen schwachen PC kann kein DA ausgeführt werden!!'; }
+if (!is_pc_attackable($target, $owner) && $target['owner']!=0) { $e.='Gegen diesen schwachen PC kann kein DA ausgefÃ¼hrt werden!!'; }
 if($owner['id']==$usrid || ($owner['cluster']==$clusterid && $owner!=false)) $e.='Du kannst weder dich selber noch deinen eigenen Cluster angreifen!<br />';
 
 if($e=='') {
@@ -173,7 +173,7 @@ echo '<div id="cluster-create-distributed-attack2">
 <td>10.47.'.$target['ip'].'</td>
 </tr>
 <tr>
-<th>Eigentümer:</th>
+<th>EigentÃ¼mer:</th>
 <td><a href="user.php?page=info&amp;sid='.$sid.'&amp;user='.$target['owner'].'">'.$owner['name'].'</a></td>
 </tr>
 <tr>
@@ -198,25 +198,25 @@ break;
 
 case 'create_final': // -------------------------------- CREATE FINAL -------------------------------
 
-$fn=$DATADIR.'/tmp/da_'.$_POST['code'].'.txt';
+$fn=$DATADIR.'/tmp/da_'.($_POST['code'] ?? '').'.txt';
 if(file_exists($fn)==false) exit;
 echo '<div class="ok"><h3>Aktion ausgef&uuml;hrt</h3>'.LF.'<p>Die Distributed Attack wurde erstellt.</p>'.LF.'</div><br />
   <p><a href="distrattack.php?page=list&amp;sid='.$sid.'">Weiter</a></p>';
 list($target,$credits,$item)=explode('|',file_get($fn));
 @unlink($fn);
-db_query('INSERT INTO distr_attacks VALUES(\'0\', \''.mysql_escape_string($clusterid).'\', \''.mysql_escape_string($pcid).'\', \''.mysql_escape_string($usrid).'\', \''.mysql_escape_string($target).'\', \''.mysql_escape_string($item).'\');');
-$id=mysql_insert_id();
-db_query('INSERT INTO da_participants SET relative='.mysql_escape_string($id).', pc='.mysql_escape_string($pc['id']).', ip=\''.mysql_escape_string($pc['ip']).'\', owner='.mysql_escape_string($usrid).', owner_name=\''.mysql_escape_string($usr['name']).'\';');
+db_query('INSERT INTO distr_attacks VALUES(\'0\', \''.db_escape($clusterid).'\', \''.db_escape($pcid).'\', \''.db_escape($usrid).'\', \''.db_escape($target).'\', \''.db_escape($item).'\');');
+$id=db_insert_id();
+db_query('INSERT INTO da_participants SET relative='.db_escape($id).', pc='.db_escape($pc['id']).', ip=\''.db_escape($pc['ip']).'\', owner='.db_escape($usrid).', owner_name=\''.db_escape($usr['name']).'\';');
 #echo mysql_error();
 $pc['credits']-=$credits;
-db_query('UPDATE pcs SET credits='.mysql_escape_string($pc['credits']).' WHERE id='.mysql_escape_string($pcid).';');
+db_query('UPDATE pcs SET credits='.db_escape($pc['credits']).' WHERE id='.db_escape($pcid).';');
 
 break;
 
 case 'join': // -------------------------------- JOIN -------------------------------
 
-$i=(int)$_REQUEST['da'];
-$a=@mysql_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.mysql_escape_string($i).' LIMIT 1;'));
+$i=(int)($_REQUEST['da'] ?? '');
+$a=@db_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.db_escape($i).' LIMIT 1;'));
 if(isset($a['id'])==true && $a['cluster']==$clusterid) {
   echo '<div id="cluster-distributed-attack-join-start">'."\n";
   echo '<h3>Mitmachen</h3>'."\n";
@@ -225,11 +225,11 @@ if(isset($a['id'])==true && $a['cluster']==$clusterid) {
   echo '<form action="distrattack.php?sid='.$sid.'&amp;da='.$a['id'].'&amp;page=join2" method="post">'."\n";
   echo '<table>';
   $gcnt=0;
-  $sql=db_query('SELECT * FROM pcs WHERE owner='.mysql_escape_string($usr['id']).' ORDER BY points DESC;');
-  while($x=mysql_fetch_assoc($sql)):
+  $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).' ORDER BY points DESC;');
+  while($x=db_fetch_assoc($sql)):
     if(isavailh('da',$x)!=true) continue;
-      $result=db_query('SELECT relative FROM da_participants WHERE relative=\''.mysql_escape_string($a['id']).'\' AND pc=\''.mysql_escape_string($x['id']).'\';');
-      if(mysql_num_rows($result)>0) continue;
+      $result=db_query('SELECT relative FROM da_participants WHERE relative=\''.db_escape($a['id']).'\' AND pc=\''.db_escape($x['id']).'\';');
+      if(db_num_rows($result)>0) continue;
       
       # Geld updaten:
       if($x['lmupd']+60<=time()) {
@@ -238,7 +238,7 @@ if(isset($a['id'])==true && $a['cluster']==$clusterid) {
         $x['lmupd']=time();
         $max=getmaxbb($x);
         if($x['credits']>$max) $x['credits']=$max;
-        db_query('UPDATE pcs SET lmupd=\''.$x['lmupd'].'\', credits=\''.$x['credits'].'\' WHERE id='.mysql_escape_string($x['id']).';');
+        db_query('UPDATE pcs SET lmupd=\''.$x['lmupd'].'\', credits=\''.$x['credits'].'\' WHERE id='.db_escape($x['id']).';');
       }
 
       if($x['credits'] >= 1000) {
@@ -261,20 +261,20 @@ break;
 
 case 'join2': // -------------------------------- JOIN FINAL -------------------------------
 
-$i=(int)$_REQUEST['da'];
-$a=@mysql_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.mysql_escape_string($i).' LIMIT 1;'));
+$i=(int)($_REQUEST['da'] ?? '');
+$a=@db_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.db_escape($i).' LIMIT 1;'));
 if(isset($a['id'])==true && $a['cluster']==$clusterid) {
   
   $sql=db_query('SELECT * FROM pcs WHERE owner='.$usr['id'].';');
-  while($xpc=mysql_fetch_assoc($sql)):
-        if($_POST['pc'.$xpc['id']]!=1) continue;
+  while($xpc=db_fetch_assoc($sql)):
+        if(($_POST['pc'.$xpc['id']] ?? '')!=1) continue;
         $creds=$xpc['credits'];
         if(isavailh('da',$xpc)!=true || $xpc['owner']!=$usrid || $creds<1000) continue;
-        $result=db_query('SELECT relative FROM da_participants WHERE relative=\''.mysql_escape_string($a[id]).'\' AND pc=\''.mysql_escape_string($xpc['id']).'\';');
-        if(mysql_num_rows($result)>0) continue;
+        $result=db_query('SELECT relative FROM da_participants WHERE relative=\''.db_escape($a['id']).'\' AND pc=\''.db_escape($xpc['id']).'\';');
+        if(db_num_rows($result)>0) continue;
         $creds-=1000;
-        db_query('UPDATE pcs SET credits=\''.mysql_escape_string($creds).'\' WHERE id=\''.mysql_escape_string($xpc['id']).'\';');
-        db_query('INSERT INTO da_participants SET relative=\''.mysql_escape_string($a['id']).'\', pc=\''.mysql_escape_string($xpc['id']).'\', ip=\''.mysql_escape_string($xpc['ip']).'\', owner=\''.mysql_escape_string($usrid).'\', owner_name=\''.mysql_escape_string($usr['name']).'\';');
+        db_query('UPDATE pcs SET credits=\''.db_escape($creds).'\' WHERE id=\''.db_escape($xpc['id']).'\';');
+        db_query('INSERT INTO da_participants SET relative=\''.db_escape($a['id']).'\', pc=\''.db_escape($xpc['id']).'\', ip=\''.db_escape($xpc['ip']).'\', owner=\''.db_escape($usrid).'\', owner_name=\''.db_escape($usr['name']).'\';');
   endwhile;
 
   echo '<div class="ok"><h3>Angriff</h3>'.LF.'<p>Du bist dabei!</p>'.LF.'</div><br />
@@ -284,8 +284,8 @@ break;
 
 case 'joinall': // -------------------------------- JOIN ALL -------------------------------
 
-$r=db_query('SELECT id FROM distr_attacks WHERE cluster='.mysql_escape_string($clusterid).';');
-$cnt=mysql_num_rows($r);
+$r=db_query('SELECT id FROM distr_attacks WHERE cluster='.db_escape($clusterid).';');
+$cnt=db_num_rows($r);
 
 echo '<p><strong>W&auml;hle die PCs, mit denen du an allen DAs teilnehmen m&ouml;chtest!</strong><br />
 Es werden nur PCs angezeigt, auf denen die DA und gen&uuml;gend Geld vorhanden ist!</p>
@@ -293,8 +293,8 @@ Es werden nur PCs angezeigt, auf denen die DA und gen&uuml;gend Geld vorhanden i
 <table>';
 
   $gcnt=0;
-  $sql=db_query('SELECT * FROM pcs WHERE owner='.mysql_escape_string($usr['id']).';');
-  while($x=mysql_fetch_assoc($sql)):
+  $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).';');
+  while($x=db_fetch_assoc($sql)):
     if(isavailh('da',$x)!=true) continue;
       
       # Geld updaten:
@@ -304,7 +304,7 @@ Es werden nur PCs angezeigt, auf denen die DA und gen&uuml;gend Geld vorhanden i
         $x['lmupd']=time();
         $max=getmaxbb($x);
         if($x['credits']>$max) $x['credits']=$max;
-        db_query('UPDATE pcs SET lmupd=\''.mysql_escape_string($x['lmupd']).'\', credits=\''.mysql_escape_string($x['credits']).'\' WHERE id='.mysql_escape_string($x['id']).';');
+        db_query('UPDATE pcs SET lmupd=\''.db_escape($x['lmupd']).'\', credits=\''.db_escape($x['credits']).'\' WHERE id='.db_escape($x['id']).';');
       }
 
       if($x['credits'] >= 1000) {
@@ -327,19 +327,19 @@ Es werden nur PCs angezeigt, auf denen die DA und gen&uuml;gend Geld vorhanden i
 break;
 
 case 'joinall2': // -------------------------------- JOIN ALL FINAL -------------------------------
-$r=db_query('SELECT id FROM distr_attacks WHERE cluster='.mysql_escape_string($clusterid).';');
+$r=db_query('SELECT id FROM distr_attacks WHERE cluster='.db_escape($clusterid).';');
 
-while($a=mysql_fetch_assoc($r)) {
-  $sql=db_query('SELECT * FROM pcs WHERE owner='.mysql_escape_string($usr['id']).';');
-  while($xpc=mysql_fetch_assoc($sql)):
-        if($_POST['pc'.$xpc['id']]!=1) continue;
+while($a=db_fetch_assoc($r)) {
+  $sql=db_query('SELECT * FROM pcs WHERE owner='.db_escape($usr['id']).';');
+  while($xpc=db_fetch_assoc($sql)):
+        if(($_POST['pc'.$xpc['id']] ?? '')!=1) continue;
         $creds=$xpc['credits'];
         if(isavailh('da',$xpc)!=true || $xpc['owner']!=$usrid || $creds<1000) continue;
-        $result=db_query('SELECT relative FROM da_participants WHERE relative=\''.mysql_escape_string($a['id']).'\' AND pc=\''.mysql_escape_string($xpc['id']).'\';');
-        if(mysql_num_rows($result)>0) continue;
+        $result=db_query('SELECT relative FROM da_participants WHERE relative=\''.db_escape($a['id']).'\' AND pc=\''.db_escape($xpc['id']).'\';');
+        if(db_num_rows($result)>0) continue;
         $creds-=1000;
-        db_query('UPDATE pcs SET credits=\''.mysql_escape_string($creds).'\' WHERE id=\''.mysql_escape_string($xpc['id']).'\';');
-        db_query('INSERT INTO da_participants SET relative=\''.mysql_escape_string($a['id']).'\', pc=\''.mysql_escape_string($xpc['id']).'\', ip=\''.mysql_escape_string($xpc['ip']).'\', owner=\''.mysql_escape_string($usrid).'\', owner_name=\''.mysql_escape_string($usr['name']).'\';');
+        db_query('UPDATE pcs SET credits=\''.db_escape($creds).'\' WHERE id=\''.db_escape($xpc['id']).'\';');
+        db_query('INSERT INTO da_participants SET relative=\''.db_escape($a['id']).'\', pc=\''.db_escape($xpc['id']).'\', ip=\''.db_escape($xpc['ip']).'\', owner=\''.db_escape($usrid).'\', owner_name=\''.db_escape($usr['name']).'\';');
   endwhile;
 }
 
@@ -350,12 +350,12 @@ break;
 
 case 'cancel': // -------------------------------- CANCEL -------------------------------
 
-$i=(int)$_REQUEST['da'];
-$a=@mysql_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.mysql_escape_string($i).' LIMIT 1;'));
+$i=(int)($_REQUEST['da'] ?? '');
+$a=@db_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.db_escape($i).' LIMIT 1;'));
 if($usr['clusterstat']==CS_ADMIN || $a['initiator_usr']==$usrid) {
 if(isset($a['id'])==true && $a['cluster']==$clusterid) {
-  db_query('DELETE FROM distr_attacks WHERE id='.mysql_escape_string($a['id']).' LIMIT 1;');
-  db_query('DELETE FROM da_participants WHERE relative='.mysql_escape_string($a['id']).';');
+  db_query('DELETE FROM distr_attacks WHERE id='.db_escape($a['id']).' LIMIT 1;');
+  db_query('DELETE FROM da_participants WHERE relative='.db_escape($a['id']).';');
   echo '<div class="important"><h3>Abgebrochen</h3><p>Distributed Attack abgebrochen!</p></div>';
 }
 } else die('Keine Berechtigung!');
@@ -364,49 +364,49 @@ break;
 
 case 'exec': // -------------------------------- EXECUTE -------------------------------
 
-$i=(int)$_REQUEST['da'];
-$a=@mysql_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.mysql_escape_string($i).' LIMIT 1;'));
+$i=(int)($_REQUEST['da'] ?? '');
+$a=@db_fetch_assoc(db_query('SELECT * FROM distr_attacks WHERE id='.db_escape($i).' LIMIT 1;'));
 
 
 if(isset($a['id'])==true && $a['cluster']==$clusterid) {
 
   if($a['initiator_usr']!=$usrid && $usr['clusterstat']!=CS_ADMIN) { exit; }
-  $result=db_query('SELECT * FROM da_participants WHERE relative=\''.mysql_escape_string($a['id']).'\'');
-  $total=mysql_num_rows($result);
+  $result=db_query('SELECT * FROM da_participants WHERE relative=\''.db_escape($a['id']).'\'');
+  $total=db_num_rows($result);
   if($total >= 1) {
     $attack=0;
-    while($b=mysql_fetch_assoc($result)) {
+    while($b=db_fetch_assoc($result)) {
       $p=getpc($b['pc']);
-      $attack+=$p[cpu] + $p[ips]*2 + $p[mk]*2 + $p[sdk] + $p[lan]/2 + mt_rand(0,5);
+      $attack+=$p['cpu'] + $p['ips']*2 + $p['mk']*2 + $p['sdk'] + $p['lan']/2 + mt_rand(0,5);
     }
-    $remote=getpc($a[target]);
+    $remote=getpc($a['target']);
 	$owner=@getuser($remote['owner']);
 	if ($owner)
 	{
 		if(is_pc_attackable($remote,$owner)==false)
 		{
-			echo '<div class="error"><h3>N00b-Schutz</h3><p>Gegen diesen schwachen PC kann kein DA ausgeführt werden!!</p></div>';
+			echo '<div class="error"><h3>N00b-Schutz</h3><p>Gegen diesen schwachen PC kann kein DA ausgefÃ¼hrt werden!!</p></div>';
 		  	createlayout_bottom();
 		  	exit; 
 		}
 
 	}
 
-    $defend=$remote[cpu]*count($item) + $remote[fw]*2 + $remote[ids] + $remote[av]/2 + mt_rand(0,8*count($item));
+    $defend=$remote['cpu']*count($item) + $remote['fw']*2 + $remote['ids'] + $remote['av']/2 + mt_rand(0,8*count($item));
     $dif=$attack-$defend;
     #echo 'attack='.$attack.' defend='.$defend.' dif='.$dif.'<br />';
 
 ############
 
       $nx=false;
-      $lv=$remote[$a[item]];
-      if($a[item]=='cpu') {
+      $lv=$remote[$a['item']];
+      if($a['item']=='cpu') {
         $lv-=$dif/550;
         $lv=ceil($lv);
 
         if($lv>0) {
           $lv=$cpu_levels[$lv];
-        } elseif($remote[cpu]==$cpu_levels[0]) { $lv=$cpu_levels[0]; $nx=true; } else $lv=$cpu_levels[0];
+        } elseif($remote['cpu']==$cpu_levels[0]) { $lv=$cpu_levels[0]; $nx=true; } else $lv=$cpu_levels[0];
       } else {
         #echo 'dif='.$dif.' lv='.$lv.'<br />';
         $lv-=$dif/650;
@@ -415,12 +415,12 @@ if(isset($a['id'])==true && $a['cluster']==$clusterid) {
           $in=floor($lv);
           $tmp=$lv-$in;
           if($tmp<0.5) $lv=$in; else $lv=$in+0.5;
-        } elseif($remote[$a[item]]==1) { $lv=1; $nx=true; } else $lv=1;
+        } elseif($remote[$a['item']]==1) { $lv=1; $nx=true; } else $lv=1;
       }
 
 ############
 
-    if($dif<10 || $remote[$a['item']]==$lv || ($a[item]=='cpu' && $remote[$a['item']]==array_search($lv,$cpu_levels)) ) {
+    if($dif<10 || $remote[$a['item']]==$lv || ($a['item']=='cpu' && $remote[$a['item']]==array_search($lv,$cpu_levels)) ) {
       echo '<div class="error"><h3>Fehlgeschlagen!</h3><p>Der Angriff war zu schwach und konnte so abgewehrt werden!</p></div><br />';
       $owner=getuser($remote['owner']);
       $msg='Die Distributed Attack auf 10.47.'.$remote['ip'].' (Besitzer: [usr='.$owner['id'].']'.$owner['name'].'[/usr]), an der du teilgenommen hast, war leider nicht erfolgreich!';
@@ -440,19 +440,19 @@ if(isset($a['id'])==true && $a['cluster']==$clusterid) {
     }
 
     $sended=array();
-    $i=(int)$_REQUEST['da'];
-    $result=db_query('SELECT owner FROM da_participants WHERE relative=\''.mysql_escape_string($i).'\'');
-    while($b=mysql_fetch_assoc($result)) {
+    $i=(int)($_REQUEST['da'] ?? '');
+    $result=db_query('SELECT owner FROM da_participants WHERE relative=\''.db_escape($i).'\'');
+    while($b=db_fetch_assoc($result)) {
       $uix=$b['owner'];
       if($sended[$uix]!=true) {
-        $dbresult=db_query('SELECT danotice FROM users WHERE id='.mysql_escape_string($uix).' LIMIT 1;');
-	if (mysql_result($dbresult,0,'danotice') == 'yes') {
+        $dbresult=db_query('SELECT danotice FROM users WHERE id='.db_escape($uix).' LIMIT 1;');
+	if (db_result($dbresult,0,'danotice') == 'yes') {
         	addsysmsg($uix,$msg);
         	$sended[$uix]=true;
 	}
       }
     }
-    db_query('DELETE FROM distr_attacks WHERE id='.mysql_escape_string($i).' LIMIT 1;');
+    db_query('DELETE FROM distr_attacks WHERE id='.db_escape($i).' LIMIT 1;');
     db_query('DELETE FROM da_participants WHERE relative='.$i.';');
   } else echo '<div class="error"><h3>Fehler</h3><p>Es m&uuml;ssen sich noch andere User dem Angriff anschlie&szlig;en!</p></div>';
 }

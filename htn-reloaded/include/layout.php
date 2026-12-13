@@ -25,11 +25,11 @@ class layout
         global $usr, $javascript, $STYLESHEET, $bodytag, $stylesheets;
         global $STYLESHEET_BASEDIR, $standard_stylesheet;
         $stylesheet = $STYLESHEET;
-        if ($stylesheets[$stylesheet]['id'] == '' || $stylesheet == '')
+        if ($stylesheet == '' || !isset($stylesheets[$stylesheet]))
             $stylesheet = $standard_stylesheet;
 
         $ts = time() + 1;
-        echo '<?xml version="1.0" encoding="ISO-8859-1"?>' . "\n";
+        echo '<?xml version="1.0" encoding="UTF-8"?>' . "\n";
         echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
   <html>
   <head>
@@ -57,8 +57,12 @@ class layout
     	$gres = new gres();
         global $usr, $javascript, $STYLESHEET, $bodytag, $localhost, $FILE_REQUIRES_PC,
             $pc, $pcid;
-        global $server, $transfer_ts, $t_limit_server;
-        if ($usr['sid'] != '')
+        global $server, $transfer_ts, $t_limit_server, $ads;
+        $sid = '';
+        $hw = '';
+        if (!isset($ads))
+            $ads = '';
+        if (is_array($usr) && ($usr['sid'] ?? '') != '')
             $sid = '&amp;sid=' . $usr['sid'];
 
         $stylesheet = $STYLESHEET;
@@ -80,7 +84,7 @@ class layout
             {
                 // INGAME ITEMS
 
-                $this->menu_entry('game.php?m=start' . $sid . '&amp;' . SID, '&Uuml;bersicht',
+                $this->menu_entry('game.php?m=start' . $sid, '&Uuml;bersicht',
                     '&Uuml;bersicht &uuml;ber alles Wichtige auf einen Blick.');
 
                 if ($usr['newmail'] > 0)
@@ -88,7 +92,7 @@ class layout
                     $hw = ($usr['newmail'] == 1 ? '' : 's');
                     $hw = 'Du hast ' . $usr['newmail'] . ' neue Message' . $hw;
                 }
-                $this->menu_entry('mail.php?m=start' . $sid . '&amp;' . SID, 'Messages',
+                $this->menu_entry('mail.php?m=start' . $sid, 'Messages',
                     'Hier kannst du Nachrichten verwalten und neue verfassen.', $hw, 'new-messages');
 
                 $numberofpcs = count(explode(',', $usr['pcs']));
@@ -96,7 +100,7 @@ class layout
                     'game.php?a=selpc&amp;pcid=' . $usr['pcs'] . $sid);
                 $help = ($numberofpcs > 1 ? 'Hier kommst du zu deinen PCs.' :
                     'Hier kommst du direkt zu deinem PC.');
-                if ($FILE_REQUIRES_PC && $pc['id'] == $pcid)
+                if (!empty($FILE_REQUIRES_PC) && is_array($pc) && $pc['id'] == $pcid)
                 {
                     $pc['name'] = $gres->safeentities($pc['name']);
                     $this->menu_entry($url, 'Computer', $help, '<br />10.47.' . $pc['ip'] . ' (<em>' . $pc['name'] .
@@ -146,9 +150,9 @@ class layout
                 $this->menu_entry('login.php?a=logout' . $sid, 'Log Out',
                     'Hier kannst du dich abmelden.', '<br />Account: <em>' . $usr['name'] . '</em>',
                     '', true);
-                if ($_SESSION['level'] >= 5)
+                if ((int)($usr['level'] ?? 0) >= 5)
                 {
-                    $this->menu_entry('admin/index.php?' . $sid, 'Administration', '');
+                    $this->menu_entry('admin/index.php?sid=' . $usr['sid'], 'Administration', '');
                 }
             } else
             {
@@ -168,6 +172,7 @@ class layout
     {
     	$gresl = new gres();
         global $starttime, $_query_cnt;
+        $time = '';
         if ($starttime > 0)
         {
             $time = (float)$gresl->calc_time($starttime, 0, 10);
@@ -187,7 +192,7 @@ class layout
         $this->basicfooter();
     }
 
-	public function showdoc ($te='',$fn)
+	public function showdoc($te, $fn)
 	{
 		$x=' - '.$te;
   		$this->createlayout_top('HackTheNet'.$x);

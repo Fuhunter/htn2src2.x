@@ -3,7 +3,7 @@
 
 // HTN.LAN by Schnitzel
 // Changelog layout.php
-// 1. Unnötige Menüs rausgenommen
+// 1. UnnÃ¶tige MenÃ¼s rausgenommen
 
 if ( !defined('IN_HTN') )
 {
@@ -46,7 +46,7 @@ $stylesheet=$STYLESHEET;
 if($stylesheets[$stylesheet]['id']=='' || $stylesheet=='') $stylesheet=$standard_stylesheet;
 
 $ts=time()+1;
-echo '<?xml version="1.0" encoding="ISO-8859-1"?>'."\n";
+echo '<?xml version="1.0" encoding="UTF-8"?>'."\n";
 echo '<!DOCTYPE html PUBLIC "-//W3C//DTD XHTML 1.1//EN" "http://www.w3.org/TR/xhtml11/DTD/xhtml11.dtd">
 <html>
 <head>
@@ -69,7 +69,8 @@ echo '</body>
 function createlayout_top($title='HackTheNet', $nomenu=false, $pads=true)
 {
 global $usr, $javascript, $STYLESHEET, $bodytag, $localhost, $FILE_REQUIRES_PC, $pc, $pcid;
-if ($usr[sid]!='') $sid='&amp;sid='.$usr['sid'];
+$sid=''; $ads='';
+if (is_array($usr) && ($usr['sid'] ?? '')!='') $sid='&amp;sid='.$usr['sid'];
 $stylesheet=$STYLESHEET;
 if(@is_dir('styles/'.$stylesheet)==false || $stylesheet=='') $stylesheet='crystal';
 
@@ -96,9 +97,10 @@ if ($sid!='')
 
     menu_entry('game.php?m=start'.$sid, '&Uuml;bersicht', '&Uuml;bersicht &uuml;ber alles Wichtige auf einen Blick.');
 
-    if ($usr[newmail]>0)
+    $hw='';
+    if ($usr['newmail']>0)
     {
-      $hw=($usr[newmail]==1 ? '' : 's');
+      $hw=($usr['newmail']==1 ? '' : 's');
       $hw='Du hast '.$usr['newmail'].' neue Message'.$hw;
     }
     menu_entry('mail.php?m=start'.$sid, 'Messages', 'Hier kannst du Nachrichten verwalten und neue verfassen.', $hw, 'new-messages');
@@ -117,20 +119,20 @@ if ($sid!='')
     menu_entry('cluster.php?a=start'.$sid, 'Cluster', $help);
 
     menu_entry('game.php?m=subnet'.$sid, 'Subnet', 'Hier kannst du die Computer in deinem oder einem anderen Subnet einsehen.');
-    menu_entry('game.php?m=tools'.$sid, 'Tools', 'Interessante und hilfreiche Tools für HTN.LAN.');
+    menu_entry('game.php?m=tools'.$sid, 'Tools', 'Interessante und hilfreiche Tools fÃ¼r HTN.LAN.');
     menu_entry('user.php?a=config'.$sid, 'Optionen');
     menu_entry('ranking.php?m=ranking'.$sid, 'Rangliste');
     menu_entry('game.php?m=bugtracker'.$sid, 'Bugtracker', 'Hier kannst du Bugs, Verbesserungen und Feature Requests melden.');
     #menu_entry('game.php?m=team'.$sid, 'Team', 'Das HTN.Lan Team.');
     menu_entry('game.php?m=hof'.$sid, 'Hall of Fame', 'Die HTN.Lan Hall of Fame. <br> Hier findet ihr alle Legenden des Games.');
-    menu_entry('game.php?m=changelog'.$sid, 'Changelog', 'Aktuelle Änderungen im Spiel');
-    if ($usr['stat']>100) { menu_entry('game.php?m=todo'.$sid, 'not Multis', 'interne Liste welche nicht Multis Accounts enthält.'); }
+    menu_entry('game.php?m=changelog'.$sid, 'Changelog', 'Aktuelle Ã„nderungen im Spiel');
+    if ($usr['stat']>100) { menu_entry('game.php?m=todo'.$sid, 'not Multis', 'interne Liste welche nicht Multis Accounts enthÃ¤lt.'); }
 
     //menu_entry('game.php?m=win'.$sid, 'Gewinnspiel', 'Das HTN Lan Gewinnspiel');
     menu_entry('game.php?m=stats'.$sid, 'Statistik', 'Statistische Daten &uuml;ber das Spiel');
     menu_entry('game.php?m=kb'.$sid, 'Hilfe', 'Hier findest du die Hilfe zum Spiel.');
     if ($usr['stat']>100) {
-            menu_entry('user.php?a=adminaufgaben'.$sid, 'Subnetze füllen / leeren');
+            menu_entry('user.php?a=adminaufgaben'.$sid, 'Subnetze fÃ¼llen / leeren');
     }
     if ($usr['stat']>100) {
             menu_entry('user.php?a=multi'.$sid, 'Multis suchen');
@@ -148,7 +150,7 @@ else
     menu_entry('pub.php?d=newpwd', 'Neues Passwort', 'Ein neues Passwort f&uuml;r deinen Account anfordern');
 #    menu_entry('pub.php?d=credits', 'HTN-Team'); // 1. Auskommentiert
     menu_entry('pub.php?d=impressum', 'Impressum');
-    menu_entry('pub.php?d=rules', 'Spielregeln', 'Wer die nicht beachtet, fliegt! Hier kannst du auch Regelverstösse melden!'); // 1. Auskommentiert
+    menu_entry('pub.php?d=rules', 'Spielregeln', 'Wer die nicht beachtet, fliegt! Hier kannst du auch RegelverstÃ¶sse melden!'); // 1. Auskommentiert
 #    menu_entry('pub.php?d=faq', 'FAQ', 'H&auml;ufig gestellte Fragen zu HTN'); // 1. Auskommentiert
     menu_entry('pub.php?d=stats', 'Statistik', 'Statistische Daten &uuml;ber das Spiel');
 
@@ -202,15 +204,16 @@ echo '</body>
 function createlayout_bottom()
 {
 global $starttime,$usr,$db_querys, $db_querys_time;
+$time='';
 if($starttime>0)
 {
   $time=(float)calc_time($starttime,0,10);
-  if($t<1) $time=number_format($time*1000,1,'.',',').' ms';
+  if($time<1) $time=number_format($time*1000,1,'.',',').' ms';
   else $time=number_format($time,2,',','.').' s';
 }
   $time2=nicetime3(0,'');
 
-  if($t<1) $time3=number_format($db_querys_time*1000,1,'.',',').' ms';
+  if($db_querys_time<1) $time3=number_format($db_querys_time*1000,1,'.',',').' ms';
   else $time3=number_format($db_querys_time,2,',','.').' s';
   echo '
 <div id="generation-time">TT: '.$time.', QT: '.$time3.', Qs: '.$db_querys.'</div>
