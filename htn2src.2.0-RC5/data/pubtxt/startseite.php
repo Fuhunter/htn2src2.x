@@ -1,9 +1,13 @@
 <div class="content" id="public"><h2>Willkommen bei HackTheNet</h2>
 
 <?php
-$s1="checked=\"checked\" ";
-if(substr_count(($_COOKIE['htnLoginData4']),"|")==2) {	list($server,$usrname,$pwd)=explode("|",$_COOKIE['htnLoginData4']);	eval("\$s$server='checked=\"checked\" ';");
-	$usrname="value=\"$usrname\" ";	$pwd="value=\"[xpwd]\" ";	$sv="checked=\"checked\" ";}
+$usrname=''; $pwd=''; $sv='';
+$cookie=(string)($_COOKIE['htnLoginData5'] ?? '');
+if(substr_count($cookie,'|')==1) {
+  list($cserver,$cnick)=explode('|',$cookie);
+  $usrname='value="'.htmlspecialchars($cnick, ENT_QUOTES, 'UTF-8').'" ';
+  $sv='checked="checked" ';
+}
 echo $notif;
 ?>
 
@@ -15,7 +19,7 @@ echo $notif;
 <tr><td colspan="2"><a href="#public-login-extended-options">Erweiterte Optionen anzeigen &raquo;</a></td></tr>
 <tr id="public-login-extended-options">
 <th>Erweiterte Optionen:</th><td><input type="checkbox" name="save" value="yes" <?=$sv?>/> Login speichern<br />
-<input type="checkbox" name="noipcheck" value="yes" /> IP-Überprüfung deaktivieren (nicht empfohlen)</td></tr>
+<input type="checkbox" name="noipcheck" value="yes" /> IP-ÃœberprÃ¼fung deaktivieren (nicht empfohlen)</td></tr>
 <tr><td colspan="2"><input type="hidden" name="server" value="1" /><input type="submit" value="Enter" /></td></tr>
 </table>
 </form>
@@ -25,7 +29,7 @@ echo $notif;
 <?php
 $gcnt=GetOnlineUserCnt(1);
 echo "Spieler online: $gcnt<br />\n";
-?></p><p><a href="pub.htn?d=stats">Ausführliche Statistik</a></p></div>
+?></p><p><a href="pub.htn?d=stats">AusfÃ¼hrliche Statistik</a></p></div>
 
 <div class="info"><h3>Aktuelle News</h3>
 <p>Besuchen Sie auch das Original dieses Spiels auf <a href="http://www.hackthenet.org/">www.hackthenet.org</a>.</p>

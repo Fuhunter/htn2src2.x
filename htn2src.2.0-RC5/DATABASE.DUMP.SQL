@@ -9,13 +9,15 @@
 # 
 # Datenbank: `htn_server1`
 # 
-CREATE DATABASE `htn_server1`;
+SET SESSION sql_mode='NO_ENGINE_SUBSTITUTION';
+SET NAMES utf8mb4;
+CREATE DATABASE IF NOT EXISTS `htn_server1` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
 USE htn_server1;
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `abooks`
+# Tabellenstruktur fÃ¼r Tabelle `abooks`
 #
 
 CREATE TABLE `abooks` (
@@ -25,17 +27,17 @@ CREATE TABLE `abooks` (
   `set3` text NOT NULL,
   `set4` text NOT NULL,
   UNIQUE KEY `user` (`user`)
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 #
-# Daten für Tabelle `abooks`
+# Daten fÃ¼r Tabelle `abooks`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `attacks`
+# Tabellenstruktur fÃ¼r Tabelle `attacks`
 #
 
 CREATE TABLE `attacks` (
@@ -50,17 +52,17 @@ CREATE TABLE `attacks` (
   `success` tinyint(1) default '0',
   `noticed` tinyint(1) default '0',
   `time` int(11) NOT NULL default '0'
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 #
-# Daten für Tabelle `attacks`
+# Daten fÃ¼r Tabelle `attacks`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `cboards`
+# Tabellenstruktur fÃ¼r Tabelle `cboards`
 #
 
 CREATE TABLE `cboards` (
@@ -70,39 +72,39 @@ CREATE TABLE `cboards` (
   `user` smallint(6) default NULL,
   `user_name` tinytext,
   `user_cstat` smallint(6) default NULL,
-  `time` varchar(10) default NULL,
+  `time` int(11) NOT NULL default '0',
   `subject` tinytext,
   `content` text,
   `box` tinyint(4) default NULL,
   PRIMARY KEY  (`thread`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=1 ;
 
 #
-# Daten für Tabelle `cboards`
+# Daten fÃ¼r Tabelle `cboards`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `cl_pacts`
+# Tabellenstruktur fÃ¼r Tabelle `cl_pacts`
 #
 
 CREATE TABLE `cl_pacts` (
   `cluster` smallint(6) default NULL,
   `convent` tinyint(4) default NULL,
   `partner` smallint(6) default NULL
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 #
-# Daten für Tabelle `cl_pacts`
+# Daten fÃ¼r Tabelle `cl_pacts`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `cl_reqs`
+# Tabellenstruktur fÃ¼r Tabelle `cl_reqs`
 #
 
 CREATE TABLE `cl_reqs` (
@@ -110,17 +112,17 @@ CREATE TABLE `cl_reqs` (
   `cluster` smallint(6) default NULL,
   `comment` text,
   `dealed` char(3) default 'no'
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 #
-# Daten für Tabelle `cl_reqs`
+# Daten fÃ¼r Tabelle `cl_reqs`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `clusters`
+# Tabellenstruktur fÃ¼r Tabelle `clusters`
 #
 
 CREATE TABLE `clusters` (
@@ -136,7 +138,7 @@ CREATE TABLE `clusters` (
   `homepage` tinytext,
   `box1` varchar(50) default 'Wichtig',
   `box2` varchar(50) default 'Allgemein',
-  `box3` varchar(50) default 'Alte Beiträge',
+  `box3` varchar(50) default 'Alte BeitrÃ¤ge',
   `acceptnew` char(3) default 'yes',
   `rank` smallint(6) default '0',
   `notice` text,
@@ -144,19 +146,19 @@ CREATE TABLE `clusters` (
   `srate_success_cnt` int(11) default '0',
   `srate_noticed_cnt` int(11) default '0',
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=3 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=3 ;
 
 #
-# Daten für Tabelle `clusters`
+# Daten fÃ¼r Tabelle `clusters`
 #
 
-INSERT INTO `clusters` VALUES (1, 'TestCluster', '=HTNTC=', ' 00:11 Der Cluster wird durch TestUser gegr&uuml;ndet!', 1, 1, NULL, 30, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte Beiträge', 'yes', 1, NULL, 0, 0, 0);
-INSERT INTO `clusters` VALUES (2, 'Administratoren', '::root::', '24.08. um 00:13 [usr=2]Administrator2[/usr] erh&auml;lt durch [usr=1]Administrator[/usr] den Status LiteAdmin.\n24.08. um 00:13 [usr=2]Administrator2[/usr] tritt dem Cluster bei.\n 00:12 Der Cluster wird durch Administrator gegr&uuml;ndet!', 1, 2, NULL, 13036, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte Beiträge', 'yes', 0, NULL, 0, 0, 0);
+INSERT INTO `clusters` VALUES (1, 'TestCluster', '=HTNTC=', ' 00:11 Der Cluster wird durch TestUser gegr&uuml;ndet!', 1, 1, NULL, 30, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte BeitrÃ¤ge', 'yes', 1, NULL, 0, 0, 0);
+INSERT INTO `clusters` VALUES (2, 'Administratoren', '::root::', '24.08. um 00:13 [usr=2]Administrator2[/usr] erh&auml;lt durch [usr=1]Administrator[/usr] den Status LiteAdmin.\n24.08. um 00:13 [usr=2]Administrator2[/usr] tritt dem Cluster bei.\n 00:12 Der Cluster wird durch Administrator gegr&uuml;ndet!', 1, 2, NULL, 13036, NULL, NULL, 'Wichtig', 'Allgemein', 'Alte BeitrÃ¤ge', 'yes', 0, NULL, 0, 0, 0);
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `da_participants`
+# Tabellenstruktur fÃ¼r Tabelle `da_participants`
 #
 
 CREATE TABLE `da_participants` (
@@ -165,17 +167,17 @@ CREATE TABLE `da_participants` (
   `ip` varchar(7) NOT NULL default '',
   `owner` smallint(6) NOT NULL default '0',
   `owner_name` varchar(40) NOT NULL default ''
-) TYPE=MyISAM;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 #
-# Daten für Tabelle `da_participants`
+# Daten fÃ¼r Tabelle `da_participants`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `distr_attacks`
+# Tabellenstruktur fÃ¼r Tabelle `distr_attacks`
 #
 
 CREATE TABLE `distr_attacks` (
@@ -186,17 +188,17 @@ CREATE TABLE `distr_attacks` (
   `target` smallint(6) default NULL,
   `item` enum('av','cpu','fw') NOT NULL default 'av',
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=1 ;
 
 #
-# Daten für Tabelle `distr_attacks`
+# Daten fÃ¼r Tabelle `distr_attacks`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `logins`
+# Tabellenstruktur fÃ¼r Tabelle `logins`
 #
 
 CREATE TABLE `logins` (
@@ -205,10 +207,10 @@ CREATE TABLE `logins` (
   `usr_id` smallint(6) NOT NULL default '0',
   `time` int(11) NOT NULL default '0',
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=18 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=18 ;
 
 #
-# Daten für Tabelle `logins`
+# Daten fÃ¼r Tabelle `logins`
 #
 
 INSERT INTO `logins` VALUES (1, '127.0.0.1', 1, 1093129915);
@@ -232,7 +234,7 @@ INSERT INTO `logins` VALUES (17, '127.0.0.1', 1, 1094132687);
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `logs`
+# Tabellenstruktur fÃ¼r Tabelle `logs`
 #
 
 CREATE TABLE `logs` (
@@ -241,10 +243,10 @@ CREATE TABLE `logs` (
   `usr_id` smallint(6) NOT NULL default '0',
   `payload` tinytext NOT NULL,
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=2 ;
 
 #
-# Daten für Tabelle `logs`
+# Daten fÃ¼r Tabelle `logs`
 #
 
 INSERT INTO `logs` VALUES (1, 'badlogin', 0, 'nick=, pwd=');
@@ -252,7 +254,7 @@ INSERT INTO `logs` VALUES (1, 'badlogin', 0, 'nick=, pwd=');
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `mails`
+# Tabellenstruktur fÃ¼r Tabelle `mails`
 #
 
 CREATE TABLE `mails` (
@@ -260,23 +262,23 @@ CREATE TABLE `mails` (
   `user` smallint(6) default NULL,
   `user2` smallint(6) default NULL,
   `user2_name` tinytext NOT NULL,
-  `time` varchar(10) default NULL,
+  `time` int(11) NOT NULL default '0',
   `subject` tinytext,
   `text` text,
   `box` char(3) default NULL,
   `xread` char(3) default NULL,
   PRIMARY KEY  (`mail`)
-) TYPE=MyISAM AUTO_INCREMENT=1 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=1 ;
 
 #
-# Daten für Tabelle `mails`
+# Daten fÃ¼r Tabelle `mails`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `pcs`
+# Tabellenstruktur fÃ¼r Tabelle `pcs`
 #
 
 CREATE TABLE `pcs` (
@@ -288,48 +290,48 @@ CREATE TABLE `pcs` (
   `owner_points` int(11) default NULL,
   `owner_cluster` smallint(6) default NULL,
   `owner_cluster_code` tinytext,
-  `cpu` varchar(4) NOT NULL default '',
+  `cpu` varchar(4) NOT NULL default '0',
   `ram` tinyint(4) default NULL,
-  `lan` varchar(4) default NULL,
-  `mm` varchar(4) default NULL,
-  `bb` varchar(4) default NULL,
-  `ads` char(1) default NULL,
-  `dialer` char(1) default NULL,
-  `auctions` char(1) default NULL,
-  `bankhack` char(1) default NULL,
-  `fw` varchar(4) default NULL,
-  `mk` varchar(4) default NULL,
-  `av` varchar(4) default NULL,
-  `ids` varchar(4) default NULL,
-  `ips` varchar(4) default NULL,
-  `rh` varchar(4) default NULL,
-  `sdk` varchar(4) default NULL,
-  `trojan` varchar(4) default NULL,
+  `lan` varchar(4) NOT NULL default '0',
+  `mm` varchar(4) NOT NULL default '0',
+  `bb` varchar(4) NOT NULL default '0',
+  `ads` char(1) NOT NULL default '0',
+  `dialer` char(1) NOT NULL default '0',
+  `auctions` char(1) NOT NULL default '0',
+  `bankhack` char(1) NOT NULL default '0',
+  `fw` varchar(4) NOT NULL default '0',
+  `mk` varchar(4) NOT NULL default '0',
+  `av` varchar(4) NOT NULL default '0',
+  `ids` varchar(4) NOT NULL default '0',
+  `ips` varchar(4) NOT NULL default '0',
+  `rh` varchar(4) NOT NULL default '0',
+  `sdk` varchar(4) NOT NULL default '0',
+  `trojan` varchar(4) NOT NULL default '0',
   `credits` int(11) default NULL,
-  `lmupd` varchar(10) default NULL,
+  `lmupd` int(11) NOT NULL default '0',
   `country` enum('afghanistan', 'antarktis', 'antigua', 'argentinien', 'australien', 'austria', 'brasilien', 'china', 'deutschland', 'egypt', 'england', 'finnland', 'frankreich', 'griechenland', 'groenland', 'indien', 'irak', 'iran', 'irland', 'island', 'italien', 'japan', 'kanada', 'kuba', 'lybien', 'madagaskar', 'mexico', 'monaco', 'namibia', 'neuseeland', 'nordkorea', 'pakistan', 'peru', 'portugal', 'quatar', 'russland', 'saudi-arabien', 'schweden', 'schweiz', 'sierraleone', 'spanien', 'suedafrika', 'thailand', 'tuerkei', 'usa', 'vanuatu', 'vietnam', 'marlboro', 'atlantis', 'myth') NOT NULL default 'myth',
   `points` smallint(6) default NULL,
-  `la` varchar(10) default NULL,
+  `la` int(11) NOT NULL default '0',
   `buildstat` tinytext,
   `di` varchar(10) default NULL,
-  `dt` varchar(10) default NULL,
-  `lrh` varchar(10) default NULL,
-  `blocked` varchar(10) default NULL,
+  `dt` int(11) NOT NULL default '0',
+  `lrh` int(11) NOT NULL default '0',
+  `blocked` int(11) NOT NULL default '0',
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=4 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=4 ;
 
 #
-# Daten für Tabelle `pcs`
+# Daten fÃ¼r Tabelle `pcs`
 #
 
 INSERT INTO `pcs` VALUES (1, 'NoName', '102.1', 1, 'Administrator', 0, 0, '', '21', 9, '10', '10', '10', '9', '9', '9', '9', '20', '10', '10', '20', '10', '10', '5', '5', 2000000000, '2000000000', 'usa', 6518, '', '', '', '', '', '');
 INSERT INTO `pcs` VALUES (2, 'NoName', '47.1', 2, 'Administrator2', 0, 0, '', '21', 9, '10', '10', '10', '9', '9', '9', '9', '20', '10', '10', '20', '10', '10', '5', '5', 2000000000, '2000000000', 'deutschland', 6518, '', '', '', '', '', '');
-INSERT INTO `pcs` VALUES (3, 'NoName', '80.1', 3, 'TestUser', 0, 0, '', '1', 2, '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 6716, '1094132685', 'russland', 30, '', NULL, '', '', '', NULL);
+INSERT INTO `pcs` VALUES (3, 'NoName', '80.1', 3, 'TestUser', 0, 0, '', '1', 2, '1', '1', '1', '1', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', '0', 6716, '1094132685', 'russland', 30, '0', NULL, '', '0', '0', '0');
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `rank_clusters`
+# Tabellenstruktur fÃ¼r Tabelle `rank_clusters`
 #
 
 CREATE TABLE `rank_clusters` (
@@ -342,10 +344,10 @@ CREATE TABLE `rank_clusters` (
   `av_pcs` float default '0',
   `success_rate` float default '0',
   PRIMARY KEY  (`platz`)
-) TYPE=MyISAM AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=2 ;
 
 #
-# Daten für Tabelle `rank_clusters`
+# Daten fÃ¼r Tabelle `rank_clusters`
 #
 
 INSERT INTO `rank_clusters` VALUES (1, 1, 1, 30, '30', 1, '1', '0');
@@ -353,7 +355,7 @@ INSERT INTO `rank_clusters` VALUES (1, 1, 1, 30, '30', 1, '1', '0');
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `rank_users`
+# Tabellenstruktur fÃ¼r Tabelle `rank_users`
 #
 
 CREATE TABLE `rank_users` (
@@ -363,10 +365,10 @@ CREATE TABLE `rank_users` (
   `points` int(11) default '0',
   `cluster` smallint(6) default NULL,
   PRIMARY KEY  (`platz`)
-) TYPE=MyISAM AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=2 ;
 
 #
-# Daten für Tabelle `rank_users`
+# Daten fÃ¼r Tabelle `rank_users`
 #
 
 INSERT INTO `rank_users` VALUES (1, 3, 'TestUser', 30, 1);
@@ -374,22 +376,22 @@ INSERT INTO `rank_users` VALUES (1, 3, 'TestUser', 30, 1);
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `sysmsgs`
+# Tabellenstruktur fÃ¼r Tabelle `sysmsgs`
 #
 
 CREATE TABLE `sysmsgs` (
   `msg` int(11) NOT NULL auto_increment,
   `user` smallint(6) default NULL,
-  `time` varchar(10) default NULL,
+  `time` int(11) NOT NULL default '0',
   `text` text,
   `xread` char(3) default NULL,
   PRIMARY KEY  (`msg`)
-) TYPE=MyISAM AUTO_INCREMENT=2 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=2 ;
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `transfers`
+# Tabellenstruktur fÃ¼r Tabelle `transfers`
 #
 
 CREATE TABLE `transfers` (
@@ -400,18 +402,18 @@ CREATE TABLE `transfers` (
   `to_type` enum('cluster','user') NOT NULL default 'cluster',
   `to_usr` smallint(6) default NULL,
   `credits` bigint(11) default '0',
-  `time` varchar(10) default NULL
-) TYPE=MyISAM;
+  `time` int(11) NOT NULL default '0'
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 #
-# Daten für Tabelle `transfers`
+# Daten fÃ¼r Tabelle `transfers`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `upgrades`
+# Tabellenstruktur fÃ¼r Tabelle `upgrades`
 #
 
 CREATE TABLE `upgrades` (
@@ -421,17 +423,17 @@ CREATE TABLE `upgrades` (
   `end` int(11) NOT NULL default '0',
   `item` varchar(10) NOT NULL default '',
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=11 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=11 ;
 
 #
-# Daten für Tabelle `upgrades`
+# Daten fÃ¼r Tabelle `upgrades`
 #
 
 
 # --------------------------------------------------------
 
 #
-# Tabellenstruktur für Tabelle `users`
+# Tabellenstruktur fÃ¼r Tabelle `users`
 #
 
 CREATE TABLE `users` (
@@ -443,13 +445,13 @@ CREATE TABLE `users` (
   `gender` enum('m','w','x') NOT NULL default 'x',
   `birthday` varchar(10) default '0.0.0',
   `stat` smallint(6) default '1',
-  `liu` varchar(10) default NULL,
-  `lic` varchar(10) default NULL,
+  `liu` int(11) NOT NULL default '0',
+  `lic` int(11) NOT NULL default '0',
   `clusterstat` smallint(6) default NULL,
   `homepage` tinytext,
   `infotext` text,
   `wohnort` tinytext,
-  `la` varchar(10) default NULL,
+  `la` int(11) NOT NULL default '0',
   `ads` enum('no','yes') NOT NULL default 'yes',
   `bigacc` enum('no','yes') NOT NULL default 'no',
   `usessl` enum('no','yes') NOT NULL default 'no',
@@ -457,7 +459,7 @@ CREATE TABLE `users` (
   `usrimg_fmt` enum('points','ranking','points ranking','cluster points','cluster ranking','cluster points ranking') NOT NULL default 'cluster points ranking',
   `noipcheck` enum('no','yes') NOT NULL default 'no',
   `newmail` tinyint(4) default '0',
-  `lastmail` varchar(10) default NULL,
+  `lastmail` int(11) NOT NULL default '0',
   `points` mediumint(9) default '0',
   `sig_mails` tinytext,
   `sig_board` tinytext,
@@ -476,12 +478,12 @@ CREATE TABLE `users` (
   `tcode` varchar(16) default NULL,
   `pcview_ext` enum('yes','no') NOT NULL default 'yes',
   PRIMARY KEY  (`id`)
-) TYPE=MyISAM AUTO_INCREMENT=4 ;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci AUTO_INCREMENT=4 ;
 
 #
-# Daten für Tabelle `users`
+# Daten fÃ¼r Tabelle `users`
 #
 
-INSERT INTO `users` VALUES (1, 'Administrator', 'admin@local.host', 'd41d8cd98f00b204e9800998ecf8427e', '1', 'x', '0.0.0', 1000, '1093129845', '1093129845', 1000, NULL, NULL, NULL, NULL, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, NULL, 6518, NULL, NULL, 2, '02.09.', 1094132687, '', '127.0.0.1', 'no', 'crystal', NULL, NULL, 0, 'yes', NULL, NULL, 'no');
-INSERT INTO `users` VALUES (2, 'Administrator2', 'admin2@local.host', 'd41d8cd98f00b204e9800998ecf8427e', '2', 'x', '0.0.0', 1, '1093173165', '1093299187', 900, NULL, NULL, NULL, NULL, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, NULL, 6518, NULL, NULL, 2, '', 1093299179, '', '127.0.0.1', 'no', 'crystal', NULL, NULL, 0, 'no', NULL, NULL, 'yes');
-INSERT INTO `users` VALUES (3, 'TestUser', 'test@local.host', 'd41d8cd98f00b204e9800998ecf8427e', '3', 'x', '0.0.0', 1, '1093173180', '1093173180', 1000, NULL, NULL, NULL, NULL, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, NULL, 30, NULL, NULL, 1, '24.08.', 1093299090, '', '127.0.0.1', 'no', 'crystal', NULL, NULL, 1, 'no', NULL, NULL, 'yes');
+INSERT INTO `users` VALUES (1, 'Administrator', 'admin@local.host', 'd41d8cd98f00b204e9800998ecf8427e', '1', 'x', '0.0.0', 1000, '1093129845', '1093129845', 1000, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, 0, 6518, NULL, NULL, 2, '02.09.', 1094132687, '', '127.0.0.1', 'no', 'crystal', NULL, NULL, 0, 'yes', NULL, NULL, 'no');
+INSERT INTO `users` VALUES (2, 'Administrator2', 'admin2@local.host', 'd41d8cd98f00b204e9800998ecf8427e', '2', 'x', '0.0.0', 1, '1093173165', '1093299187', 900, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, 0, 6518, NULL, NULL, 2, '', 1093299179, '', '127.0.0.1', 'no', 'crystal', NULL, NULL, 0, 'no', NULL, NULL, 'yes');
+INSERT INTO `users` VALUES (3, 'TestUser', 'test@local.host', 'd41d8cd98f00b204e9800998ecf8427e', '3', 'x', '0.0.0', 1, '1093173180', '1093173180', 1000, NULL, NULL, NULL, 0, 'no', 'yes', 'no', 'no', 'cluster points ranking', 'no', 0, 0, 30, NULL, NULL, 1, '24.08.', 1093299090, '', '127.0.0.1', 'no', 'crystal', NULL, NULL, 1, 'no', NULL, NULL, 'yes');

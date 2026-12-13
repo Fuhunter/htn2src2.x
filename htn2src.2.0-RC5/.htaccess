@@ -1,14 +1,13 @@
 DirectoryIndex index.php
 
-AddType application/x-httpd-php .htn
+# Die Spielseiten haben die Endung .htn und werden von PHP ausgeführt.
+<FilesMatch "\.htn$">
+  SetHandler application/x-httpd-php
+</FilesMatch>
 
-<Files *res.php>
-order deny,allow
-deny  from all
-</Files>
+# Interne Include-Dateien nicht direkt ausliefern
+<FilesMatch "(res|config|calc_points|worm)\.php$">
+  Require all denied
+</FilesMatch>
 
-<IfModule mod_php4.c>
-php_flag magic_quotes_runtime Off
-php_flag magic_quotes_gpc Off
-php_flag error_reporting 2039
-</IfModule>
+AddDefaultCharset UTF-8
