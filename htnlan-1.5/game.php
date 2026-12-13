@@ -217,9 +217,7 @@ switch($action) {
 	if (db_num_rows($result)>0) {
 		while($news=db_fetch_array($result)) {
 			$newstext=explode(" ", nl2br($news['text'])); $newstext2='';
-			for ($i=0; $i<150; $i++) {
-				$newstext2.=$newstext[$i].' ';
-			}
+			$newstext2=implode(' ', array_slice($newstext, 0, 150)).' ';
 			$relatedlinks='';
 			if ($news['url1']!="" && $news['link1']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url1']."\" target=\"_blank\">".$news['link1']."</a><br>"; }
 			if ($news['url2']!="" && $news['link2']!="") { $relatedlinks.="<a href=\"derefer.php?u=".$news['url2']."\" target=\"_blank\">".$news['link2']."</a><br>"; }
