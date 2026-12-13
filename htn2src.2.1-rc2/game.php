@@ -865,7 +865,7 @@ switch($action)
       if(strlen($n)>1 && strlen($n)<=30) 
       {
         $xpc = GetPC($a[$i]);
-        $xpc['name']=$n;
+        $xpc['name']=safeentities($n); // Name wird an vielen Stellen ungefiltert ausgegeben
         savepc($a[$i],$xpc);
       }
     }

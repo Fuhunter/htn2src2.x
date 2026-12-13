@@ -1124,7 +1124,7 @@ switch($action) {
 	$id=($_GET['pc'] ?? '');
 	$pcs=explode(",", $usr['pcs']);
 	if (!is_numeric($id) && $id!="") { exit; }
-	if ($id=="") { simple_message('ID vergessen.'); }
+	if ($id=="") { simple_message('ID vergessen.'); exit; }
 	if (!in_array($id, $pcs)) { simple_message('Das ist nicht dein PC!'); }
 	$pc=GetPC($id);
 
@@ -1156,8 +1156,9 @@ switch($action) {
 
 	case 'renamepcs': // ------------------------- Rename PCs ------------------------
 	if(($_POST['allpcs'] ?? '')!="") {
-		$n=db_escape(trim(($_POST['allpcs'] ?? '')));
+		$n=trim((string)($_POST['allpcs'] ?? ''));
 		if(strlen($n)>1 && strlen($n)<=30) {
+			$n=db_escape(safeentities($n));
 			db_query('UPDATE pcs SET name="'.$n.'" WHERE owner='.$usr['id']);
 		}
 	}
@@ -1170,9 +1171,10 @@ switch($action) {
 	if (!is_numeric($id) && $id!="") { exit; }
 	if ($id=="") { simple_message('ID vergessen.'); exit; }
 	if (!in_array($id, $pcs)) { simple_message('Das ist nicht dein PC!'); exit; }
-	$n=db_escape(trim(($_POST['pcname'] ?? '')));
+	$n=trim((string)($_POST['pcname'] ?? ''));
 
 	if(strlen($n)>1 && strlen($n)<=30) {
+		$n=db_escape(safeentities($n));
 		db_query('UPDATE pcs SET name="'.$n.'" WHERE id='.$id);
 	}
 	header('Location: game.php?a=renamepc&pc='.$id.'&sid='.$sid.'&ok='.urlencode('Die &Auml;nderungen wurden gespeichert.'));
@@ -1739,7 +1741,7 @@ location.href=\'../game.php?mode=subnet&sid='.$sid.'&subnet=\'+s;
 		**/
 
 		echo "<tr>";
-		echo "<td class=\"name\">".($row['owner']!=0 ? $row['owner_name'] : 'NoName')."</td><td class=\"cluster\">".$row['owner_cluster_code']."</td><td class=\"ip\">10.47.".$row['ip']."</td><td class=\"pcname\">".$row['name']."</td><td class=\"pcpoints\">".$row['points']."</td>";
+		echo "<td class=\"name\">".($row['owner']!=0 ? $row['owner_name'] : 'NoName')."</td><td class=\"cluster\">".$row['owner_cluster_code']."</td><td class=\"ip\">10.47.".$row['ip']."</td><td class=\"pcname\">".htmlspecialchars((string)$row['name'], ENT_QUOTES, 'UTF-8', false)."</td><td class=\"pcpoints\">".$row['points']."</td>";
 		echo "</tr>";
 	}
 	echo "</table></div></div>";
@@ -1884,7 +1886,7 @@ return window.confirm(\'Willst du diesen Eintrag wirklich aus der Hall of Famel�
 			} else {
 				createlayout_top('HackTheNet - Hall of Fame');
 				echo '<div class="content" id="user"><h2>Hall of Fame</h2>';
-				db_query('INSERT INTO hof(`id`, `user`, `cluster`, `why`, `round`) VALUES("", "'.($_POST['name'] ?? '').'", "'.($_POST['cluster'] ?? '').'", "'.($_POST['why'] ?? '').'", "'.($_POST['round'] ?? '').'")');
+				db_query('INSERT INTO hof(`id`, `user`, `cluster`, `why`, `round`) VALUES("", \"'.db_escape((string)($_POST['name'] ?? '')).'\", \"'.db_escape((string)($_POST['cluster'] ?? '')).'\", \"'.db_escape((string)($_POST['why'] ?? '')).'\", \"'.db_escape((string)($_POST['round'] ?? '')).'\")');
 				echo 'Neuer Eintrag hinzugefügt.';
 				echo "</div>";
 				createlayout_bottom();
@@ -1895,8 +1897,8 @@ return window.confirm(\'Willst du diesen Eintrag wirklich aus der Hall of Famel�
 			if (!($_POST['edit'] ?? '')) {
 				createlayout_top('HackTheNet - Hall of Fame');
 				echo '<div class="content" id="user"><h2>Hall of Fame</h2>';
-				$halloffame=db_fetch_array(db_query('SELECT round, user, cluster, why FROM hof WHERE id='.($_GET['id'] ?? '')));
-				echo '<form action="game.php?sid='.$sid.'&m=adminhof&hof=edit&id='.($_GET['id'] ?? '').'"  method="post" name="edithof">
+				$halloffame=db_fetch_array(db_query('SELECT round, user, cluster, why FROM hof WHERE id='.(int)($_GET['id'] ?? 0)));
+				echo '<form action="game.php?sid='.$sid.'&m=adminhof&hof=edit&id='.(int)($_GET['id'] ?? 0).'"  method="post" name="edithof">
           <table><tr>
           <th class=\"round\">Runde</th><th class=\"name\">Name</th><th class=\"cluster\">Cluster</th>
           </tr><tr>
@@ -1919,7 +1921,7 @@ return window.confirm(\'Willst du diesen Eintrag wirklich aus der Hall of Famel�
 			} else {
 				createlayout_top('HackTheNet - Hall of Fame');
 				echo '<div class="content" id="user"><h2>Hall of Fame</h2>';
-				db_query('UPDATE hof SET round="'.($_POST['round'] ?? '').'", user="'.($_POST['name'] ?? '').'", cluster="'.($_POST['cluster'] ?? '').'", why="'.($_POST['why'] ?? '').'" WHERE id='.($_GET['id'] ?? ''));
+				db_query('UPDATE hof SET round=\"'.db_escape((string)($_POST['round'] ?? '')).'\", user=\"'.db_escape((string)($_POST['name'] ?? '')).'\", cluster=\"'.db_escape((string)($_POST['cluster'] ?? '')).'\", why=\"'.db_escape((string)($_POST['why'] ?? '')).'\" WHERE id='.(int)($_GET['id'] ?? 0));
 				echo 'Eintrag geändert.';
 				echo "</div>";
 				createlayout_bottom();
@@ -1929,7 +1931,7 @@ return window.confirm(\'Willst du diesen Eintrag wirklich aus der Hall of Famel�
 		if (($_GET['hof'] ?? '')=="del") {
 			createlayout_top('HackTheNet - Hall of Fame');
 			echo '<div class="content" id="user"><h2>Hall of Fame</h2>';
-			db_query('DELETE FROM hof WHERE id='.($_GET['id'] ?? ''));
+			db_query('DELETE FROM hof WHERE id='.(int)($_GET['id'] ?? 0));
 			echo 'Eintrag gelöscht.';
 			echo "</div>";
 			createlayout_bottom();
@@ -2168,7 +2170,7 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 		echo '<table>
 <tr><th width="25">ID</th><th width="400">Beschreibung</th><th width="20">N</th><th width="100">Typ</th><th width="100">Status</th></tr>';
 		while ($b=db_fetch_assoc($result)) {
-			echo '<tr><td width="25">#'.$b['id'].'</td><td width="400"><a href="?m=showbug&id='.$b['id'].'&sid='.$sid.'">'.$b['titel'].'</a></td><td width="20">'.$b['n'].'</td><td width="100" class="'.$type[$dbtype[$b['type']]].'">'.$dbtype[$b['type']].'</td><td width="100" class="'.$status[$b['status']].'">'.$b['status'].'</td></tr>';
+			echo '<tr><td width="25">#'.$b['id'].'</td><td width="400"><a href="?m=showbug&id='.$b['id'].'&sid='.$sid.'">'.htmlspecialchars((string)$b['titel'], ENT_QUOTES, 'UTF-8').'</a></td><td width="20">'.$b['n'].'</td><td width="100" class="'.$type[$dbtype[$b['type']]].'">'.$dbtype[$b['type']].'</td><td width="100" class="'.$status[$b['status']].'">'.$b['status'].'</td></tr>';
 		}
 		echo '</table>';
 	}
@@ -2183,7 +2185,7 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 		if (strlen(db_escape(($_POST['text'] ?? '')))>=255) { echo 'Der Text darf maximal 254 Zeichen haben.'; }
 		elseif (($_POST['text'] ?? '')=="") { echo 'Bitte einen Text eingeben.'; }
 		else {
-			db_query('INSERT INTO bugtracker_comments VALUES("", "'.$usr['name'].'", "'.db_escape(($_POST['text'] ?? '')).'", '.$id.', '.time().')');
+			db_query('INSERT INTO bugtracker_comments VALUES("", "'.db_escape($usr['name']).'", "'.db_escape(($_POST['text'] ?? '')).'", '.(int)$id.', '.time().')');
 			db_query('UPDATE bugtracker SET n=n+1 WHERE id='.$id);
 		}
 	}
@@ -2209,7 +2211,7 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 		<table><tr class="head"><th colspan="2">Details zu diesem Bug';
 		if (is_noranKINGuser($usrid)) { echo '<br><a href="?m=editbug&id='.$id.'&sid='.$sid.'">edit</a> |  <a href="?m=delbug&id='.$id.'&sid='.$sid.'" onclick=\"return confirm_abort();\">del</a>'; }
 		echo '</th></tr>
-		<tr><th width="100">ID:</th><td width="400">'.$b['id'].'</td></tr><tr><th>Thema:</th><td>'.$b['titel'].'</td></tr><tr><th>Typ:</th><td class="'.$type[$dbtype[$b['type']]].'">'.$dbtype[$b['type']].'</td></tr><tr><th>gemeldet:</th><td>von '.$b['name'].', '.date("d.m.Y H:i", $b['date']).'</td></tr><tr><th>Status:</th><td class="'.$status[$b['status']].'">'.$b['status'].'</td></tr><tr><th>zust. Admin:</th><td>'.($b['admin'] == "" && is_norankinguser($usrid) ? '<a href="?m=bugadmin&id='.$id.'&sid='.$sid.'"><i>eintragen</i></a>' : $b['admin'].' <a href="?m=bugadmin&id='.$id.'&sid='.$sid.'"><i>ändern</i></a>').'</td></tr><tr><td colspan="2">'.($b['text']=="" ? '<i>'.$b['titel'].'</i>' : nl2br(text_replace($b['text']))).'</td></tr></table>';
+		<tr><th width="100">ID:</th><td width="400">'.$b['id'].'</td></tr><tr><th>Thema:</th><td>'.htmlspecialchars((string)$b['titel'], ENT_QUOTES, 'UTF-8').'</td></tr><tr><th>Typ:</th><td class="'.$type[$dbtype[$b['type']]].'">'.$dbtype[$b['type']].'</td></tr><tr><th>gemeldet:</th><td>von '.htmlspecialchars((string)$b['name'], ENT_QUOTES, 'UTF-8').', '.date("d.m.Y H:i", $b['date']).'</td></tr><tr><th>Status:</th><td class="'.$status[$b['status']].'">'.$b['status'].'</td></tr><tr><th>zust. Admin:</th><td>'.($b['admin'] == "" && is_norankinguser($usrid) ? '<a href="?m=bugadmin&id='.$id.'&sid='.$sid.'"><i>eintragen</i></a>' : htmlspecialchars((string)$b['admin'], ENT_QUOTES, 'UTF-8').' <a href="?m=bugadmin&id='.$id.'&sid='.$sid.'"><i>ändern</i></a>').'</td></tr><tr><td colspan="2">'.($b['text']=="" ? '<i>'.htmlspecialchars((string)$b['titel'], ENT_QUOTES, 'UTF-8').'</i>' : nl2br(text_replace(htmlspecialchars((string)$b['text'], ENT_QUOTES, 'UTF-8')))).'</td></tr></table>';
 		echo '<div class="info">Notizen zu diesem Bug</div><br><br>';
 
 		$result=db_query('SELECT * FROM bugtracker_comments WHERE parentid='.$id);
@@ -2217,7 +2219,7 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 		else {
 			while ($bc=db_fetch_assoc($result)) {
 				echo '<table><tr><th width="510">Von '.$bc['name'].' am '.date("d.m.Y", $bc['date']).' um '.date("H:i", $bc['date']).' Uhr</th></tr>
-					<tr><td width="500">'.nl2br(text_replace($bc['text'])).'</td></tr></table>';
+					<tr><td width="500">'.nl2br(text_replace(htmlspecialchars((string)$bc['text'], ENT_QUOTES, 'UTF-8'))).'</td></tr></table>';
 			}
 		}
 		echo '<br><div class="info">Notiz hinzufügen</div><form action="?m=showbug&id='.$id.'&sid='.$sid.'" method="post">
@@ -2249,7 +2251,8 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 		$titel=trim(db_escape(($_POST['titel'] ?? '')));
 		$text=trim(db_escape(($_POST['text'] ?? '')));
 		$type=trim(db_escape(($_POST['type'] ?? '')));
-		if (strlen(db_escape(($_POST['text'] ?? '')))>=1000) { simple_message('Der Text darf maximal 1000 Zeichen haben.'); }
+		if (!isset($type_numbers[$type])) { simple_message('Ungültiger Typ.'); }
+		elseif (strlen(db_escape(($_POST['text'] ?? '')))>=1000) { simple_message('Der Text darf maximal 1000 Zeichen haben.'); }
 		else {
 			db_query('INSERT INTO bugtracker VALUES("", "'.db_escape($usr['name']).'", "", '.time().', "'.$text.'", "'.$type.'", "'.$titel.'", "new", '.$type_numbers[$type].', 1, 0)');
 			header('Location: game.php?m=showbug&id='.db_insert_id().'&sid='.$sid);
@@ -2287,8 +2290,8 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 <option value="fixed" '.($b['status']=="fixed" ? 'selected' : '').'>fixed</option>
 <option value="wontfix" '.($b['status']=="wontfix" ? 'selected' : '').'>wontfix</option>
 </td></tr>
-<tr><th>Titel:</th><td><input type="text" size="50" maxlength="255" name="titel" value="'.$b['titel'].'"></td></tr>
-<tr><th>Text:</th><td><textarea rows="8" cols="60" name="text">'.$b['text'].'</textarea></td></tr>
+<tr><th>Titel:</th><td><input type="text" size="50" maxlength="255" name="titel" value="'.htmlspecialchars((string)$b['titel'], ENT_QUOTES, 'UTF-8').'"></td></tr>
+<tr><th>Text:</th><td><textarea rows="8" cols="60" name="text">'.htmlspecialchars((string)$b['text'], ENT_QUOTES, 'UTF-8').'</textarea></td></tr>
 <tr><td colspan="2"><input type="submit" value="Absenden"></td></tr></table>
 </form></div>';
 			createlayout_bottom();
@@ -2303,7 +2306,8 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 			$text=trim(db_escape(($_POST['text'] ?? '')));
 			$type=trim(db_escape(($_POST['type'] ?? '')));
 			$status=trim(db_escape(($_POST['status'] ?? '')));
-			if (strlen(db_escape(($_POST['text'] ?? '')))>=1000) { simple_message('Der Text darf maximal 1000 Zeichen haben.'); }
+			if (!isset($type_numbers[$type]) || !isset($status_numbers[$status])) { simple_message('Ungültiger Typ/Status.'); exit; }
+			if (strlen(db_escape(($_POST['text'] ?? '')))>=1000) { simple_message('Der Text darf maximal 1000 Zeichen haben.'); exit; }
 			db_query('UPDATE bugtracker SET titel="'.$titel.'", text="'.$text.'", type="'.$type.'", status="'.$status.'", type_number='.$type_numbers[$type].', status_number='.$status_numbers[$status].' WHERE id='.$id);
 			header('Location: game.php?m=showbug&id='.$id.'&sid='.$sid);
 		}
@@ -2327,7 +2331,7 @@ if(!is_array($jackpot)) $jackpot=array("jackpot"=>0,"lastwin"=>time(),"wintipp"=
 		if ($id == "") { $id=($_POST['id'] ?? ''); }
 		if (!is_numeric($id)) { exit; }
 
-		db_query('UPDATE bugtracker SET admin="'.$usr['name'].'" WHERE id='.$id.' LIMIT 1');
+		db_query('UPDATE bugtracker SET admin="'.db_escape($usr['name']).'" WHERE id='.$id.' LIMIT 1');
 		header('Location: game.php?m=bugtracker&sid='.$sid);
 	} else { simple_message('Kein Zutritt!'); }
 	break;

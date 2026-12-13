@@ -242,7 +242,7 @@ if(trim($x)=='') $b=false;
 return $b;
 }
 
-$result = db_raw_query('SELECT * FROM blacklist WHERE name="'.$nick.'" || email = "'.$email.'"');
+$result = db_raw_query('SELECT * FROM blacklist WHERE name="'.db_escape($nick).'" || email = "'.db_escape($email).'"');
 
 if($nick!='') {
   if(db_num_rows($result)>0) { $e=true; $msg.='Du stehst auf der HTN.Lan Blacklist!<br />'; }

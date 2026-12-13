@@ -133,7 +133,7 @@ createlayout_bottom();
 break;
 
 case 'save':  // ----------------------------------- SAVE --------------------------------
-if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 switch(($_REQUEST['type'] ?? ''))
 {
 case 'pc':
@@ -195,7 +195,7 @@ break;
 
 
 case 'login_ips': // ----------------------------------- LOGIN IPS --------------------------------
-if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 
 $uid=(int)($_REQUEST['user'] ?? '');
 $uuser=getuser($uid);
@@ -335,7 +335,7 @@ createlayout_bottom();
 break;
 
 case 'delacc1':  // ----------------------------------- DEL ACC 1 --------------------------------
-if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 createlayout_top('Admin');
 echo '<div class=content>
 <h2>Admin</h2>
@@ -350,20 +350,20 @@ createlayout_bottom();
 break;
 
 case 'delacc2':  // ----------------------------------- DEL ACC 2 --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $u=delete_account(($_POST['user'] ?? ''));
   db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\''.db_escape($u['id']).'\', payload=\''.db_escape($u['name'].' '.$u['email'].' deleted by '.$usr['name']).'\';');
   simple_message('user deleted');
 break;
 
 case 'delcluster':  // ----------------------------------- DEL CLUSTER --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   deletecluster((int)($_REQUEST['id'] ?? ''));
   simple_message('cluster deleted');
 break;
 
 case 'lockacc':  // ----------------------------------- LOCK ACC --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   db_query('INSERT INTO logs SET type=\'lockuser\', usr_id=\''.$uid.'\', payload=\'locked by '.db_escape($usr['name']).'\';');
   db_query('UPDATE users SET locked=\'yes\',locked_till=0,locked_by=\''.db_escape($usr['name']).'\',locked_reason=\'kein Grund angegeben\' WHERE id=\''.$uid.'\' LIMIT 1;');
@@ -372,7 +372,7 @@ case 'lockacc':  // ----------------------------------- LOCK ACC ---------------
 break;
 
 case 'lockaccex':  // ----------------------------------- LOCK ACC EX --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   $u=getuser($uid);
   if($u===false) { die('user inexistent!'); }
@@ -394,7 +394,7 @@ case 'lockaccex':  // ----------------------------------- LOCK ACC EX ----------
 break;
 
 case 'lockaccex2':  // ----------------------------------- LOCK ACC EX 2 --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   db_query('INSERT INTO logs SET type=\'lockuser\', usr_id=\''.$uid.'\', payload=\'locked ex by '.db_escape($usr['name']).'\';');
   if(($_POST['till'] ?? '') == '0')
@@ -414,7 +414,7 @@ case 'lockaccex2':  // ----------------------------------- LOCK ACC EX 2 -------
 break;
 
 case 'unlockacc':  // ----------------------------------- UNLOCK ACC --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   db_query('UPDATE users SET locked=\'no\',locked_till=0 WHERE id=\''.$uid.'\' LIMIT 1;');
   header('Location: '.($_SERVER['HTTP_REFERER'] ?? ''));
@@ -422,7 +422,7 @@ break;
 
 
 case 'inactives':
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 createlayout_top();
 
 $z=0;
@@ -457,7 +457,7 @@ createlayout_bottom();
 break;
 
 case 'rempcs':
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 createlayout_top();
 
 include('data/static/country_data.inc.php');

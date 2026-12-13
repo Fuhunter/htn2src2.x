@@ -107,10 +107,11 @@ switch($action)
   $msg='';
   $email=trim((string)($_POST['email'] ?? ''));
   $nick=trim((string)($_POST['nick'] ?? ''));
+  if(strpbrk($email, "|\r\n")!==false) $email=''; // '|' trennt die Felder der Registrierungsdatei
   $password=(string)($_POST['password'] ?? '');
   $extacc='';
   $server=(int)($_POST['server'] ?? '');
-  $country=trim(($_POST['country'] ?? ''));
+  $country=''; // Land wird erst im 2. Schritt (Karte) gewählt; nie ungeprüft in die '|'-Datei schreiben
   
   
   if($server<1 || $server>2) $server=1;
@@ -231,6 +232,7 @@ switch($action)
   $fn='data/regtmp/'.$tmpfnx.'.txt';
   if(!file_exists($fn)) { simple_message('Ung&uuml;ltiger Registrierungscode!'); exit; }
   list($nick,$email,$pwd,$server,$country,$extacc) = array_pad(explode('|',file_get($fn)), 6, '');
+  $extacc=''; // Extended Account gibt es nicht per Registrierung (Feld war über 'country' manipulierbar)
   if(substr($pwd,0,1)=='$') { simple_message('Diese Registrierung wurde bereits abgeschickt.'); exit; }
   $extacc_nick=''; $extacc_mail=''; $extacc_id='';
   db_select_db(dbname($server));

@@ -211,6 +211,8 @@ createlayout_bottom();
 break;
 
 case 'clustermsg': //------------------------- Clustermessage -------------------------------
+// Rundmails nur für Admin/Co-Admin (das Formular wird auch nur ihnen angezeigt)
+if($usr['clusterstat']!=CS_ADMIN && $usr['clusterstat']!=CS_COADMIN) { no_(); exit; }
 if (($_POST['new'] ?? '') == "1") {
 	$rec=trim('Dein Cluster');
 	$subject=trim(($_POST['subject'] ?? '')); if($subject=='') $subject='(Kein Betreff)';
@@ -237,7 +239,7 @@ if (($_POST['new'] ?? '') == "1") {
 				$sql = db_query('SELECT `id` FROM `users` WHERE `cluster` ='.$clusterid.'');
             	while($row = db_fetch_array($sql)) {
             		db_query('UPDATE users SET liu=\''.db_escape($ts).'\' WHERE id=\''.db_escape($row['id']).'\'');
-            		db_query('INSERT INTO mails VALUES (\'\', \''.db_escape($row['id']).'\', \'Dein Cluster\', \'Dein Cluster\', \''.db_escape($ts).'\', \''.db_escape($subject).'\', \''.db_escape($text).'\', \'in\', \'no\')');
+            		db_query('INSERT INTO mails VALUES (\'\', \''.db_escape($row['id']).'\', \'Dein Cluster\', \'Dein Cluster\', \''.db_escape($ts).'\', \''.db_escape(safeentities($subject)).'\', \''.db_escape(nl2br(safeentities(str_replace("\r",'',$text)))).'\', \'in\', \'no\')');
 					$result=db_query('SELECT mail FROM mails WHERE user=\''.$row['id'].'\' AND box=\'in\' AND xread=\'no\'');
 					$anz=db_num_rows($result);
 					$result=db_query('SELECT msg FROM sysmsgs WHERE user=\''.$row['id'].'\' AND xread=\'no\'');
@@ -349,6 +351,7 @@ if($usr['clusterstat']!=CS_ADMIN && $usr['clusterstat']!=CS_WARLORD &&
   $usr['clusterstat']!=CS_KONVENTIONIST && $usr['clusterstat']!=CS_COADMIN)
 {
   simple_message('Du hast dazu keine Rechte!');
+  exit;
 }
 
 
@@ -762,6 +765,7 @@ case 'savecfg': //------------------------- SAVE CONFIG ------------------------
 if($usr['clusterstat']!=CS_ADMIN && $usr['clusterstat']!=CS_COADMIN)
 {
   no_();
+  exit;
 }
 
 if(($_POST['delete'] ?? '')=='yes')

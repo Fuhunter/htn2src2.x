@@ -98,7 +98,7 @@ createlayout_bottom();
 break;
 
 case 'save':  // ----------------------------------- SAVE --------------------------------
-if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 switch(($_REQUEST['type'] ?? '')) {
 case 'pc': savepc(($_REQUEST['id'] ?? ''),$_POST); break;
 case 'user': saveuser(($_REQUEST['id'] ?? ''),$_POST); break;
@@ -205,7 +205,7 @@ createlayout_bottom();
 break;
 
 case 'news':  // ----------------------------------- News --------------------------------
-if($usr['stat']<100) { simple_message('Das darf nur der KING!'); }
+if($usr['stat']<100) { simple_message('Das darf nur der KING!'); exit; }
 else {
   createlayout_top('Admin');
   if (($_GET['b'] ?? '')=="add") {
@@ -269,7 +269,7 @@ else {
           if (($_POST['url3'] ?? '')=="" && ($_POST['link3'] ?? '')!="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==""; }
           if (($_POST['url3'] ?? '')!="" && ($_POST['link3'] ?? '')=="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==($_POST['url3'] ?? ''); }
 
-          db_raw_query('UPDATE news SET title="'.($_POST['titel'] ?? '').'", kategorie="'.($_POST['kategorie'] ?? '').'", url1="'.($_POST['url1'] ?? '').'", link1="'.($_POST['link1'] ?? '').'", url2="'.($_POST['url2'] ?? '').'", link2="'.($_POST['link2'] ?? '').'", url3="'.($_POST['url3'] ?? '').'", link3="'.($_POST['link3'] ?? '').'", text="'.($_POST['text'] ?? '').'" WHERE id='.($_GET['id'] ?? ''));
+          db_raw_query('UPDATE news SET title=\"'.db_escape((string)($_POST['titel'] ?? '')).'\", kategorie=\"'.db_escape((string)($_POST['kategorie'] ?? '')).'\", url1=\"'.db_escape((string)($_POST['url1'] ?? '')).'\", link1=\"'.db_escape((string)($_POST['link1'] ?? '')).'\", url2=\"'.db_escape((string)($_POST['url2'] ?? '')).'\", link2=\"'.db_escape((string)($_POST['link2'] ?? '')).'\", url3=\"'.db_escape((string)($_POST['url3'] ?? '')).'\", link3=\"'.db_escape((string)($_POST['link3'] ?? '')).'\", text=\"'.db_escape((string)($_POST['text'] ?? '')).'\" WHERE id='.($_GET['id'] ?? ''));
           echo '<div class=content><h2>Admin</h2><br>News wurde geändert.</div>';
         }
       }
@@ -282,7 +282,7 @@ else {
 break;
 
 case 'newsc':  // ----------------------------------- News Kommentar --------------------------------
-if($usr['stat']<100) { simple_message('Das darf nur der KING!'); }
+if($usr['stat']<100) { simple_message('Das darf nur der KING!'); exit; }
 else {
   createlayout_top('Admin');
   $cid=($_GET['id'] ?? '');
@@ -321,7 +321,7 @@ else {
 break;
 
 case 'delacc1':  // ----------------------------------- DEL ACC 1 --------------------------------
-if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
 createlayout_top('Admin');
 echo '<div class=content>
 <h2>Admin</h2>
@@ -336,7 +336,7 @@ createlayout_bottom();
 break;
 
 case 'delacc2':  // ----------------------------------- DEL ACC 2 --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $u=delete_account(($_POST['user'] ?? ''));
   db_query('INSERT INTO logs SET type=\'deluser\', usr_id=\''.db_escape($u['id']).'\', payload=\''.db_escape($u['name'].' '.$u['email'].' deleted by '.$usr['name']).'\';');
   simple_message('deleted');
@@ -344,7 +344,7 @@ case 'delacc2':  // ----------------------------------- DEL ACC 2 --------------
 break;
 
 case 'delockacc':  // ----------------------------------- LOCK ACC --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   setuserval('locked','',$uid);
   simple_message('delocked');
@@ -352,7 +352,7 @@ case 'delockacc':  // ----------------------------------- LOCK ACC -------------
 break;
 
 case 'lockacc2':  // ----------------------------------- LOCK ACC --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   db_query('INSERT INTO logs SET type=\'lockuser\', usr_id=\''.db_escape($uid).'\', payload=\'locked by '.db_escape($usr['name']).'\';');
   setuserval('locked',($_POST['grund'] ?? ''),$uid);
@@ -361,7 +361,7 @@ case 'lockacc2':  // ----------------------------------- LOCK ACC --------------
 break;
 
 case 'lockacc': // ------------------------------------ LOCK ACC --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   createlayout_top('Admin');
   echo '<table><tr><th>Grund:</th></tr>';
   echo '<form action="secret.php?a=lockacc2&amp;sid='.$sid.'&amp;user='.($_GET['user'] ?? '').'" method="post">';
@@ -371,7 +371,7 @@ case 'lockacc': // ------------------------------------ LOCK ACC ---------------
 break;
 
 case 'warn': // ------------------------------------ VERWARNUNG --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   createlayout_top('Admin');
   echo '<table><tr><th>Grund:</th></tr>';
   echo '<form action="secret.php?a=warn2&amp;sid='.$sid.'&amp;user='.($_GET['user'] ?? '').'" method="post">';
@@ -381,7 +381,7 @@ case 'warn': // ------------------------------------ VERWARNUNG ----------------
 break;
 
 case 'warn2': // ------------------------------------ VERWARNUNG --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   $verwarnungenresult=db_raw_query('SELECT verwarnung FROM `users` WHERE id=\''.$uid.'\'');
   while($verwarnungen=db_fetch_array($verwarnungenresult)) {
@@ -395,13 +395,13 @@ case 'warn2': // ------------------------------------ VERWARNUNG ---------------
     $newmails=db_fetch_assoc(db_query('SELECT newmail FROM users WHERE id='.$uid.' LIMIT 1'));
     $newmail=$newmails['newmail']; $newmail++;
     db_query('UPDATE users SET newmail='.$newmail.' WHERE id='.$uid); 
-    db_query('INSERT INTO sysmsgs(`msg`, `user`, `time`, `text`, `xread`) VALUES("", '.$uid.', '.time().', "Du hast soeben eine Verwarnung erhalten. Grund dafür: '.($_POST['grund'] ?? '').'", "no")');
+    db_query('INSERT INTO sysmsgs(`msg`, `user`, `time`, `text`, `xread`) VALUES("", '.$uid.', '.time().', "Du hast soeben eine Verwarnung erhalten. Grund dafür: '.db_escape(htmlspecialchars((string)($_POST['grund'] ?? ''), ENT_QUOTES, 'UTF-8')).'", "no")');
   }
   db_query("INSERT INTO logs(`id`, `type`, `usr_id`, `payload`) VALUES(\"\", \"warn\", ".$usrid.", \"warned user ".$uid."\")");
 break;
 
 case 'dewarn': // ------------------------------------ VERWARNUNG --------------------------------
-  if($usr['stat']!=1000) simple_message('Das darf nur der KING!');
+  if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
   $uid=(int)($_REQUEST['user'] ?? '');
   $verwarnungenresult=db_raw_query('SELECT verwarnung FROM `users` WHERE id=\''.$uid.'\'');
   while($verwarnungen=db_fetch_array($verwarnungenresult)) {

@@ -271,7 +271,8 @@ return randomx(1);
 }
 
 function no_($code=-1) { //------------------------- NO!!! -------------------------------
-simple_message('Ung&uuml;ltige Anforderung!<br /><span style="font-size:10pt;">(Code: '.$code.')</font>');
+simple_message('Ung&uuml;ltige Anforderung!<br /><span style="font-size:10pt;">(Code: '.htmlspecialchars((string)$code).')</span>');
+exit; // Anfragen nach einer Ablehnung nie weiter ausführen
 }
 
 function NiceTime($ts=0) {  //------------------------- NiceTime -------------------------------

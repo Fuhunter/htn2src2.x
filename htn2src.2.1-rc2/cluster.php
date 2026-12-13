@@ -216,6 +216,7 @@ if($usr['clusterstat']!=CS_ADMIN && $usr['clusterstat']!=CS_WARLORD &&
   $usr['clusterstat']!=CS_KONVENTIONIST && $usr['clusterstat']!=CS_COADMIN)
 {
   simple_message('Du hast dazu keine Rechte!');
+  exit;
 }
 
 
@@ -602,6 +603,7 @@ case 'savecfg': //------------------------- SAVE CONFIG ------------------------
 if($usr['clusterstat']!=CS_ADMIN && $usr['clusterstat']!=CS_COADMIN)
 {
   no_();
+  exit;
 }
 
 if(($_POST['delete'] ?? '')=='yes')
