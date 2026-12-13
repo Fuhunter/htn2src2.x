@@ -16,18 +16,20 @@ $dbc = new dbc();
 $layout = new layout();
 $notif = '';
 
-if (file_exists('data/work.txt') == true || file_exists('data/mysql-backup.txt') == true)
+// Wartungsmodus (Administration -> Wartungs Arbeiten). Die Administration selbst bleibt erreichbar.
+if (!defined('HTN_ADMIN') && (file_exists('data/work.txt') == true || file_exists('data/mysql-backup.txt') == true))
 {
     $STYLESHEET = 'crystal';
+    $grund = trim((string)@file_get_contents('data/work.txt'));
+    if ($grund == '')
+        $grund = "Im Moment wird am Server gearbeitet.\nBitte probiere es doch später noch einmal.";
     $layout->createlayout_top('HackTheNet - Serverarbeiten', true);
     echo '
   <div class="content" id="work">
   <h2>Serverarbeiten</h2>
   <div class="info">
   <h3>Information</h3>
-  <p>Im Moment wird am Server gearbeitet.<br />
-  Bitte probiere es doch später noch einmal.<br />
-  Du kannst auch so lange dem <a href="http://forum.hackthenet.org/">Forum</a> einen Besuch abstatten.</p>
+  <p>' . nl2br(htmlspecialchars($grund)) . '</p>
   </div>
   </div>
   ';
