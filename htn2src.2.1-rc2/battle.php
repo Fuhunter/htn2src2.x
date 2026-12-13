@@ -203,7 +203,7 @@ if(preg_match('/^10\\.47\\.([0-9]{2,3})\\.([0-9]{1,3})$/',$target)) {
 } else { $target=false; $e.='Ung&uuml;ltige Ziel-Adresse: IP-Adresse muss in der Form 10.47.x.x vorliegen!<br />'; }
 // Bei ungültigem Ziel mit einem leeren PC weiterprüfen, damit keine
 // Zugriffe auf false entstehen; der Angriff wird wegen $e ohnehin abgelehnt.
-if(!is_array($target)) $target=array('id'=>0,'owner'=>0,'di'=>'','dt'=>0,'country'=>'','ip'=>'','name'=>'','points'=>0);
+if(!is_array($target)) $target=array('id'=>0,'owner'=>0,'di'=>'','dt'=>0,'country'=>$pc['country'],'ip'=>'','name'=>'','points'=>0);
 
 #if($target!==false && is_noranKINGuser($target['owner']) && $localhost==false) { $e.='Du kannst keinen Administrator des Spiels angreifen!<br />'; }
 if($localhost==false && $target!==false) { if($target['owner']==$usrid) $e.='Du kannst dich nicht selber angreifen!<br />'; }
@@ -271,7 +271,7 @@ if($target!==false && $target['di']!='' && $target['dt']>time() && $trojan==1 &&
   $e.='Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />';
 }
 
-$owner=@getuser($target['owner']);
+$owner=($target!==false ? @getuser($target['owner']) : false);
 #if($owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters können nicht angegriffen werden!';
 
 if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_count($owner['pcs'],',')<2)
@@ -303,7 +303,7 @@ if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_co
 
 $c=GetCountry('id',$pc['country']);
 $country=$c['name']; $out=$c['out']*9;
-$c=GetCountry('id',$target['country']);
+$c=GetCountry('id',($target!==false ? $target['country'] : $pc['country']));
 $country2=$c['name']; $in=$c['in']*9;
 $cost=$in+$out;
 if($country==$country2) $cost=0;

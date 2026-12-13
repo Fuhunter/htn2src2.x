@@ -401,8 +401,8 @@ if($target!==false && $target['di']!='' && $target['dt']>time() && $trojan==1 &&
   $e.='Auf dem Zielrechner ist bereits ein Item deaktiviert! Es k&ouml;nnen nicht gleichzeitig mehrere Items auf einem PC deaktiviert sein!<br />';
 }
 
-$owner=@getuser($target['owner']);
-if($owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters können nicht angegriffen werden!';
+$owner=($target!==false ? @getuser($target['owner']) : false);
+if($owner!==false && $owner['cluster'] == $no_ranking_cluster) $e.='Mitglieder dieses Clusters können nicht angegriffen werden!';
 
 if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_count($owner['pcs'],',')<2)
 {
@@ -433,7 +433,7 @@ if($owner!=false && $owner['login_time']+MIN_INACTIVE_TIME > time() && substr_co
 
 $c=GetCountry('id',$pc['country']);
 $country=$c['name']; $out=$c['out']*9;
-$c=GetCountry('id',$target['country']);
+$c=GetCountry('id',($target!==false ? $target['country'] : $pc['country']));
 $country2=$c['name']; $in=$c['in']*9;
 $cost=$in+$out;
 if($country==$country2) $cost=0;

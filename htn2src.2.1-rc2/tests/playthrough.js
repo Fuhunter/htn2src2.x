@@ -329,7 +329,16 @@ async function submitForm(page, formSelector, what) {
   if (!p1ip || !p1pc) fail('IP/PC of player 1 unknown');
   sid = await login(page, 'Administrator', ADMIN_PW);
   console.log('Play as Administrator');
-  {
+  await crawl(page, sid, 80);
+  // Der Admin rüstet seinen PC (1) und den von TestUser (2) für Angriffe auf
+  async function adminEditPc(id, values) {
+    await go(page, `secret.php?a=file&type=pc&id=${id}&sid=${sid}`, 'admin: edit pc ' + id);
+    for (const [f, v] of Object.entries(values)) await page.fill(`input[name=${f}]`, v);
+    await submitForm(page, 'form[action*="a=save"]', 'admin: save pc ' + id);
+  }
+  await adminEditPc(1, { mk: '5', ips: '5' });
+  await adminEditPc(2, { cpu: '12', ram: '6', mk: '8', sdk: '5', ips: '5' });
+  { // erst jetzt hat der Admin-PC ein Malware-Kit
     const post = async (url, form) => { const res = await page.request.post(BASE + url, { form }); pagesVisited++; return res.text(); };
     await go(page, `game.php?m=pcs&sid=${sid}`, 'admin pc list');
     const al = await page.$('a[href*="a=selpc"]');
@@ -340,15 +349,6 @@ async function submitForm(page, formSelector, what) {
       if ((await post(`battle.php?a=opc_submit&sid=${sid}`, { pcid: p1pc, code: '' })).trim() !== '') fail('security: attack with a foreign PC accepted');
     }
   }
-  await crawl(page, sid, 80);
-  // Der Admin rüstet seinen PC (1) und den von TestUser (2) für Angriffe auf
-  async function adminEditPc(id, values) {
-    await go(page, `secret.php?a=file&type=pc&id=${id}&sid=${sid}`, 'admin: edit pc ' + id);
-    for (const [f, v] of Object.entries(values)) await page.fill(`input[name=${f}]`, v);
-    await submitForm(page, 'form[action*="a=save"]', 'admin: save pc ' + id);
-  }
-  await adminEditPc(1, { mk: '5', ips: '5' });
-  await adminEditPc(2, { cpu: '12', ram: '6', mk: '8', sdk: '5', ips: '5' });
   const scan = await attack(sid, `TARGET ${p1ip}\nREMOTE SCAN\nMSG { Hallo! }`);
   if (!/Remote Scan/i.test(scan)) fail('scan did not run');
   // Neue Spieler sind geschützt; der Admin baut die Verteidigung aus, damit sie angreifbar werden

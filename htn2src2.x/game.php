@@ -1167,11 +1167,12 @@ if($found==true) {
   case 'subnet': // ------------------------- SUBNET ------------------------
   
   $subnet=preg_replace('/[^a-z0-9]/i','',(string)($_REQUEST['subnet'] ?? '')); // wird ungefiltert ausgegeben
+  if(!preg_match('/^([0-9]+|[a-z]+)$/i',$subnet)) $subnet='';
   if($subnet=='') $subnet=subnetfromip($pc['ip']);
   if((int)$subnet==0) 
   {
     $tmp=getcountry('id',$subnet);
-    $subnet=$tmp['subnet'];
+    $subnet=($tmp!==false ? $tmp['subnet'] : subnetfromip($pc['ip']));
   }
   
   if($subnet=='') 
@@ -1179,6 +1180,7 @@ if($found==true) {
     no_('gs_1'); exit; 
   }
   $c=GetCountry('subnet',$subnet);
+  if($c===false) { $subnet=subnetfromip($pc['ip']); $c=GetCountry('subnet',$subnet); }
   $info='<div id="subnet-properties">'."\n";
   $info.='<h3>Aktuelles Subnet</h3>'."\n";
   $info.='<form action="game.php?mode=subnet&amp;sid='.$sid.'" method="post">';
