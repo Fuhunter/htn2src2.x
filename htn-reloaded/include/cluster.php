@@ -12,7 +12,7 @@ class cluster
         foreach ($cluster as $bez => $val)
             $s .= '`' . preg_replace('/[^a-z0-9_]/i', '', $bez) . '`=\'' . db_escape($val) . '\',';
         $s = trim($s, ',');
-        $dbc->db_query('UPDATE clusters SET ' . $s . ' WHERE id=\'' . $clusterid . '\'');
+        $dbc->db_query('UPDATE clusters SET ' . $s . ' WHERE id=\'' . (int)$clusterid . '\'');
     }
 
     function nocluster()

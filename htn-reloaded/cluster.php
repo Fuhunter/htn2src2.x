@@ -821,7 +821,7 @@ function autosel(obj) { var i = (obj.name==\'pcip\' ? 1 : 0);
                 $cluster['infotext'] = $gres->safeentities($text);
                 $cluster['logofile'] = $gres->safeentities($logo);
                 $cluster['homepage'] = $gres->safeentities($hp);
-                $cluster->savemycluster();
+                savemycluster();
                 header('Location: cluster.php?page=config&ok=' . urlencode('Die ge&auml;nderten Einstellungen wurden &uuml;bernommen!') .
                     '&sid=' . $sid);
             }
