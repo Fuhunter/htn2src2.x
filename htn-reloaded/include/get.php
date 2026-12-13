@@ -67,8 +67,8 @@ class get
     function get_Cluster($val, $by = 'id')
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM clusters WHERE ' . db_escape($by) .
-            ' LIKE \'' . db_escape($val) . '\' LIMIT 1');
+        $r = $dbc->db_query('SELECT * FROM clusters WHERE `' . preg_replace('/[^a-z_]/', '', (string)$by) .
+            '` = \'' . db_escape((string)$val) . '\' LIMIT 1');
         return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
     
@@ -82,32 +82,30 @@ class get
     function get_pwd($id)
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . db_escape($id) . '');
+        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . (int)$id);
         return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
 
     function get_User($val, $by = 'id')
     {
         $dbc = new dbc();
-        $val = str_replace('_', '\_', $val);
-        $val = str_replace('%', '\%', $val);
-        $r = $dbc->db_query('SELECT * FROM users WHERE ' . db_escape($by) .
-            ' LIKE \'' . db_escape($val) . '\' LIMIT 1');
+        $r = $dbc->db_query('SELECT * FROM users WHERE `' . preg_replace('/[^a-z_]/', '', (string)$by) .
+            '` = \'' . db_escape((string)$val) . '\' LIMIT 1');
         return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
     
     function get_lang($id)
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . db_escape($id) . '');
+        $r = $dbc->db_query('SELECT * FROM users WHERE id=' . (int)$id);
         return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
 
     function get_PC($id, $by = 'id')
     {
         $dbc = new dbc();
-        $r = $dbc->db_query('SELECT * FROM pcs WHERE ' . db_escape($by) .
-            ' LIKE \'' . db_escape($id) . '\' LIMIT 1');
+        $r = $dbc->db_query('SELECT * FROM pcs WHERE `' . preg_replace('/[^a-z_]/', '', (string)$by) .
+            '` = \'' . db_escape((string)$id) . '\' LIMIT 1');
         return ((int)@db_num_rows($r) > 0 ? db_fetch_assoc($r) : false);
     }
 
@@ -522,7 +520,7 @@ class get
         $dbc = new dbc();
 
         settype($a, 'array');
-        $result = $dbc->db_query('SELECT mail FROM mails WHERE user=\'' . $usrid . '\' AND box=\'' .
+        $result = $dbc->db_query('SELECT mail FROM mails WHERE user=\'' . (int)$usrid . '\' AND box=\'' .
             db_escape($boxid) . '\'');
 
         while ($data = db_fetch_assoc($result))

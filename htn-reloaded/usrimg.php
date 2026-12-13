@@ -2,14 +2,12 @@
 
 define('IN_HTN',1);
 include 'gres.php';
-include 'layout.php';
 
-$url=($_SERVER['PHP_SELF'] ?? '');
-$url=substr($url,strlen($url)-strpos(strrev($url),'/'));
-$url=trim(strrev(strstr(strrev($url),'.')),'.');
-list($server, $usrid)=explode('-', $url);
-$server=(int)$server;
-$usrid=(int)$usrid;
+// Aufruf: usrimg.php/<server>-<userid>.png (oder ?img=<server>-<userid>)
+$url=(string)($_GET['img'] ?? ($_SERVER['PATH_INFO'] ?? ($_SERVER['PHP_SELF'] ?? '')));
+if(!preg_match('~(\d+)-(\d+)(\.png)?$~', $url, $m)) exit;
+$server=(int)$m[1];
+$usrid=(int)$m[2];
 
 if(!db_select_db(dbname($server))) exit;
 $usr=getuser($usrid);
@@ -52,7 +50,7 @@ if(file_exists($imgfile)!=true) {
   if(stristr($option,'ranking')!=false) { imagestring($hImg, 2, 20, $currenty, 'Platz '.$usr['rank'], $black); $currenty+=12; }
   
   imagepng($hImg, $imgfile);
-  chmod($imgfile, 0777);
+  @chmod($imgfile, 0664);
   imagepng($hImg);
 } else {
   readfile($imgfile);

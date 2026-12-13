@@ -482,9 +482,6 @@ function htn_battle_sum($dat, $terms) {
 function getDefend($terms) {
   global $remote,$local,$pc,$usr,$usrid;
   $x = htn_battle_sum($remote, $terms);
-  #echo "<pre>defend=$x " . eval('return "'. $s . '";') . "</pre>";
-  #$x = eval('return ' . eval('return "'. $s . '";') . ';');
-  #echo "<pre>defend=$x " . eval('return "'. $s . '";') . "</pre>";
   $x += mt_rand(-5, 10);
   if((int)$remote['blocked']>time()) $x=$x*0.8;
   if(is_norankinguser($usrid)) echo " $x ";
@@ -494,7 +491,6 @@ function getAttack($terms) {
   global $remote,$local,$pc,$usr,$usrid;
   $x = htn_battle_sum($local, $terms);
   $x += mt_rand(-10, 10);
-  #echo "<pre>attack=$x " . eval('return "'. $s . '";') . "</pre>";
   if(is_norankinguser($usrid)) echo " $x ";
   return $x;
 }

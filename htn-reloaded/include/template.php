@@ -21,7 +21,7 @@ public function __construct($path = '')
   }
  if ($tpl = file_get_contents($path))
   {
-    $this->templateDir=dirname($path)."\\";
+    $this->templateDir=dirname($path)."/";
     $this->replace($tpl); 
   }
 }
@@ -32,32 +32,22 @@ public function __construct($path = '')
 * @return String
 */
 protected function replace($str)
-{// Includes ersetzen ( {include="..."} )
- $liste=null;
- while(preg_match_all("/".'{'."include=\"(.*)\"".'}'."/isUe", $str,$file,PREG_PATTERN_ORDER))
+{// Includes ersetzen ( {include="..."} ), max. 10 Ebenen tief
+ $pattern = '/\{include="([A-Za-z0-9_\-\/]+)"\}/sU';
+ for ($depth = 0; $depth < 10 && preg_match($pattern, $str); $depth++)
  {
-  foreach ($file[1] as $datei)
-  { 
-   try
-   {
-  	$file=$this->templateDir.$datei.".tpl";
-  	$liste.=$file.", ";
-  	if(file_exists($file) == false)
-  	{ 
-  	 throw new Exception();
-   	}
-   }
-   catch(Exception $e)
-   {
-  	die("Template File nicht gefunden path:<b>\"".$file."\"</b><br>"
-  	.$e->getFile().$e->getLine().$e->getTraceAsString()
-  	."<br><b>Ladereihenfolge der Templatefiles: </b>".$liste);
-   }
-  } // ende foreach
-  $str = preg_replace("/".'{'."include=\"(.*)\"".'}'."/isUe", "file_get_contents(\$this->templateDir.'\\1'.'.'.'\\2'.'tpl')", $str);
- } // ende while
+  $str = preg_replace_callback($pattern, function ($m) {
+    if (strpos($m[1], '..') !== false) return '';
+    $file = $this->templateDir . $m[1] . '.tpl';
+    if (!is_file($file))
+    {
+      throw new Exception('Template File nicht gefunden path: `' . $file . '`');
+    }
+    return (string)file_get_contents($file);
+  }, $str);
+ }
  // Kommentare löschen
- $str = preg_replace("/".'\{\*'."(.*)".'\*\}'."/isUe", "", $str);
+ $str = preg_replace('/\{\*.*\*\}/sU', '', $str);
 
  $this->template=$str;
 }
@@ -68,24 +58,27 @@ protected function replace($str)
 * @param Str $replacement
 */
 public function __set($placeholder, $replacement)
-{   
- $this->template = str_replace('{$'.$placeholder.'}', $replacement, $this->template);
+{
+ $this->template = str_replace('{$'.$placeholder.'}', (string)$replacement, $this->template);
  # Wenn Include im Template ist neu Parsen
- if (preg_match("/".'{'."include=\"(.*)\"".'}'."/isUe", $this->template))
+ if (preg_match('/\{include="[^"]*"\}/sU', $this->template))
  {
-  $this->replaceLanguage($this->template); 
+  $this->replace($this->template);
  } //ende preg_match
 } //ende Set
 
 /**
-* Ersetze Sprachkonstante Variablen mit einen Text
-* @param string $lang
+* Ersetze Sprachkonstante Variablen ({L_NAME}) mit einem Text aus $lang
+* @param array $lang
 */
 
 function replaceLanguage($lang)
 {
- $this->template = preg_replace("/\{L_(.*)\}/isUe", "\$lang[strtolower('\\1')]", $this->template);
-  $this->replace($this->template); 
+ $lang = is_array($lang) ? $lang : array();
+ $this->template = preg_replace_callback('/\{L_([A-Za-z0-9_]+)\}/sU', function ($m) use ($lang) {
+   return (string)($lang[strtolower($m[1])] ?? '');
+ }, $this->template);
+ $this->replace($this->template);
 }
 
 
@@ -99,4 +92,4 @@ public function getTpl()
 }
 
 } // Klasse ende
-?>  
+?>

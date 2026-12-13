@@ -221,7 +221,9 @@ switch($action)
   
   case 'create_final': // -------------------------------- CREATE FINAL -------------------------------
   
-  $fn=$DATADIR.'/tmp/da_'.($_POST['code'] ?? '').'.txt';
+  $code=(string)($_POST['code'] ?? '');
+  if(!preg_match('/^[a-z0-9]+$/i',$code)) exit;
+  $fn=$DATADIR.'/tmp/da_'.$code.'.txt';
   if(file_exists($fn)==false) exit;
   echo '<div class="ok"><h3>Aktion ausgef&uuml;hrt</h3>'.LF.'<p>Die Distributed Attack wurde erstellt.</p>'.LF.'</div>'."\n";
   list($target,$credits,$item)=explode('|',file_get($fn));

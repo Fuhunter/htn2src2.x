@@ -52,4 +52,3 @@ $countrys['atlantis']=array('id'=>'atlantis', 'name'=>'Atlantis', 'subnet'=>235,
 $countrys['myth']=array('id'=>'myth', 'name'=>'Myth', 'subnet'=>222,'in'=>250, 'out'=>250);
 
 ?>
-
