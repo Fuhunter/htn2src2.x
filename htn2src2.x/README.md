@@ -34,12 +34,32 @@ Registrierung angezeigt. Das Admin-Panel erreicht man als `Administrator` über 
   `HTN_TRUST_PROXY=1` (IP aus `X-Forwarded-For`, nur hinter eigenem Reverse-Proxy)
 * Das Verzeichnis `data/` muss für den Webserver beschreibbar sein (`chown -R www-data data`)
 
-Bestehende Datenbanken aus der PHP-4-Zeit werden mit
-`mysql --default-character-set=utf8mb4 htn_server1 < migrations/001-mysql8-php85.sql` aktualisiert
-(vorher Backup!). Alte MD5-Passwörter funktionieren weiter und werden beim nächsten Login automatisch
-auf `password_hash()` umgestellt.
-Danach zusätzlich `migrations/002-security.sql` einspielen: früher ungefiltert gespeicherte PC-Namen
-werden entschärft (kann gefahrlos mehrfach laufen; neue Datenbanken aus dem Dump brauchen es nicht).
+## Bestehenden Server aktualisieren
+
+Vorher ein Backup machen. Dann in **jede** Spiel-Datenbank (bei Multi-Server-Betrieb jeder Server)
+die Dateien aus `migrations/` der Reihe nach einspielen, z.B.
+`mysql --default-character-set=utf8mb4 htn_server1 < migrations/001-mysql8-php85.sql`.
+Ab `002` können alle Migrationen gefahrlos mehrfach laufen; neue Datenbanken aus dem Dump brauchen sie nicht.
+
+| Migration | Zweck |
+|---|---|
+| `001-mysql8-php85.sql` | Tabellen auf MySQL 8/utf8mb4 umstellen (Datenbanken aus der PHP-4-Zeit) |
+| `002-security.sql` | Entschärft PC-Namen, die früher ungefiltert gespeichert wurden |
+| `003-session-cookie.sql` | Spalte `users.sid_key` für das Sitzungs-Cookie; alle Spieler müssen sich einmal neu einloggen |
+| `004-cluster-messages.sql` | Entschärft alte Cluster-Rundmails, die früher ungefiltert gespeichert wurden |
+
+Außerdem:
+
+* Alte MD5-Passwörter funktionieren weiter und werden beim nächsten Login automatisch auf `password_hash()` umgestellt.
+* `HTN_ADMIN_PASSWORD` setzt bei Docker das Passwort der mitgelieferten Admin-/Test-Accounts (nur beim ersten
+  Anlegen der Datenbank); bei einem bestehenden Server ändert es nichts.
+* „Neue Runde“ im Admin-Bereich (`admin/newround.php`) behält den vorhandenen Administrator samt Passwort.
+  Nur wenn keiner existiert, wird einer mit `HTN_ADMIN_PASSWORD` angelegt – oder mit einem Zufallspasswort,
+  das einmalig auf der Ergebnisseite steht. (Früher wurde ein fest eingebautes, öffentlich bekanntes Passwort gesetzt.)
+* `HTN_TRUST_PROXY=1` nur setzen, wenn das Spiel hinter einem eigenen Reverse-Proxy läuft – sonst können Spieler
+  ihre IP über `X-Forwarded-For` fälschen. Dann wird das Sitzungs-Cookie auch über `X-Forwarded-Proto: https` als `Secure` markiert.
+* Spieler brauchen Cookies: Die Session-ID steht weiter in jeder URL (sie schützt zugleich vor CSRF), gilt aber
+  nur zusammen mit dem Sitzungs-Cookie, das beim Login gesetzt wird. Eine geleakte URL allein reicht nicht.
 
 ## Was wurde geändert?
 
