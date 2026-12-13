@@ -1,0 +1,60 @@
+name: Playthrough (PHP 8.5 / MySQL 8.4)
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  playthrough:
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { project: htn2src.2.0-RC5, path: / }
+          - { project: htn2src.2.1-rc2, path: / }
+          - { project: htn2src2.x,      path: / }
+          - { project: htn-reloaded,    path: / }
+          - { project: htnlan-1.5,      path: / }
+          - { project: htnbb,           path: /forum/ }
+    defaults:
+      run:
+        working-directory: ${{ matrix.project }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Lint all PHP files with PHP 8.5
+        run: |
+          docker pull -q php:8.5-cli
+          docker run --rm -v "$PWD:/app" -w /app php:8.5-cli sh -c '
+            rc=0
+            for f in $(find . -name "*.php" -o -name "*.htn"); do
+              out=$(php -d error_reporting=-1 -l "$f" 2>&1)
+              echo "$out" | grep -q "^No syntax errors" || { echo "$out"; rc=1; }
+            done
+            exit $rc'
+
+      - name: Start game (docker compose)
+        run: docker compose up -d --build --wait
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install Playwright
+        run: |
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+
+      - name: Play through in a browser
+        run: HTN_URL=http://localhost:8080${{ matrix.path }} node tests/playthrough.js
+
+      - name: No PHP errors, warnings or deprecations
+        if: always()
+        run: |
+          docker compose logs web > web.log
+          if grep -E "PHP (Fatal|Warning|Notice|Deprecated|Parse)" web.log; then exit 1; fi
+
+      - name: Logs
+        if: failure()
+        run: docker compose logs
