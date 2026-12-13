@@ -301,7 +301,9 @@ switch ($action)
             exit;
         }
 
-        $item = ($_REQUEST['item'] ?? '');
+        $item = (string)($_REQUEST['item'] ?? '');
+        if (!preg_match('/^[a-z]+$/', $item) || !array_key_exists($item, $pc))
+            exit;
         if ($gres->isavailh($item, $pc) != true && $pc[$item] < 1)
             exit;
         $layout->createlayout_top('HackTheNet - Deine Computer');
