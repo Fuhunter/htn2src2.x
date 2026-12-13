@@ -78,7 +78,7 @@ function sidOf(page) {
 }
 
 async function submitForm(page, formSelector, what) {
-  await Promise.all([page.waitForNavigation(), page.$eval(formSelector, f => f.submit())]);
+  await Promise.all([page.waitForNavigation(), page.$eval(formSelector, f => HTMLFormElement.prototype.submit.call(f))]);
   await check(page, what);
 }
 
