@@ -573,6 +573,8 @@ CREATE TABLE IF NOT EXISTS `users` (
   `extacc_id` varchar(255) NOT NULL default '',
   `level` int(11) NOT NULL default '0',
   `lang` varchar(3) NOT NULL default 'de',
+  `pwreset_hash` char(64) default NULL,
+  `pwreset_time` int(11) NOT NULL default '0',
   PRIMARY KEY  (`id`),
   UNIQUE KEY `name_2` (`name`),
   KEY `name` (`name`),

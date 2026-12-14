@@ -396,6 +396,8 @@ CREATE TABLE `users` (
   `lopc` varchar(10) default '0',
   `user_agent` text,
   `send_sysmsg` enum('no','yes') default 'no',
+  `pwreset_hash` char(64) default NULL,
+  `pwreset_time` int(11) NOT NULL default '0',
   PRIMARY KEY  (`id`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 

@@ -20,6 +20,10 @@ services:
     ports:
       - "${HTN_PORT:-8080}:80"
     environment:
+      # Basis-URL für Links in Mails (Passwort vergessen), z.B. https://htn.example.org/
+      HTN_BASE_URL: ${HTN_BASE_URL:-}
+      # nur hinter einem Reverse-Proxy auf 1 setzen
+      HTN_TRUST_PROXY: ${HTN_TRUST_PROXY:-}
       HTN_DB_HOST: db
       HTN_DB_USER: htn
       HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}

@@ -417,59 +417,77 @@ switch ($action)
         break;
 
     case 'newpwdsubmit': // ----------------------- NEW PWD SUBMIT --------------------------
+        // Ändert das Passwort NICHT, sondern verschickt nur einen Einmal-Link.
+        // Die Antwort ist immer gleich, damit sie nicht verrät, ob es den Account gibt.
 
-        $usrname = strtolower(trim(($_REQUEST['nick'] ?? '')));
-        $email = strtolower(trim(($_REQUEST['email'] ?? '')));
+        $usrname = strtolower(trim((string)($_REQUEST['nick'] ?? '')));
+        $email = strtolower(trim((string)($_REQUEST['email'] ?? '')));
         $server = (int)($_POST['server'] ?? '');
         if ($server < 1 || $server > 2)
             $server = 1;
 
         db_select_db(dbname($server));
 
-        if (check_email($email) === true)
+        if ($usrname !== '' && check_email($email) === true)
         {
-
             $usr = getuser($usrname, 'name');
-
-            if ($usr !== false)
+            if ($usr !== false && $email === strtolower((string)$usr['email']))
             {
-                if ($email == strtolower($usr['email']))
+                $tok = htn_pwreset_issue($usr);
+                if ($tok !== '')
                 {
-                    $pwd = generateMnemonicPassword();
-
-                    db_query('UPDATE users SET password=\'' . db_escape(htn_password_hash($pwd)) . '\' WHERE id=\'' . $usr['id'] .
-                        '\';');
-
-                    if (@mail($email, 'Zugangsdaten für HackTheNet', LF .
-                        'http://www.hackthenet.org/' . LF . LF . 'Server: Server ' . $server . LF .
-                        'Benutzername: ' . $usr['name'] . LF . 'Passwort: ' . $pwd . LF,
-                        'From: HackTheNet <robot@hackthenet.org>'))
-                    {
-
-                        unset($usr);
-                        simple_message('Das neue Passwort wurde an Deine Email-Adresse geschickt!');
-                    } else
-                    {
-                        simple_message('Beim Verschicken der Email trat ein Fehler auf!');
-                        if ($localhost)
-                            echo '<br />Neues Passwort: ' . $pwd;
-                    }
-
-                } else
-                {
-                    unset($usr);
-                    simple_message('Falsche Email-Adresse!');
+                    $link = htn_base_url() . 'pub.php?a=newpwdconfirm&s=' . $server . '&u=' . (int)$usr['id'] . '&t=' . $tok;
+                    @mail($email, 'Neues Passwort für HackTheNet', 'Hallo ' . $usr['name'] . ',' . LF . LF .
+                        'für deinen Account auf Server ' . $server . ' wurde ein neues Passwort angefordert.' . LF .
+                        'Wenn du das warst, öffne innerhalb einer Stunde diesen Link:' . LF . LF . $link . LF . LF .
+                        'Wenn nicht, ignoriere diese Mail einfach; dein Passwort bleibt unverändert.' . LF,
+                        'From: HackTheNet <robot@hackthenet.org>');
                 }
-            } else
-            {
-                unset($usr);
-                simple_message('Benutzername unbekannt!');
             }
-        } else
-        {
-            unset($usr);
-            simple_message('Email-Adresse ung&uuml;ltig!');
         }
+        unset($usr);
+        simple_message('Falls Benutzername und Email-Adresse zusammenpassen, wurde dir ein Link geschickt. ' .
+            'Dein Passwort wird erst ge&auml;ndert, wenn du ihn innerhalb einer Stunde &ouml;ffnest.', 'info');
+
+        break;
+
+    case 'newpwdconfirm': // ----------------------- NEW PWD CONFIRM --------------------------
+        // Link aus der Mail. Erst ein POST (Knopf) setzt das neue Passwort, damit
+        // Link-Vorschauen von Mailprogrammen den Token nicht verbrauchen.
+
+        $server = (int)($_REQUEST['s'] ?? '');
+        if ($server < 1 || $server > 2)
+            $server = 1;
+        db_select_db(dbname($server));
+
+        $uid = (int)($_REQUEST['u'] ?? 0);
+        $tok = (string)($_REQUEST['t'] ?? '');
+        $usr = htn_pwreset_check($uid, $tok);
+        if ($usr === false)
+        {
+            simple_message('Dieser Link ist ung&uuml;ltig oder abgelaufen.', 'error');
+            break;
+        }
+
+        if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST')
+        {
+            simple_message('Neues Passwort f&uuml;r <b>' . htmlspecialchars((string)$usr['name']) . '</b> erzeugen?' .
+                '<form action="pub.php?a=newpwdconfirm" method="post">' .
+                '<input type="hidden" name="s" value="' . $server . '" />' .
+                '<input type="hidden" name="u" value="' . (int)$usr['id'] . '" />' .
+                '<input type="hidden" name="t" value="' . htmlspecialchars($tok) . '" />' .
+                '<p><input type="submit" id="newpwd-confirm" value=" Neues Passwort erzeugen " /></p></form>', 'info');
+            break;
+        }
+
+        $pwd = generateMnemonicPassword();
+        if (!htn_pwreset_consume($usr, $tok, htn_password_hash($pwd)))
+        {
+            simple_message('Dieser Link ist ung&uuml;ltig oder abgelaufen.', 'error');
+            break;
+        }
+        simple_message('Dein neues Passwort f&uuml;r <b>' . htmlspecialchars((string)$usr['name']) . '</b> lautet: ' .
+            '<b id="newpwd">' . htmlspecialchars($pwd) . '</b><br />Bitte &auml;ndere es nach dem Login.', 'success');
 
         break;
 

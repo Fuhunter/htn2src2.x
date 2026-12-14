@@ -246,3 +246,47 @@ function htn_captcha_make($server, $id)
     db_query('REPLACE INTO verifyimgs SET id=' . (int)$id . ', `chars`=\'' . db_escape($chars) . '\'');
     return $chars;
 }
+
+// ---- Passwort vergessen: Einmal-Link ----
+// Das Anfordern ändert das Passwort nicht. Es wird ein zufälliger Token
+// erzeugt, nur sein SHA-256-Hash gespeichert (users.pwreset_hash, gültig 1 Std.)
+// und ein Link per Mail verschickt. Erst wer den Link öffnet und bestätigt,
+// bekommt ein neues Passwort; danach ist der Token verbraucht.
+define('HTN_PWRESET_TTL', 3600);      // Gültigkeit eines Links in Sekunden
+define('HTN_PWRESET_COOLDOWN', 300);  // höchstens eine Mail pro Account in dieser Zeit
+// Basis-URL für Links in Mails. Hinter einem Proxy oder mit mehreren Hostnamen
+// HTN_BASE_URL setzen (z.B. https://htn.example.org/), sonst wird der Host der
+// Anfrage verwendet.
+function htn_base_url() {
+  $u = (string)getenv('HTN_BASE_URL');
+  if ($u !== '' && preg_match('~^https?://[^\s"\'<>]+$~i', $u)) return rtrim($u, '/') . '/';
+  $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? ''));
+  if ($host === '') $host = 'localhost';
+  $dir = rtrim(str_replace('\\', '/', dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/'))), '/');
+  return (htn_is_https() ? 'https' : 'http') . '://' . $host . $dir . '/';
+}
+// Neuen Token anlegen; liefert ihn, oder '' wenn noch die Sperrzeit läuft
+function htn_pwreset_issue($usr) {
+  if (time() - (int)($usr['pwreset_time'] ?? 0) < HTN_PWRESET_COOLDOWN) return '';
+  $tok = bin2hex(random_bytes(16));
+  db_query('UPDATE users SET pwreset_hash=\'' . hash('sha256', $tok) . '\', pwreset_time=\'' . time() .
+    '\' WHERE id=\'' . (int)$usr['id'] . '\' LIMIT 1');
+  return $tok;
+}
+// Link prüfen; liefert den Benutzer oder false
+function htn_pwreset_check($uid, $tok) {
+  $uid = (int)$uid;
+  $tok = (string)$tok;
+  if ($uid < 1 || !preg_match('/^[0-9a-f]{32}$/', $tok)) return false;
+  $usr = getuser($uid);
+  if ($usr === false || (string)($usr['pwreset_hash'] ?? '') === '') return false;
+  if (time() - (int)$usr['pwreset_time'] > HTN_PWRESET_TTL) return false;
+  if (!hash_equals((string)$usr['pwreset_hash'], hash('sha256', $tok))) return false;
+  return $usr;
+}
+// Passwort setzen und Token verbrauchen (klappt nur einmal), laufende Sitzung beenden
+function htn_pwreset_consume($usr, $tok, $pwhash) {
+  db_query('UPDATE users SET password=\'' . db_escape($pwhash) . '\', pwreset_hash=NULL, sid=\'\' WHERE id=\'' .
+    (int)$usr['id'] . '\' AND pwreset_hash=\'' . hash('sha256', (string)$tok) . '\' LIMIT 1');
+  return db_affected_rows() == 1;
+}

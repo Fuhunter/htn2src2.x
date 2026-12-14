@@ -98,6 +98,74 @@ async function checkLeakedSid(browser, page, sid, probes) {
   await go(page, `game.php?m=start&sid=${sid}`, 'own session still valid after leaked-sid requests');
 }
 
+// "Passwort vergessen": Anfordern ändert nichts, erst der Einmal-Link setzt
+// ein neues Passwort. Die Mail kann im Test nicht gelesen werden; der Test
+// setzt deshalb den gespeicherten Token-Hash über HTN_MYSQL auf einen bekannten Wert.
+async function checkPasswordReset(page, nick, pwd) {
+  console.log(`Password reset for ${nick}`);
+  const email = `${nick.toLowerCase()}@example.invalid`;
+  const q = s => s.replace(/'/g, "''");
+  const uid = sql(`SELECT id FROM users WHERE name='${q(nick)}';`);
+  const pwBefore = sql(`SELECT password FROM users WHERE id=${uid};`);
+  async function request(n, e, what) {
+    await go(page, 'pub.php?d=newpwd', 'new password form');
+    await page.fill('input[name=nick]', n);
+    await page.fill('input[name=email]', e);
+    await Promise.all([page.waitForNavigation(), page.click('form[action*="newpwdsubmit"] input[type=submit]')]);
+    await check(page, what);
+    return ((await page.textContent('div.info p').catch(() => '')) || '').replace(/\s+/g, ' ').trim();
+  }
+  const unknown = await request(`Nobody${RUN}`, `nobody${RUN}@example.invalid`, 'reset request (unknown account)');
+  const wrongMail = await request(nick, `wrong${RUN}@example.invalid`, 'reset request (wrong email)');
+  if (sql(`SELECT IFNULL(pwreset_hash,'') FROM users WHERE id=${uid};`)) fail('reset token stored for a wrong email address');
+  const known = await request(nick, email, 'reset request');
+  if (!/Falls Benutzername und Email-Adresse zusammenpassen/.test(known)) fail('reset request: neutral message missing');
+  if (known !== unknown || known !== wrongMail) fail('reset request: response differs between known and unknown accounts');
+  const hash1 = sql(`SELECT IFNULL(pwreset_hash,'') FROM users WHERE id=${uid};`);
+  if (!/^[0-9a-f]{64}$/.test(hash1)) fail('reset request: no token hash stored');
+  if (sql(`SELECT password FROM users WHERE id=${uid};`) !== pwBefore) fail('reset request changed the password');
+  // Sperrzeit: eine zweite Anforderung erzeugt keinen neuen Token
+  await request(nick, email, 'second reset request');
+  if (sql(`SELECT IFNULL(pwreset_hash,'') FROM users WHERE id=${uid};`) !== hash1) fail('second reset request within 5 minutes issued a new token');
+  // Altes Passwort funktioniert weiter
+  const sidOld = await login(page, nick, pwd);
+  if (sidOld) await go(page, `login.php?a=logout&sid=${sidOld}`, 'logout');
+
+  const link = t => `pub.php?a=newpwdconfirm&s=1&u=${uid}&t=${t}`;
+  const invalid = async (url, what) => {
+    await go(page, url, what);
+    if (!/Link ist ungültig oder abgelaufen/.test(await page.content())) fail(`${what}: not rejected`);
+  };
+  // Gefälschter / falscher Token, fremde Benutzer-ID
+  await invalid(link('0123456789abcdef0123456789abcdef'), 'forged reset link');
+  await invalid(link('xyz'), 'malformed reset link');
+  // Bekannten Token setzen (ersetzt den Hash aus der Mail)
+  const tok = [...Array(32)].map(() => '0123456789abcdef'[Math.floor(Math.random() * 16)]).join('');
+  sql(`UPDATE users SET pwreset_hash=SHA2('${tok}',256), pwreset_time=UNIX_TIMESTAMP()-4000 WHERE id=${uid};`);
+  await invalid(link(tok), 'expired reset link');
+  sql(`UPDATE users SET pwreset_hash=SHA2('${tok}',256), pwreset_time=UNIX_TIMESTAMP() WHERE id=${uid};`);
+  await invalid(`pub.php?a=newpwdconfirm&s=1&u=${Number(uid) + 1000}&t=${tok}`, 'reset link for another user id');
+  // Gültiger Link: GET zeigt nur einen Knopf, das Passwort bleibt gleich
+  await go(page, link(tok), 'reset link');
+  if (!(await page.$('#newpwd-confirm'))) { fail('reset link: confirm button missing'); return pwd; }
+  if (sql(`SELECT password FROM users WHERE id=${uid};`) !== pwBefore) fail('opening the reset link (GET) changed the password');
+  await Promise.all([page.waitForNavigation(), page.click('#newpwd-confirm')]);
+  await check(page, 'reset confirm');
+  const newPwd = (await page.textContent('#newpwd').catch(() => '') || '').trim();
+  if (!newPwd) { fail('reset confirm: no new password shown'); return pwd; }
+  if (sql(`SELECT IFNULL(pwreset_hash,'') FROM users WHERE id=${uid};`)) fail('reset token not cleared after use');
+  // Link ein zweites Mal (GET und POST): abgelehnt
+  await invalid(link(tok), 'reused reset link');
+  const r = await page.request.post(BASE + 'pub.php?a=newpwdconfirm', { form: { s: '1', u: String(uid), t: tok } });
+  pagesVisited++;
+  if (!/Link ist ung(ü|&uuml;)ltig oder abgelaufen/.test(await r.text())) fail('reused reset link (POST) not rejected');
+  // Neues Passwort funktioniert
+  const sidNew = await login(page, nick, newPwd);
+  if (sidNew) await go(page, `login.php?a=logout&sid=${sidNew}`, 'logout');
+  else fail('login with the new password failed');
+  return newPwd;
+}
+
 async function submitForm(page, formSelector, what) {
   await Promise.all([page.waitForNavigation(), page.$eval(formSelector, f => HTMLFormElement.prototype.submit.call(f))]);
   await check(page, what);
@@ -451,6 +519,9 @@ async function attack(page, sid, script) {
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   await go(page, 'pub.php?d=stats', 'public statistics');
+
+  // ---- Passwort vergessen (Einmal-Link) ----
+  await checkPasswordReset(page, p2, pw2);
 
   await browser.close();
   console.log(`\n${pagesVisited} page loads, ${failures.length} failures`);

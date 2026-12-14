@@ -154,7 +154,8 @@ umgestellt.
        mysqldump htn2 > backup.sql
        for f in migrations/*.sql; do mysql htn2 < "$f"; done
 
-   (`002-escape-pc-names.sql` escaped alte PC-Namen mit HTML; sie kann mehrfach laufen.)
+   (`002-escape-pc-names.sql` escaped alte PC-Namen mit HTML, `003-password-reset.sql` legt
+   die Spalten für den Passwort-Link an; beide können mehrfach laufen.)
 2. `HTN_ADMIN_PASSWORD` setzen (Docker: in der `.env` bzw. Umgebung von `docker compose`),
    damit die mitgelieferten Admin-/Test-Accounts kein leeres oder zufälliges Passwort haben.
 3. `HTN_TRUST_PROXY=1` nur setzen, wenn das Spiel hinter einem Reverse-Proxy läuft; erst dann
@@ -163,6 +164,12 @@ umgestellt.
    HttpOnly, SameSite=Lax) gebunden. Eine URL mit `sid=` allein (Server-Log, Verlauf,
    weitergegebener Link) öffnet keine Sitzung mehr. Die `sid` in den Links bleibt und dient
    zugleich als Schutz gegen CSRF. Nach dem Update müssen sich alle Spieler neu einloggen.
+5. "Passwort vergessen" ändert das Passwort nicht mehr sofort, sondern schickt einen Link per
+   Mail (1 Stunde gültig, nur einmal verwendbar, höchstens eine Mail alle 5 Minuten). Erst wer ihn
+   öffnet und bestätigt, bekommt ein neues Passwort angezeigt. Die Antwort verrät nicht, ob es
+   den Account gibt. Dafür muss der Server Mails verschicken können (PHP `mail()`/sendmail).
+   `HTN_BASE_URL` (z.B. `https://htn.example.org/`) setzen, damit der Link in der Mail immer auf
+   die richtige Adresse zeigt; ohne die Variable wird der Hostname der Anfrage verwendet.
 
 ### Was geändert wurde
 
