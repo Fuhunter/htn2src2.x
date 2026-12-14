@@ -25,6 +25,9 @@ jobs:
       HTN_CHECK_HTACCESS: '1'
       # 2.1-rc2: also test the anti-bot images (off by default)
       HTN_VISUAL_CONFIRMATION: '1'
+      # "Passwort vergessen": Mails in eine Datei im Web-Container statt verschicken
+      HTN_MAIL_LOG: /tmp/htn-mail.log
+      HTN_MAIL_CMD: docker compose exec -T web cat /tmp/htn-mail.log
     defaults:
       run:
         working-directory: ${{ matrix.project }}

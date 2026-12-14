@@ -29,6 +29,8 @@ services:
       # Im Container läuft kein Mailserver: Registrierung zeigt Passwort und
       # Aktivierungslink direkt an. Mit funktionierendem mail() auf 0 setzen.
       HTN_BB_MAIL_DISABLED: ${HTN_BB_MAIL_DISABLED:-1}
+      # Feste Adresse für Links in Mails, z.B. https://forum.example.org
+      HTN_BASE_URL: ${HTN_BASE_URL:-}
     volumes:
       - avatars:/var/www/html/forum/media/avatars
     depends_on:

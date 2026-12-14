@@ -26,6 +26,12 @@ services:
       HTN_DB_HOST: db
       HTN_DB_USER: htn
       HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      # Adresse des Spiels für Links in Mails (z. B. https://htn.example.org/)
+      HTN_BASE_URL: ${HTN_BASE_URL:-}
+      # Nur für Tests: Mails in diese Datei schreiben statt verschicken (im Betrieb leer lassen)
+      HTN_MAIL_LOG: ${HTN_MAIL_LOG:-}
+      # Nur hinter einem eigenen Reverse-Proxy auf 1 setzen
+      HTN_TRUST_PROXY: ${HTN_TRUST_PROXY:-}
       HTN_DB_NAME: htn_server1
       # Ohne Mailserver: Aktivierungslink direkt nach der Registrierung anzeigen
       HTN_ACTIVATION_PER_EMAIL: ${HTN_ACTIVATION_PER_EMAIL:-0}

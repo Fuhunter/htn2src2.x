@@ -47,6 +47,11 @@ funktionieren weiter und werden beim nächsten Login automatisch auf `password_h
    SameSite=Lax) gesetzt. Die Session-ID in der URL allein reicht nicht mehr, ein
    weitergegebener oder in Logs gelandeter Link ist ohne das Cookie wertlos. Wer gerade
    eingeloggt ist, muss sich nach dem Update einmal neu anmelden.
+6. `HTN_BASE_URL` auf die öffentliche Adresse des Spiels setzen (z. B. `https://htn.example.org/`).
+   „Passwort vergessen“ ändert das Passwort nicht mehr sofort, sondern schickt einen einmaligen
+   Link (1 Stunde gültig, höchstens eine Mail alle 5 Minuten); die Adresse im Link stammt aus
+   `HTN_BASE_URL`, ohne die Variable aus dem Host-Header der Anfrage. Dafür ist keine Migration
+   nötig (die Tokens liegen als Hash in `data/regtmp/`). `HTN_MAIL_LOG` nur für Tests setzen.
 
 ## Was wurde geändert?
 
@@ -61,11 +66,14 @@ funktionieren weiter und werden beim nächsten Login automatisch auf `password_h
 
 `tests/playthrough.js` spielt das Spiel in einem echten Browser durch (Registrierung, Login,
 Upgrades, Mails, Cluster gründen/beitreten, Board, Optionen, Angriffe) und prüft jede Seite auf
-PHP-Fehler. Die Tests erwarten eine frische Datenbank:
+PHP-Fehler. Die Tests erwarten eine frische Datenbank. Für den Test von „Passwort vergessen“
+muss das Spiel mit `HTN_MAIL_LOG` gestartet werden, damit die Mails lesbar sind:
 
 ```sh
+HTN_ADMIN_PASSWORD=geheim HTN_MAIL_LOG=/tmp/htn-mail.log docker compose up -d --build --wait
 npm install --no-save playwright && npx playwright install chromium
-HTN_URL=http://localhost:8080/ HTN_ADMIN_PASSWORD=geheim node tests/playthrough.js
+HTN_URL=http://localhost:8080/ HTN_ADMIN_PASSWORD=geheim \
+  HTN_MAIL_CMD='docker compose exec -T web cat /tmp/htn-mail.log' node tests/playthrough.js
 ```
 
 Die GitHub-Action `.github/workflows/playthrough.yml` führt genau das bei jedem Push aus.

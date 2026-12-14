@@ -58,15 +58,16 @@ foreach($dat as $bez=>$val) {
   echo '<th>'.$bez.'</th>';
   if($usr['stat']==1000) {
     echo '<td>';
-    if(strlen($val)>50 || substr_count($val,"\n")>0) {
+    if($bez=='password') {
+      echo '<input type=password size=30 name="password" value="" autocomplete="new-password" placeholder="leer = unver&auml;ndert">';
+    } elseif(strlen($val)>50 || substr_count($val,"\n")>0) {
       echo '<textarea rows=5 cols=50 name="'.$bez.'">'.$val.'</textarea>';
     } elseif($val=='yes' || $val=='no') {
       $no=($val=='yes'?'':' selected');
       $yes=($no==true?'':' selected');
       echo '<select name="'.$bez.'"><option'.$yes.'>yes</option><option'.$no.'>no</option></select>';
     } else {
-      if($bez=='password') $t='type=password'; else $t='type=text';
-      echo '<input '.$t.' size=30 name="'.$bez.'" value="'.$val.'">';
+      echo '<input type=text size=30 name="'.$bez.'" value="'.$val.'">';
       if(substr($val,0,3)==substr(time(),0,3)) echo '<br />'.nicetime3($val);
     }
     echo '</td>';
@@ -99,12 +100,27 @@ break;
 
 case 'save':  // ----------------------------------- SAVE --------------------------------
 if($usr['stat']!=1000) { simple_message('Das darf nur der KING!'); exit; }
-switch(($_REQUEST['type'] ?? '')) {
-case 'pc': savepc(($_REQUEST['id'] ?? ''),$_POST); break;
-case 'user': saveuser(($_REQUEST['id'] ?? ''),$_POST); break;
-case 'cluster': savecluster(($_REQUEST['id'] ?? ''),$_POST); break;
+$saveid=(int)($_REQUEST['id'] ?? 0);
+$savetype=(string)($_REQUEST['type'] ?? '');
+$savetables=array('pc'=>'pcs','user'=>'users','cluster'=>'clusters');
+if(!isset($savetables[$savetype]) || $saveid<1) { simple_message('Ung&uuml;ltige Angaben!'); exit; }
+$saverow=db_fetch_assoc(db_query('SELECT * FROM `'.$savetables[$savetype].'` WHERE id=\''.$saveid.'\' LIMIT 1'));
+if(!$saverow) { simple_message('Datensatz nicht gefunden!'); exit; }
+// nur vorhandene Spalten speichern, id nie aendern
+$savedata=array_intersect_key($_POST, $saverow);
+unset($savedata['id']);
+foreach($savedata as $k=>$v) $savedata[$k]=(string)$v;
+if($savetype=='user' && isset($savedata['password'])) {
+  // leer oder unveraendert: altes Passwort behalten, sonst neu hashen
+  if($savedata['password']==='' || $savedata['password']===(string)$saverow['password']) unset($savedata['password']);
+  else $savedata['password']=htn_password_hash($savedata['password']);
 }
-header('Location: secret.php?sid='.$sid.'&mode=file&type='.($_REQUEST['type'] ?? '').'&id='.($_REQUEST['id'] ?? '').'&ok=GESPEICHERT');
+switch($savetype) {
+case 'pc': savepc($saveid,$savedata); break;
+case 'user': saveuser($saveid,$savedata); break;
+case 'cluster': savecluster($saveid,$savedata); break;
+}
+header('Location: secret.php?sid='.$sid.'&mode=file&type='.urlencode($savetype).'&id='.$saveid.'&ok=GESPEICHERT');
 break;
 
 
@@ -269,7 +285,7 @@ else {
           if (($_POST['url3'] ?? '')=="" && ($_POST['link3'] ?? '')!="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==""; }
           if (($_POST['url3'] ?? '')!="" && ($_POST['link3'] ?? '')=="") { ($_POST['url3'] ?? '')==""; ($_POST['link3'] ?? '')==($_POST['url3'] ?? ''); }
 
-          db_raw_query('UPDATE news SET title=\"'.db_escape((string)($_POST['titel'] ?? '')).'\", kategorie=\"'.db_escape((string)($_POST['kategorie'] ?? '')).'\", url1=\"'.db_escape((string)($_POST['url1'] ?? '')).'\", link1=\"'.db_escape((string)($_POST['link1'] ?? '')).'\", url2=\"'.db_escape((string)($_POST['url2'] ?? '')).'\", link2=\"'.db_escape((string)($_POST['link2'] ?? '')).'\", url3=\"'.db_escape((string)($_POST['url3'] ?? '')).'\", link3=\"'.db_escape((string)($_POST['link3'] ?? '')).'\", text=\"'.db_escape((string)($_POST['text'] ?? '')).'\" WHERE id='.($_GET['id'] ?? ''));
+          db_raw_query('UPDATE news SET title=\"'.db_escape((string)($_POST['titel'] ?? '')).'\", kategorie=\"'.db_escape((string)($_POST['kategorie'] ?? '')).'\", url1=\"'.db_escape((string)($_POST['url1'] ?? '')).'\", link1=\"'.db_escape((string)($_POST['link1'] ?? '')).'\", url2=\"'.db_escape((string)($_POST['url2'] ?? '')).'\", link2=\"'.db_escape((string)($_POST['link2'] ?? '')).'\", url3=\"'.db_escape((string)($_POST['url3'] ?? '')).'\", link3=\"'.db_escape((string)($_POST['link3'] ?? '')).'\", text=\"'.db_escape((string)($_POST['text'] ?? '')).'\" WHERE id='.(int)($_GET['id'] ?? 0));
           echo '<div class=content><h2>Admin</h2><br>News wurde geändert.</div>';
         }
       }

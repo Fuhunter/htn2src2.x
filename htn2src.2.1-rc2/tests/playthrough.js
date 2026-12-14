@@ -163,6 +163,62 @@ async function submitForm(page, formSelector, what) {
   await check(page, what);
 }
 
+// Passwort vergessen: Die Mails landen im Test über HTN_MAIL_LOG in einer Datei
+// im Web-Container; HTN_MAIL_CMD gibt sie aus (z. B. docker compose exec -T web cat /tmp/htn-mail.log).
+const MAIL_CMD = process.env.HTN_MAIL_CMD || '';
+function resetLinks(uid) {
+  let out = '';
+  try { out = require('child_process').execSync(MAIL_CMD, { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return []; }
+  return [...out.matchAll(/pub\.php\?a=newpwdconfirm&\S+/g)].map(m => m[0]).filter(l => uid === '' || l.includes(`&u=${uid}&`));
+}
+
+async function requestNewPassword(page, nick, email) {
+  await go(page, 'pub.php?d=newpwd', 'new password form');
+  await page.fill('#public-newpwd input[name=nick]', nick);
+  await page.fill('#public-newpwd input[name=email]', email);
+  await submitForm(page, '#public-newpwd form', 'request new password');
+  return page.$eval('.content .important', e => e.innerHTML).catch(() => '');
+}
+
+async function tryLogin(page, nick, pwd) {
+  try { return await login(page, nick, pwd); } catch (e) { return null; }
+}
+
+async function checkPasswordReset(page, nick, email, oldPwd) {
+  console.log(`Password reset for ${nick}`);
+  if (!MAIL_CMD) { fail('HTN_MAIL_CMD not set: password reset link cannot be read'); return null; }
+  const before = resetLinks('').length;
+  const known = await requestNewPassword(page, nick, email);
+  const unknown = await requestNewPassword(page, 'niemand' + RUN, 'niemand' + RUN + '@example.invalid');
+  const wrongMail = await requestNewPassword(page, nick, 'falsch' + RUN + '@example.invalid');
+  if (known !== unknown || known !== wrongMail) fail('password reset: answer reveals whether the account exists');
+  if (!/Link/.test(known)) fail('password reset: no confirmation message');
+  // Die Anfrage allein ändert nichts
+  let sid = await tryLogin(page, nick, oldPwd);
+  if (!sid) { fail('password reset: old password stopped working after the request'); return null; }
+  await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
+  const all = resetLinks('');
+  const link = all.length > before ? all[all.length - 1] : null;
+  if (!link) { fail('password reset: no mail with a link was sent'); return null; }
+  const id = (link.match(/&u=(\d+)/) || [])[1];
+  if (resetLinks(id).length !== 1) fail('password reset: more than one mail sent (rate limit)');
+  // Gefälschtes Token, Token eines anderen Accounts
+  await go(page, link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(32)), 'forged reset link');
+  if (await page.$('#newpwd')) fail('password reset: forged token accepted');
+  await go(page, link.replace(/&u=\d+/, `&u=${id === '1' ? 2 : 1}`), 'reset link for another user');
+  if (await page.$('#newpwd')) fail('password reset: token accepted for another user');
+  // Echter Link, dann ein zweites Mal
+  await go(page, link, 'reset link');
+  const pwd = await page.textContent('#newpwd').catch(() => null);
+  if (!pwd) { fail('password reset: valid link did not set a new password'); return null; }
+  await go(page, link, 'reused reset link');
+  if (await page.$('#newpwd')) fail('password reset: link could be used twice');
+  sid = await tryLogin(page, nick, pwd.trim());
+  if (!sid) fail('password reset: new password does not work');
+  else await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
+  return pwd.trim();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
@@ -381,6 +437,9 @@ async function submitForm(page, formSelector, what) {
   await go(page, `mail.php?m=start&sid=${sid}`, 'inbox of victim');
   if (!/SMASH-Angriff/.test(await page.content())) fail('victim got no system message about the attack');
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
+
+  // ---- Passwort vergessen: einmaliger Link statt sofortigem Zurücksetzen ----
+  await checkPasswordReset(page, p1, `${p1.toLowerCase()}@example.invalid`, 'neues-passwort');
 
   await browser.close();
   console.log(`\n${pagesVisited} page loads, ${captchasSolved} anti-bot images solved, ${failures.length} failures`);

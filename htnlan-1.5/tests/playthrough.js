@@ -489,6 +489,18 @@ async function attack(page, sid, script) {
     await page.fill(`input[name=${f}]`, v).catch(() => fail(`admin: field ${f} missing`));
   }
   await submitForm(page, 'form[action*="a=save"]', 'admin: save own pc');
+  // Benutzer-Editor: leeres Passwortfeld behält den Hash, ein neues wird gehasht
+  const p1id = sql(`SELECT id FROM users WHERE name='${p1}'`);
+  const p1hash = sql(`SELECT password FROM users WHERE id=${parseInt(p1id, 10)}`);
+  await go(page, `secret.php?a=file&type=user&id=${p1id}&sid=${sid}`, 'admin: edit user');
+  if ((await page.inputValue('input[name=password]').catch(() => 'missing')) !== '') fail('admin: password field not empty');
+  await submitForm(page, 'form[action*="a=save"]', 'admin: save user unchanged');
+  if (sql(`SELECT password FROM users WHERE id=${parseInt(p1id, 10)}`) !== p1hash) fail('admin: empty password field changed the hash');
+  await go(page, `secret.php?a=file&type=user&id=${p1id}&sid=${sid}`, 'admin: edit user again');
+  await page.fill('input[name=password]', 'neues-passwort');
+  await submitForm(page, 'form[action*="a=save"]', 'admin: save user password');
+  const newhash = sql(`SELECT password FROM users WHERE id=${parseInt(p1id, 10)}`);
+  if (!newhash.startsWith('$2') || newhash === p1hash) fail('admin: new password not stored as hash: ' + newhash.slice(0, 4));
   await go(page, `login.php?a=logout&sid=${sid}`, 'logout');
 
   // ---- Spieler 1 greift einen herrenlosen PC an ----

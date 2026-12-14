@@ -60,6 +60,11 @@ Außerdem:
   ihre IP über `X-Forwarded-For` fälschen. Dann wird das Sitzungs-Cookie auch über `X-Forwarded-Proto: https` als `Secure` markiert.
 * Spieler brauchen Cookies: Die Session-ID steht weiter in jeder URL (sie schützt zugleich vor CSRF), gilt aber
   nur zusammen mit dem Sitzungs-Cookie, das beim Login gesetzt wird. Eine geleakte URL allein reicht nicht.
+* „Passwort vergessen“ ändert das Passwort nicht mehr sofort, sondern schickt einen einmaligen Link
+  (1 Stunde gültig, höchstens eine Mail alle 5 Minuten pro Account). Dafür ist keine Migration nötig, die Tokens
+  liegen nur als Hash in `data/regtmp/`. `HTN_BASE_URL` auf die öffentliche Adresse des Spiels setzen
+  (z. B. `https://htn.example.org/`), sonst wird die Adresse im Link aus dem Host-Header der Anfrage gebildet.
+  `HTN_MAIL_LOG` nur für Tests setzen (Mails landen dann in dieser Datei statt verschickt zu werden).
 
 ## Was wurde geändert?
 
@@ -82,8 +87,10 @@ Angriffe, Admin-Panel) und prüft jede Seite auf PHP-Fehler. Den Captcha-Code li
 `HTN_SQL` aus der Datenbank. Die Tests erwarten eine frische Datenbank:
 
 ```sh
+HTN_MAIL_LOG=/tmp/htn-mail.log docker compose up -d --build --wait
 npm install --no-save playwright && npx playwright install chromium
-HTN_URL=http://localhost:8080/ HTN_SQL="docker compose exec -T db mysql -uhtn -phtn htn_server1" node tests/playthrough.js
+HTN_URL=http://localhost:8080/ HTN_SQL="docker compose exec -T db mysql -uhtn -phtn htn_server1" \
+  HTN_MAIL_CMD='docker compose exec -T web cat /tmp/htn-mail.log' node tests/playthrough.js
 ```
 
 `tests/check-log.sh <php-error-log>` prüft anschließend, dass das PHP-Fehlerlog leer ist.

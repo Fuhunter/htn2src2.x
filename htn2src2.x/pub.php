@@ -410,55 +410,69 @@ switch($action)
   break;
   
   case 'newpwdsubmit': // ----------------------- NEW PWD SUBMIT --------------------------
+  // Das Passwort wird hier nie geändert: Bei passenden Daten geht ein einmaliger
+  // Link an die hinterlegte Adresse. Die Antwort ist immer dieselbe, damit sich
+  // nicht herausfinden lässt, ob ein Account existiert.
   
-  $usrname=strtolower(trim(($_REQUEST['nick'] ?? '')));
-  $email=strtolower(trim(($_REQUEST['email'] ?? '')));
-  $server=(int)($_POST['server'] ?? '');
-  if($server<0 || $server>2) $server=2;
+  $usrname=strtolower(trim((string)($_REQUEST['nick'] ?? '')));
+  $email=strtolower(trim((string)($_REQUEST['email'] ?? '')));
+  $server=(int)($_POST['server'] ?? 1);
+  if($server<1 || $server>2) $server=1;
   
-  db_select_db(dbname($server));
+  db_select(dbname($server));
   
-  if(check_email($email)===true) 
+  if($usrname!=='' && check_email($email)===true)
   {
-    
     $usr=getuser($usrname,'name');
-    
-    if($usr!==false) 
+    if($usr!==false && hash_equals(strtolower((string)$usr['email']),$email))
     {
-      if($email==strtolower($usr['email']))
+      $token=htn_pwreset_issue($server,$usr['id']);
+      if($token!==false)
       {
-        $pwd=generateMnemonicPassword();
-        
-        db_query('UPDATE users SET password=\''.db_escape(htn_password_hash($pwd)).'\' WHERE id=\''.(int)$usr['id'].'\';');
-        
-        if(@mail($email,'Zugangsdaten für HackTheNet',LF.'http://www.htn-game.tk/'.LF.LF.'Server: Server '.$server.LF.'Benutzername: '.$usr['name'].LF.'Passwort: '.$pwd.LF,'From: HackTheNet <robot@htn.fun-synchro.de>')) 
-        {
-          
-          unset($usr);
-          simple_message('Das neue Passwort wurde an Deine Email-Adresse geschickt!');
-        }
-        else 
-        {
-          simple_message('Beim Verschicken der Email trat ein Fehler auf!');
-          if($localhost) echo '<br />Neues Passwort: '.htmlspecialchars($pwd);
-        }
-        
-      }
-      else 
-      {
-        unset($usr); simple_message('Falsche Email-Adresse!'); 
+        $link=htn_base_url().'pub.php?a=newpwdconfirm&s='.$server.'&u='.(int)$usr['id'].'&t='.$token;
+        htn_mail($usr['email'],'Neues Passwort für HackTheNet',
+          'Hallo '.$usr['name'].','.LF.LF.
+          'für deinen Account auf Server '.$server.' wurde ein neues Passwort angefordert.'.LF.
+          'Öffne diesen Link innerhalb einer Stunde, um ein neues Passwort zu bekommen:'.LF.LF.
+          $link.LF.LF.
+          'Wenn du das nicht warst, ignoriere diese Mail einfach. Dein bisheriges Passwort bleibt gültig.'.LF,
+          'From: HackTheNet <robot@htn.fun-synchro.de>');
       }
     }
-    else 
-    {
-      unset($usr); simple_message('Benutzername unbekannt!'); 
-    }
   }
-  else 
-  {
-    unset($usr); simple_message('Email-Adresse ung&uuml;ltig!'); 
-  }
+  unset($usr);
+  simple_message('Falls Nickname und Email-Adresse zu einem Account passen, wurde ein Link an diese Adresse geschickt. '.
+    'Über den Link (eine Stunde gültig) bekommst du ein neues Passwort. Bis dahin bleibt dein bisheriges Passwort gültig.');
   
+  break;
+  
+  case 'newpwdconfirm': // ----------------------- NEW PWD CONFIRM --------------------------
+  
+  $server=(int)($_GET['s'] ?? 1);
+  if($server<1 || $server>2) $server=1;
+  $uid=(int)($_GET['u'] ?? 0);
+  $token=(string)($_GET['t'] ?? '');
+  $pwd=false;
+  if(htn_pwreset_consume($server,$uid,$token))
+  {
+    db_select(dbname($server));
+    $usr=getuser($uid);
+    if($usr!==false)
+    {
+      $pwd=generateMnemonicPassword();
+      db_query('UPDATE users SET password=\''.db_escape(htn_password_hash($pwd)).'\', sid=\'\', sid_key=\'\' WHERE id=\''.(int)$usr['id'].'\' LIMIT 1;');
+    }
+  }
+  if($pwd!==false)
+  {
+    simple_message('Dein neues Passwort f&uuml;r <b>'.htmlspecialchars($usr['name']).'</b> (Server '.$server.') lautet: '.
+      '<b id="newpwd">'.htmlspecialchars($pwd).'</b><br /><br />Bitte melde dich an und &auml;ndere es in den Optionen.');
+  }
+  else
+  {
+    simple_message('Dieser Link ist ung&uuml;ltig oder abgelaufen. Du kannst unter &quot;Passwort vergessen&quot; einen neuen anfordern.');
+  }
+  unset($usr);
   break;
   
   case 'stats': // ----------------------- STATS --------------------------

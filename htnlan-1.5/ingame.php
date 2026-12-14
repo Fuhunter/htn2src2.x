@@ -141,25 +141,25 @@ function SaveUserData() { //------------------------- Save User Data -----------
 function SaveUser($usrid,$usr) { //------------------------- Save User -------------------------------
 $s='';
 foreach($usr as $bez=>$val) {
-  $s.='`'.db_escape($bez).'`=\''.db_escape($val).'\',';
+  $s.='`'.str_replace('`','',(string)$bez).'`=\''.db_escape($val).'\',';
 }
 $s=trim($s,',');
-if($s != '') db_query('UPDATE users SET '.$s.' WHERE id=\''.$usrid.'\'');
+if($s != '') db_query('UPDATE users SET '.$s.' WHERE id=\''.db_escape($usrid).'\'');
 }
 
 function SaveCluster($id,$dat) { //------------------------- Save User -------------------------------
 $s='';
 foreach($dat as $bez=>$val) {
-  $s.='`'.db_escape($bez).'`=\''.db_escape($val).'\',';
+  $s.='`'.str_replace('`','',(string)$bez).'`=\''.db_escape($val).'\',';
 }
 $s=trim($s,',');
-if($s != '') db_query('UPDATE clusters SET '.$s.' WHERE id=\''.$id.'\'');
+if($s != '') db_query('UPDATE clusters SET '.$s.' WHERE id=\''.db_escape($id).'\'');
 }
 
 function SavePC($pcid,$pc) { //------------------------- Save PC -------------------------------
 $s='';
 foreach($pc as $bez=>$val) {
-  $s.='`'.db_escape($bez).'`=\''.db_escape($val).'\',';
+  $s.='`'.str_replace('`','',(string)$bez).'`=\''.db_escape($val).'\',';
 }
 $s=trim($s,',');
 if($s != '') db_query('UPDATE pcs SET '.$s.' WHERE id=\''.db_escape($pcid).'\'');

@@ -215,6 +215,75 @@ function htn_session_cookie_clear($usrid)
   setcookie(htn_session_cookie_name($usrid), '', htn_session_cookie_options(time()-3600));
 }
 
+/**
+* Mailversand. Mit HTN_MAIL_LOG=<Datei> (nur für Tests/Entwicklung, im Betrieb
+* leer lassen) werden Mails in diese Datei geschrieben statt verschickt.
+**/
+function htn_mail($to, $subject, $body, $headers='')
+{
+  $log=(string)getenv('HTN_MAIL_LOG');
+  if($log!=='')
+  {
+    return @file_put_contents($log, 'To: '.$to."\n".'Subject: '.$subject."\n\n".$body."\n-----\n", FILE_APPEND|LOCK_EX)!==false;
+  }
+  return @mail($to, $subject, $body, $headers);
+}
+
+/**
+* Basis-URL des Spiels für Links in Mails. Im Betrieb HTN_BASE_URL setzen,
+* sonst wird sie aus der Anfrage abgeleitet (Host-Header).
+**/
+function htn_base_url()
+{
+  $u=(string)getenv('HTN_BASE_URL');
+  if($u!=='') return rtrim($u,'/').'/';
+  $o=htn_session_cookie_options(0);
+  $host=preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+  if($host==='') $host='localhost';
+  return ($o['secure'] ? 'https' : 'http').'://'.$host.$o['path'];
+}
+
+/**
+* Passwort vergessen: einmaliger Link statt sofortigem Zurücksetzen.
+* Gespeichert wird nur der SHA-256 des Tokens: "hash|gültig bis|ausgestellt".
+**/
+define('HTN_PWRESET_TTL', 3600);
+define('HTN_PWRESET_INTERVAL', 300);
+
+function htn_pwreset_file($server, $usrid)
+{
+  return 'data/regtmp/pwreset_'.(int)$server.'_'.(int)$usrid.'.txt';
+}
+
+# Legt ein neues Token an und gibt es zurück; false, wenn vor kurzem schon eins verschickt wurde.
+function htn_pwreset_issue($server, $usrid)
+{
+  $f=htn_pwreset_file($server,$usrid);
+  $old=@file_get_contents($f);
+  if($old!==false)
+  {
+    $p=explode('|',trim($old));
+    if(time()-(int)($p[2] ?? 0) < HTN_PWRESET_INTERVAL) return false;
+  }
+  $token=bin2hex(random_bytes(16));
+  file_put_contents($f, hash('sha256',$token).'|'.(time()+HTN_PWRESET_TTL).'|'.time(), LOCK_EX);
+  return $token;
+}
+
+# Prüft und verbraucht ein Token (nur einmal gültig).
+function htn_pwreset_consume($server, $usrid, $token)
+{
+  if((int)$usrid<1 || !is_string($token) || !preg_match('/^[0-9a-f]{32}$/', $token)) return false;
+  $f=htn_pwreset_file($server,$usrid);
+  $x=@file_get_contents($f);
+  if($x===false) return false;
+  $p=explode('|',trim($x));
+  if(count($p)<2 || (int)$p[1]<time()) { @unlink($f); return false; }
+  if(!hash_equals($p[0], hash('sha256',$token))) return false;
+  @unlink($f);
+  return true;
+}
+
 function htn_password_hash($pwd)
 {
   return password_hash((string)$pwd, PASSWORD_DEFAULT);
