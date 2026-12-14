@@ -151,7 +151,8 @@ if($action=='login')
     $noipcheck='yes';
    }
    @db_query('INSERT INTO logins ( ip, usr_id, time, user_agent ) VALUES ( \''.db_escape($ip2).'\', \''.$usrid.'\', \''.db_escape(time()).'\', \''.db_escape(($_SERVER['HTTP_USER_AGENT'] ?? '')).'\' );');
-   db_query('UPDATE users SET sid=\''.db_escape($sid).'\', login_time=\''.time().'\', sid_ip=\''.db_escape($ip).'\', noipcheck=\''.$noipcheck.'\', last_verified=0, sid_pc=' . $pcid . ', sid_lastcall=' . time() . ' WHERE id=\''.$usrid.'\' LIMIT 1;');
+   $sid_key=htn_session_cookie_issue($usrid);
+   db_query('UPDATE users SET sid=\''.db_escape($sid).'\', sid_key=\''.db_escape($sid_key).'\', login_time=\''.time().'\', sid_ip=\''.db_escape($ip).'\', noipcheck=\''.$noipcheck.'\', last_verified=0, sid_pc=' . $pcid . ', sid_lastcall=' . time() . ' WHERE id=\''.$usrid.'\' LIMIT 1;');
    if(is_noranKINGuser($usrid)===false) 
    {
     $s='data/_server'.$server.'/logins_'.htn_strftime('%x').'.txt';
@@ -194,7 +195,13 @@ elseif($action=='logout')
    {
     exit;
    }
-   db_query('UPDATE users SET sid=\'\', sid_lastcall=0 WHERE id=\'' . (int)$usr['id'] . '\' AND sid=\'' . db_escape($sid) . '\'');
+   if(!htn_session_cookie_valid($usr['id'], $usr['sid_key'] ?? ''))
+   {
+    header('Location: pub.php');
+    exit;
+   }
+   htn_session_cookie_clear($usr['id']);
+   db_query('UPDATE users SET sid=\'\', sid_key=\'\', sid_lastcall=0 WHERE id=\'' . (int)$usr['id'] . '\' AND sid=\'' . db_escape($sid) . '\'');
   }
  if(($_GET['redir'] ?? '') == 'forum') 
  {

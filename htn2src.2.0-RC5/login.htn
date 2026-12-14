@@ -104,6 +104,7 @@ du die genauen Gr&uuml;nde wissen willst, schick eine Email an <a href="mailto:k
     $notloggedout='&nlo=1';
   $usrid=$usr['id'];
   $pcid=db_result(db_query('SELECT id FROM pcs WHERE owner=\''.db_escape($usrid).'\' LIMIT 1'),0,'id');
+  $sesskeyhash=htn_set_session_cookie($usrid);
   write_session_data();
 
   $ip=GetIP();
@@ -137,7 +138,10 @@ $sid=($_REQUEST['sid'] ?? '');
 if(!preg_match('/^[a-z0-9]+$/i',(string)$sid)) $sid='invalid';
 $fstr=@file_get('data/login/'.$sid.'.txt');
 if($fstr!='') {
-  $fstr=explode("\x0b",$fstr);
+  $fstr=explode("\x0b",trim($fstr));
+  # Logout nur mit passendem Session-Cookie (sonst koennte ein fremder Link ausloggen)
+  if(!htn_session_cookie_ok($fstr[1] ?? '', $fstr[3] ?? '')) { header('Location: pub.htn'); exit; }
+  htn_clear_session_cookie($fstr[1]);
   $server=$fstr[0];
   db_select_db(dbname($server));
   db_query('UPDATE users SET sid=\'\' WHERE id=\''.db_escape($fstr[1]).'\'');

@@ -133,6 +133,7 @@ if(@db_num_rows($r)==1) {
     $notloggedout='&nlo=1';
   $usrid=$usr['id'];
   $pcid=db_result(db_query('SELECT id FROM pcs WHERE owner=\''.db_escape($usrid).'\' LIMIT 1'),0,'id');
+  $sidkey=htn_sk_new($server,$usrid); // Session zusätzlich an ein Cookie binden
   write_session_data();
 
   $ip=GetIP();
@@ -167,9 +168,13 @@ $fstr=@file_get('data/login/'.$sid.'.txt');
 if($fstr!='') {
   $fstr=explode("\x0b",$fstr);
   $server=$fstr[0];
-  db_select_db(dbname($server));
-  db_query('UPDATE users SET sid=\'\' WHERE id=\''.db_escape($fstr[1]).'\'');
-  unlink('data/login/'.$sid.'.txt');
+  // nur mit dem passenden Session-Cookie: eine geleakte URL darf niemanden ausloggen
+  if(htn_sk_valid($server,$fstr[1] ?? 0,$fstr[3] ?? '')) {
+    db_select_db(dbname($server));
+    db_query('UPDATE users SET sid=\'\' WHERE id=\''.db_escape($fstr[1]).'\' AND sid=\''.db_escape($sid).'\'');
+    unlink('data/login/'.$sid.'.txt');
+    htn_sk_clear($server,$fstr[1]);
+  }
 }
 if(($_GET['redir'] ?? '')=='forum') header('Location: http://forum.hackthenet.org/'); else header('Location: pub.php');
 }

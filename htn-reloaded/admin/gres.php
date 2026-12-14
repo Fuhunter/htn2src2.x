@@ -37,7 +37,7 @@ $usr = db_fetch_assoc(db_query('SELECT * FROM users WHERE sid=\'' . db_escape($s
 $get = new get();
 $ip = $get->get_IP();
 $ip = ($ip['proxy'] == '' ? $ip['ip'] : $ip['ip'] . ' over ' . $ip['proxy']);
-if (!$usr || (int)$usr['level'] < 5 || ($usr['sid_ip'] != $ip && $usr['sid_ip'] != 'noip')
+if (!$usr || !htn_sk_check($server, $usr['id']) || (int)$usr['level'] < 5 || ($usr['sid_ip'] != $ip && $usr['sid_ip'] != 'noip')
   || $usr['login_time'] < time() - 5 * 3600 || $usr['sid_lastcall'] < time() - 3600)
 {
   header('HTTP/1.0 403 Forbidden');

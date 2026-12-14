@@ -20,12 +20,16 @@ $server = (int)$sid[0];
 db_select(dbname($server));
 $DATADIR = 'data/_server'.$server;
 
-$usr = db_query('SELECT id,verifyimg FROM users WHERE sid=\''.db_escape($sid).'\' LIMIT 1');
+$usr = db_query('SELECT id,verifyimg,sid_key FROM users WHERE sid=\''.db_escape($sid).'\' LIMIT 1');
 if( db_num_rows($usr) != 1 )
 {
   die('Session-ID unbekannt!');
 }
 $usr = db_fetch_assoc($usr);
+if(!htn_session_cookie_valid($usr['id'], $usr['sid_key']))
+{
+  die('Session-ID unbekannt!');
+}
 
 if(($_GET['a'] ?? '') == 'submit')
 {

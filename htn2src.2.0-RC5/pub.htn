@@ -299,37 +299,61 @@ echo '</div>'.LF.'</div>'; createlayout_bottom();
 break;
 
 case 'newpwdsubmit': // ----------------------- NEW PWD SUBMIT --------------------------
+// Das Passwort wird hier nie geändert: Bei passenden Daten geht ein einmaliger
+// Link an die hinterlegte Adresse. Die Antwort ist immer dieselbe, damit sich
+// nicht herausfinden lässt, ob ein Account existiert.
 
-$usrname=strtolower(trim(($_REQUEST['nick'] ?? '')));
-$email=strtolower(trim(($_REQUEST['email'] ?? '')));
+$usrname=strtolower(trim((string)($_REQUEST['nick'] ?? '')));
+$email=strtolower(trim((string)($_REQUEST['email'] ?? '')));
 $server=(int)($_POST['server'] ?? '');
 if($server<1 || $server>2) $server=1;
 
 db_select_db(dbname($server));
 
-if(check_email($email)===true) {
-
-$usr=getuser($usrname,'name');
-
-if($usr!==false) {
-if($email==strtolower($usr['email'])) {
-  $pwd=generateMnemonicPassword();
-
-  db_query('UPDATE users SET password=\''.db_escape(htn_password_hash($pwd)).'\' WHERE id=\''.db_escape($usr['id']).'\';');
-
-  if(@mail($email,'Zugangsdaten für HackTheNet',"\n".'http://www.hackthenet.org/'.LF."\n".'Server: Server '.$server."\n".'Benutzername: '.$usr['name'].LF.'Passwort: '.$pwd."\n",'From: HackTheNet <robot@hackthenet.org>')) {
-  db_query('UPDATE users SET sid=\'\' WHERE id=\''.db_escape($usr['id']).'\' LIMIT 1;');
-  unset($usr);
-  simple_message('Das neue Passwort wurde an Deine Email-Adresse geschickt!');
-  } else {
-    simple_message('Beim Verschicken der Email trat ein Fehler auf!');
-    /*if($_SERVER[HTTP_HOST]==localhost)*/ echo '<br />Neues Passwort: '.$pwd;
+if($usrname!=='' && check_email($email)===true) {
+  $usr=getuser($usrname,'name');
+  if($usr!==false && hash_equals(strtolower((string)$usr['email']),$email)) {
+    $token=htn_pwreset_issue($server,$usr['id']);
+    if($token!==false) {
+      $link=htn_base_url().'pub.htn?a=newpwdconfirm&s='.$server.'&u='.(int)$usr['id'].'&t='.$token;
+      htn_mail($usr['email'],'Neues Passwort für HackTheNet',
+        'Hallo '.$usr['name'].','."\n\n".
+        'für deinen Account auf Server '.$server.' wurde ein neues Passwort angefordert.'."\n".
+        'Öffne diesen Link innerhalb einer Stunde, um ein neues Passwort zu bekommen:'."\n\n".
+        $link."\n\n".
+        'Wenn du das nicht warst, ignoriere diese Mail einfach. Dein bisheriges Passwort bleibt gültig.'."\n",
+        'From: HackTheNet <robot@hackthenet.org>');
+    }
   }
+}
+unset($usr);
+simple_message('Falls Nickname und Email-Adresse zu einem Account passen, wurde ein Link an diese Adresse geschickt. '.
+  'Über den Link (eine Stunde gültig) bekommst du ein neues Passwort. Bis dahin bleibt dein bisheriges Passwort gültig.');
 
-} else { unset($usr); simple_message('Falsche Email-Adresse!'); }
-} else { unset($usr); simple_message('Benutzername unbekannt!'); }
-} else { unset($usr); simple_message('Email-Adresse ung&uuml;ltig!'); }
+break;
 
+case 'newpwdconfirm': // ----------------------- NEW PWD CONFIRM --------------------------
+
+$server=(int)($_GET['s'] ?? 1);
+if($server<1 || $server>2) $server=1;
+$uid=(int)($_GET['u'] ?? 0);
+$token=(string)($_GET['t'] ?? '');
+$pwd=false;
+if(htn_pwreset_consume($server,$uid,$token)) {
+  db_select_db(dbname($server));
+  $usr=getuser($uid);
+  if($usr!==false) {
+    $pwd=generateMnemonicPassword();
+    db_query('UPDATE users SET password=\''.db_escape(htn_password_hash($pwd)).'\', sid=\'\' WHERE id=\''.db_escape($usr['id']).'\' LIMIT 1;');
+  }
+}
+if($pwd!==false) {
+  simple_message('Dein neues Passwort f&uuml;r <b>'.htmlspecialchars($usr['name']).'</b> (Server '.$server.') lautet: '.
+    '<b id="newpwd">'.htmlspecialchars($pwd).'</b><br /><br />Bitte melde dich an und &auml;ndere es in den Optionen.');
+} else {
+  simple_message('Dieser Link ist ung&uuml;ltig oder abgelaufen. Du kannst unter &quot;Passwort vergessen&quot; einen neuen anfordern.');
+}
+unset($usr);
 break;
 
 case 'stats': // ----------------------- STATS --------------------------
@@ -456,17 +480,17 @@ $specials=array('!', '$', '%', '&', '/', '=', '?', '+', '-', '.', ':', ',', ';',
 $password = '';
 
 for ($i = 1; $i <= 2; $i++) {
-$password .= $charset[$i % 2][array_rand($charset[$i % 2])];
+$password .= $charset[$i % 2][random_int(0, count($charset[$i % 2]) - 1)];
 }
-$password.=$specials[mt_rand(0,count($specials)-1)];
+$password.=$specials[random_int(0,count($specials)-1)];
 for ($i = 1; $i <= 2; $i++) {
-$password .= $charset[$i % 2][array_rand($charset[$i % 2])];
+$password .= $charset[$i % 2][random_int(0, count($charset[$i % 2]) - 1)];
 }
 
 for ($i = 1; $i <= 2; $i++) {
-$password .= rand(0, 9);
+$password .= random_int(0, 9);
 }
-$password.=$charset[1][mt_rand(0,count($charset[1])-1)];
+$password.=$charset[1][random_int(0,count($charset[1])-1)];
 
 return $password;
 }

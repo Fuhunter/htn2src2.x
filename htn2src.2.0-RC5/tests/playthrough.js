@@ -13,6 +13,7 @@
  *   HTN_URL=http://localhost:8085/ node tests/playthrough.js
  */
 const { chromium } = require('playwright');
+const { execSync } = require('child_process');
 // Passwort der mitgelieferten Admin-/Test-Accounts (docker compose: HTN_ADMIN_PASSWORD)
 const ADMIN_PW = process.env.HTN_ADMIN_PASSWORD || 'htn-test-admin';
 
@@ -121,6 +122,60 @@ async function submitForm(page, formSelector, what) {
   await check(page, what);
 }
 
+// Passwort vergessen: Die Mails landen im Test über HTN_MAIL_LOG in einer Datei
+// im Web-Container; HTN_MAIL_CMD gibt sie aus (z. B. docker compose exec -T web cat /tmp/htn-mail.log).
+const MAIL_CMD = process.env.HTN_MAIL_CMD || '';
+function resetLinks(uid) {
+  let out = '';
+  try { out = execSync(MAIL_CMD, { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return []; }
+  return [...out.matchAll(/pub\.htn\?a=newpwdconfirm&\S+/g)].map(m => m[0]).filter(l => uid === '' || l.includes(`&u=${uid}&`));
+}
+
+async function requestNewPassword(page, nick, email) {
+  await go(page, 'pub.htn?d=newpwd', 'new password form');
+  await page.fill('#public-newpwd input[name=nick]', nick);
+  await page.fill('#public-newpwd input[name=email]', email);
+  await submitForm(page, '#public-newpwd form', 'request new password');
+  return page.$eval('.content .important', e => e.innerHTML).catch(() => '');
+}
+
+async function checkPasswordReset(page, nick, email, oldPwd) {
+  console.log(`Password reset for ${nick}`);
+  if (!MAIL_CMD) { fail('HTN_MAIL_CMD not set: password reset link cannot be read'); return null; }
+  const before = resetLinks('').length;
+  const known = await requestNewPassword(page, nick, email);
+  const unknown = await requestNewPassword(page, 'niemand' + RUN, 'niemand' + RUN + '@example.invalid');
+  const wrongMail = await requestNewPassword(page, nick, 'falsch' + RUN + '@example.invalid');
+  if (known !== unknown || known !== wrongMail) fail('password reset: answer reveals whether the account exists');
+  if (!/Link/.test(known)) fail('password reset: no confirmation message');
+  // Die Anfrage allein ändert nichts
+  let sid = await login(page, nick, oldPwd);
+  if (!sid) { fail('password reset: old password stopped working after the request'); return null; }
+  await go(page, `login.htn?a=logout&sid=${sid}`, 'logout');
+  const all = resetLinks('');
+  const link = all.length > before ? all[all.length - 1] : null;
+  if (!link) { fail('password reset: no mail with a link was sent'); return null; }
+  const id = (link.match(/&u=(\d+)/) || [])[1];
+  if (resetLinks(id).length !== 1) fail('password reset: more than one mail sent (rate limit)');
+  // Gefälschtes Token
+  const forged = link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(32));
+  await go(page, forged, 'forged reset link');
+  if (await page.$('#newpwd')) fail('password reset: forged token accepted');
+  const otherUser = link.replace(/&u=\d+/, `&u=${id === '1' ? 2 : 1}`);
+  await go(page, otherUser, 'reset link for another user');
+  if (await page.$('#newpwd')) fail('password reset: token accepted for another user');
+  // Echter Link
+  await go(page, link, 'reset link');
+  const pwd = await page.textContent('#newpwd').catch(() => null);
+  if (!pwd) { fail('password reset: valid link did not set a new password'); return null; }
+  await go(page, link, 'reused reset link');
+  if (await page.$('#newpwd')) fail('password reset: link could be used twice');
+  sid = await login(page, nick, pwd.trim());
+  if (!sid) fail('password reset: new password does not work');
+  else await go(page, `login.htn?a=logout&sid=${sid}`, 'logout');
+  return pwd.trim();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
@@ -144,6 +199,24 @@ async function submitForm(page, formSelector, what) {
   await Promise.all([page.waitForNavigation(), page.click('#public-login input[type=submit]')]);
   if (sidOf(page)) fail('login with empty password was accepted');
 
+  // Sicherheit: Registrierung lehnt unbekannte Länder und Trennzeichen ('|', Zeilenumbruch) ab
+  {
+    const nick = `Charlie${RUN}`;
+    await go(page, 'pub.htn?a=register', 'register form (country check)');
+    await page.fill('#_nick', nick);
+    await page.fill('#_email', `${nick.toLowerCase()}@example.invalid`);
+    await Promise.all([page.waitForNavigation(), page.click('#register-step1 input[type=submit]')]);
+    await check(page, 'register step 2 (country check)');
+    const code = await page.getAttribute('form[name=coolform] input[name=code]', 'value');
+    for (const bad of ['narnia', 'deutschland|1', 'deutschland\nx', 'usa\r\n', '']) {
+      const resp = await page.request.post(BASE + 'pub.htn?a=regsubmit2', { form: { code, country: bad } });
+      const html = await resp.text();
+      pagesVisited++;
+      if (!/Bitte ein Land/.test(html) || /Passwort: /.test(html)) fail(`registration accepted country ${JSON.stringify(bad)}`);
+      for (const re of BAD_OUTPUT) if (re.test(html)) fail(`country ${JSON.stringify(bad)}: page contains ${re}`);
+    }
+  }
+
   const p1 = `Alpha${RUN}`, p2 = `Bravo${RUN}`;
   const pw1 = await register(page, p1, 'deutschland');
   const pw2 = await register(page, p2, 'usa');
@@ -153,6 +226,21 @@ async function submitForm(page, formSelector, what) {
   let sid = await login(page, p1, pw1);
   console.log(`Play as ${p1}`);
   await crawl(page, sid, 120);
+
+  // Sicherheit: die SID allein (z.B. aus einem geleakten Link) reicht nicht, das Session-Cookie gehört dazu
+  {
+    const ctx2 = await browser.newContext();
+    const other = await ctx2.newPage();
+    await other.goto(BASE + `game.htn?m=start&sid=${sid}`);
+    pagesVisited++;
+    const html = await other.content();
+    if (!/Sitzung ung/.test(html) || /logout/i.test(html)) fail('game page opened with the sid but without the session cookie');
+    // Fremder Logout-Link ohne Cookie darf die Sitzung nicht beenden
+    await other.goto(BASE + `login.htn?a=logout&sid=${sid}`);
+    pagesVisited++;
+    await ctx2.close();
+    await go(page, `game.htn?m=start&sid=${sid}`, 'overview after foreign sid use');
+  }
 
   // PC auswählen und Upgrades starten
   await go(page, `game.htn?m=start&sid=${sid}`, 'overview');
@@ -301,6 +389,9 @@ async function submitForm(page, formSelector, what) {
   sid = await login(page, p1, 'neues-passwort');
   await go(page, `mail.htn?m=start&sid=${sid}`, 'inbox of victim');
   await go(page, `login.htn?a=logout&sid=${sid}`, 'logout');
+
+  // ---- Passwort vergessen: einmaliger Link statt sofortigem Zurücksetzen ----
+  await checkPasswordReset(page, p1, `${p1.toLowerCase()}@example.invalid`, 'neues-passwort');
 
   await browser.close();
   console.log(`\n${pagesVisited} page loads, ${failures.length} failures`);

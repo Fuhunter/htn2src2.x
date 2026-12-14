@@ -26,6 +26,12 @@ services:
       HTN_DB_HOST: db
       HTN_DB_USER: htn
       HTN_DB_PASSWORD: ${HTN_DB_PASSWORD:-htn}
+      # Nur hinter einem eigenen Reverse-Proxy auf 1 setzen (X-Forwarded-For auswerten)
+      HTN_TRUST_PROXY: ${HTN_TRUST_PROXY:-}
+      # Adresse des Spiels für Links in Mails (z. B. https://htn.example.org/)
+      HTN_BASE_URL: ${HTN_BASE_URL:-}
+      # Nur für Tests: Mails in diese Datei schreiben statt verschicken (im Betrieb leer lassen)
+      HTN_MAIL_LOG: ${HTN_MAIL_LOG:-}
     volumes:
       - game-data:/var/www/html/data
     healthcheck:

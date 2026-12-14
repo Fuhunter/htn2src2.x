@@ -29,6 +29,34 @@ Eine bestehende Datenbank aus der PHP-4-Zeit wird mit
 `mysql htnlan < migrations/001-mysql8-php85.sql` aktualisiert (InnoDB, utf8mb4, MySQL-8-taugliche Spalten).
 Alte MD5-Passwörter funktionieren weiter und werden beim nächsten Login auf `password_hash()` umgestellt.
 
+## Bestehenden Server aktualisieren
+
+1. Datenbank sichern, dann die Migrationen der Reihe nach einspielen:
+
+       mysqldump htnlan > backup.sql
+       for f in migrations/*.sql; do mysql htnlan < "$f"; done
+
+   (`002-escape-pc-names.sql` escaped alte PC-Namen mit HTML, `003-password-reset.sql` legt
+   die Spalten für den Passwort-Link an; beide können mehrfach laufen.)
+2. Das Admin-Passwort legt der Installer fest (`install.php`, mit Installations-Token);
+   `HTN_ADMIN_PASSWORD` wird hier nicht verwendet. Eine neue Runde (`newround.php`) übernimmt
+   das aktuelle Admin-Passwort, statt es auf das Passwort der Installation zurückzusetzen.
+3. `HTN_TRUST_PROXY=1` nur setzen, wenn das Spiel hinter einem Reverse-Proxy läuft; erst dann
+   werden `X-Forwarded-For`/`X-Forwarded-Proto` ausgewertet. Direkt im Internet: weglassen.
+4. Spieler brauchen Cookies: Die Session ist zusätzlich an ein Cookie (`htnk<Server>u<ID>`,
+   HttpOnly, SameSite=Lax) gebunden. Eine URL mit `sid=` allein (Server-Log, Verlauf,
+   weitergegebener Link) öffnet keine Sitzung mehr. Die `sid` in den Links bleibt und dient
+   zugleich als Schutz gegen CSRF. Nach dem Update müssen sich alle Spieler neu einloggen.
+5. "Passwort vergessen" ändert das Passwort nicht mehr sofort, sondern schickt einen Link per
+   Mail (1 Stunde gültig, nur einmal verwendbar, höchstens eine Mail alle 5 Minuten). Erst wer ihn
+   öffnet und bestätigt, bekommt ein neues Passwort angezeigt. Die Antwort verrät nicht, ob es
+   den Account gibt. Dafür muss der Server Mails verschicken können (PHP `mail()`/sendmail).
+   `HTN_BASE_URL` (z.B. `https://htn.example.org/`) setzen, damit der Link in der Mail immer auf
+   die richtige Adresse zeigt; ohne die Variable wird der Hostname der Anfrage verwendet.
+   Früher zeigte HTN.LAN das neue Passwort bei einem Mailfehler direkt an, so dass jeder mit
+   Nick und Email-Adresse fremde Accounts übernehmen konnte. Ohne Mailversand (LAN) setzt der
+   Admin vergessene Passwörter über die Administration zurück.
+
 ## Was wurde geändert?
 
 * `ext/mysql` → `mysqli` (`dbres.php`), UTF-8 statt ISO-8859-1, Schema als `DATABASE.DUMP.SQL` (InnoDB, utf8mb4)

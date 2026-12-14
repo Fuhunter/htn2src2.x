@@ -48,6 +48,12 @@ $usr = db_fetch_assoc($usr);
 $pcid = $usr['sid_pc'];
 $usrid = $usr['id'];
 
+// Ohne das beim Login gesetzte Cookie ist die sid wertlos (gleiche Meldung wie bei unbekannter sid)
+if (!htn_sk_check($server, $usrid))
+{
+  $ingame->badsession('Session-ID unbekannt!');
+}
+
 $ip = $get->Get_IP();
 $ip = ($ip['proxy'] == '' ? $ip['ip'] : $ip['ip'] . ' over ' . $ip['proxy']);
 

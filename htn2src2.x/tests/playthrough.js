@@ -168,6 +168,62 @@ async function submitForm(page, formSelector, what) {
   await check(page, what);
 }
 
+// Passwort vergessen: Die Mails landen im Test über HTN_MAIL_LOG in einer Datei
+// im Web-Container; HTN_MAIL_CMD gibt sie aus (z. B. docker compose exec -T web cat /tmp/htn-mail.log).
+const MAIL_CMD = process.env.HTN_MAIL_CMD || '';
+function resetLinks(uid) {
+  let out = '';
+  try { out = require('child_process').execSync(MAIL_CMD, { stdio: ['ignore', 'pipe', 'ignore'] }).toString(); } catch (e) { return []; }
+  return [...out.matchAll(/pub\.php\?a=newpwdconfirm&\S+/g)].map(m => m[0]).filter(l => uid === '' || l.includes(`&u=${uid}&`));
+}
+
+async function requestNewPassword(page, nick, email) {
+  await go(page, 'pub.php?d=newpwd', 'new password form');
+  await page.fill('#public-newpwd input[name=nick]', nick);
+  await page.fill('#public-newpwd input[name=email]', email);
+  await submitForm(page, '#public-newpwd form', 'request new password');
+  return page.$eval('.content .important', e => e.innerHTML).catch(() => '');
+}
+
+async function tryLogin(page, nick, pwd) {
+  try { return await login(page, nick, pwd); } catch (e) { return null; }
+}
+
+async function checkPasswordReset(page, nick, email, oldPwd) {
+  console.log(`Password reset for ${nick}`);
+  if (!MAIL_CMD) { fail('HTN_MAIL_CMD not set: password reset link cannot be read'); return null; }
+  const before = resetLinks('').length;
+  const known = await requestNewPassword(page, nick, email);
+  const unknown = await requestNewPassword(page, 'niemand' + RUN, 'niemand' + RUN + '@example.invalid');
+  const wrongMail = await requestNewPassword(page, nick, 'falsch' + RUN + '@example.invalid');
+  if (known !== unknown || known !== wrongMail) fail('password reset: answer reveals whether the account exists');
+  if (!/Link/.test(known)) fail('password reset: no confirmation message');
+  // Die Anfrage allein ändert nichts
+  let sid = await tryLogin(page, nick, oldPwd);
+  if (!sid) { fail('password reset: old password stopped working after the request'); return null; }
+  await logout(page, sid);
+  const all = resetLinks('');
+  const link = all.length > before ? all[all.length - 1] : null;
+  if (!link) { fail('password reset: no mail with a link was sent'); return null; }
+  const id = (link.match(/&u=(\d+)/) || [])[1];
+  if (resetLinks(id).length !== 1) fail('password reset: more than one mail sent (rate limit)');
+  // Gefälschtes Token, Token eines anderen Accounts
+  await go(page, link.replace(/t=[0-9a-f]+/, 't=' + '0'.repeat(32)), 'forged reset link');
+  if (await page.$('#newpwd')) fail('password reset: forged token accepted');
+  await go(page, link.replace(/&u=\d+/, `&u=${id === '1' ? 2 : 1}`), 'reset link for another user');
+  if (await page.$('#newpwd')) fail('password reset: token accepted for another user');
+  // Echter Link, dann ein zweites Mal
+  await go(page, link, 'reset link');
+  const pwd = await page.textContent('#newpwd').catch(() => null);
+  if (!pwd) { fail('password reset: valid link did not set a new password'); return null; }
+  await go(page, link, 'reused reset link');
+  if (await page.$('#newpwd')) fail('password reset: link could be used twice');
+  sid = await tryLogin(page, nick, pwd.trim());
+  if (!sid) fail('password reset: new password does not work');
+  else await logout(page, sid);
+  return pwd.trim();
+}
+
 (async () => {
   const browser = await chromium.launch();
   const ctx = await browser.newContext();
@@ -320,6 +376,19 @@ async function submitForm(page, formSelector, what) {
   // Subnetz-Parameter wird gefiltert
   await page.goto(BASE + `game.php?m=subnet&subnet=${encodeURIComponent('1<b id=xss4>')}&sid=${sid}`);
   if (await page.$('#xss4')) fail('security: subnet parameter not escaped');
+  // Session-ID allein reicht nicht: ohne Sitzungs-Cookie wird die Spiel-URL abgelehnt
+  {
+    const bare = await browser.newContext();
+    const bp = await bare.newPage();
+    await bp.goto(BASE + `game.php?m=start&sid=${sid}`);
+    if (!/Sitzung ung/.test(await bp.content())) fail('security: game page opened with sid but without session cookie');
+    await bp.goto(BASE + `verify.php?a=image&sid=${sid}`);
+    if (!/Session-ID unbekannt/.test(await bp.content())) fail('security: verify.php accepted sid without session cookie');
+    await bp.goto(BASE + `login.php?a=logout&sid=${sid}`);
+    await bare.close();
+    pagesVisited += 3;
+    await go(page, `game.php?m=start&sid=${sid}`, 'game page still works with cookie');
+  }
   await logout(page, sid);
 
   async function attack(sid, script) {
@@ -392,6 +461,35 @@ async function submitForm(page, formSelector, what) {
   await go(page, `mail.php?m=start&sid=${sid}`, 'inbox of victim');
   if (!/Wartung heute/.test(await page.content())) fail('system message from admin not received');
   await logout(page, sid);
+
+  // ---- Registrierung: Feldtrenner '|' / Zeilenumbrüche im Land und in der E-Mail ----
+  console.log('Security checks: registration fields');
+  {
+    const reg = async (url, form) => { pagesVisited++; return (await page.request.post(BASE + url, { form })).text(); };
+    const nick = `Cntry${RUN}`;
+    let html = await reg('pub.php?a=regsubmit', { server: '1', nick, email: `x|1|${nick}@example.invalid`, password: 'geheim-cntry' });
+    if (/name="code"/.test(html)) fail("security: registration accepted an email address with '|'");
+    html = await reg('pub.php?a=regsubmit', { server: '1', nick, email: `${nick.toLowerCase()}@example.invalid`, password: 'geheim-cntry', country: 'deutschland|yes' });
+    const code = (html.match(/name="code" value="([a-z0-9]+)"/i) || [])[1];
+    if (!code) fail('security: registration step 1 failed');
+    else {
+      for (const bad of ['deutschland|yes', 'deutschland\n|yes', 'deutschland\r\nyes']) {
+        html = await reg('pub.php?a=regsubmit2', { code, country: bad });
+        if (!/hle ein Land auf der Karte/.test(html)) fail(`security: country ${JSON.stringify(bad)} accepted`);
+      }
+      html = await reg('pub.php?a=regsubmit2', { code, country: 'deutschland' });
+      const act = (html.match(/href="([^"]*regactivate[^"]*)"/) || [])[1];
+      if (!act) fail('security: registration with a valid country failed');
+      else {
+        await go(page, act.replace(/&amp;/g, '&'), 'activate account (country check)');
+        const row = sql(`SELECT CONCAT(bigacc, '/', extacc_id, '/', email) FROM users WHERE name='${nick}'`);
+        if (row !== `no//${nick.toLowerCase()}@example.invalid`) fail(`security: registration stored unexpected values: ${row}`);
+      }
+    }
+  }
+
+  // ---- Passwort vergessen: einmaliger Link statt sofortigem Zurücksetzen ----
+  await checkPasswordReset(page, p1, `${p1.toLowerCase()}@example.invalid`, 'neues-passwort');
 
   await browser.close();
   console.log(`\n${pagesVisited} page loads, ${failures.length} failures`);

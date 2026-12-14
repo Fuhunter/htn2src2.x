@@ -335,6 +335,10 @@ function bb_url($module_id, $page, $params = '', $html = true)
  **/
 function bb_base_url()
 {
+  // Feste Basis-URL bevorzugen, sonst koennte ein gefaelschter Host-Header
+  // die Links in Mails auf eine fremde Seite zeigen lassen.
+  $fixed = trim((string)getenv('HTN_BASE_URL'));
+  if (preg_match('#^https?://[A-Za-z0-9.\-:\[\]]+$#', rtrim($fixed, '/'))) return rtrim($fixed, '/');
   $https = (!empty($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off');
   $host = preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
   return ($https ? 'https' : 'http') . '://' . $host;

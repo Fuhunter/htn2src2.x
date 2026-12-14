@@ -136,8 +136,99 @@ return $s;
 }
 
 function write_session_data() {
-global $usrid,$pcid,$sid,$server;
-file_put('data/login/'.$sid.'.txt', $server."\x0b".$usrid."\x0b".$pcid);
+global $usrid,$pcid,$sid,$server,$sesskeyhash;
+# 4. Feld: SHA-256 des Session-Cookies (siehe htn_set_session_cookie)
+file_put('data/login/'.$sid.'.txt', $server."\x0b".$usrid."\x0b".$pcid."\x0b".(string)$sesskeyhash);
+}
+
+# Session-Bindung: Die SID in der URL allein reicht nicht, der Browser muss
+# auch das beim Login gesetzte Cookie mitschicken. Ein geleakter Link (Logs,
+# Verlauf, weitergegebene URL) ist so ohne das Cookie wertlos.
+function htn_session_cookie_name($usrid) {
+return 'htnk'.(int)$usrid;
+}
+
+function htn_cookie_path() {
+$p=str_replace('\\','/',dirname((string)($_SERVER['SCRIPT_NAME'] ?? '/')));
+return rtrim($p,'/').'/';
+}
+
+function htn_cookie_options($expires) {
+$https=(!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS'])!=='off');
+return ['expires'=>$expires, 'path'=>htn_cookie_path(), 'httponly'=>true, 'samesite'=>'Lax', 'secure'=>$https];
+}
+
+# Erzeugt einen neuen Schluessel, setzt das Cookie und gibt den Hash zurueck
+function htn_set_session_cookie($usrid) {
+$key=bin2hex(random_bytes(16));
+setcookie(htn_session_cookie_name($usrid), $key, htn_cookie_options(0));
+return hash('sha256',$key);
+}
+
+function htn_clear_session_cookie($usrid) {
+setcookie(htn_session_cookie_name($usrid), '', htn_cookie_options(time()-3600));
+}
+
+function htn_session_cookie_ok($usrid, $hash) {
+$c=($_COOKIE[htn_session_cookie_name($usrid)] ?? '');
+if(!is_string($c) || $c==='' || !is_string($hash) || strlen($hash)!=64) return false;
+return hash_equals($hash, hash('sha256',$c));
+}
+
+# Mailversand. Mit HTN_MAIL_LOG=<Datei> (nur für Tests/Entwicklung, im Betrieb
+# leer lassen) werden Mails in diese Datei geschrieben statt verschickt.
+function htn_mail($to, $subject, $body, $headers='') {
+$log=(string)getenv('HTN_MAIL_LOG');
+if($log!=='') {
+  return @file_put_contents($log, 'To: '.$to."\n".'Subject: '.$subject."\n\n".$body."\n-----\n", FILE_APPEND|LOCK_EX)!==false;
+}
+return @mail($to, $subject, $body, $headers);
+}
+
+# Basis-URL des Spiels für Links in Mails. Im Betrieb HTN_BASE_URL setzen,
+# sonst wird sie aus der Anfrage abgeleitet (Host-Header).
+function htn_base_url() {
+$u=(string)getenv('HTN_BASE_URL');
+if($u!=='') return rtrim($u,'/').'/';
+$https=(!empty($_SERVER['HTTPS']) && strtolower((string)$_SERVER['HTTPS'])!=='off');
+$host=preg_replace('/[^A-Za-z0-9.\-:\[\]]/', '', (string)($_SERVER['HTTP_HOST'] ?? 'localhost'));
+if($host==='') $host='localhost';
+return ($https ? 'https' : 'http').'://'.$host.htn_cookie_path();
+}
+
+# Passwort vergessen: einmaliger Link statt sofortigem Zurücksetzen.
+# Gespeichert wird nur der SHA-256 des Tokens: "hash|gültig bis|ausgestellt".
+define('HTN_PWRESET_TTL', 3600);
+define('HTN_PWRESET_INTERVAL', 300);
+
+function htn_pwreset_file($server, $usrid) {
+return 'data/regtmp/pwreset_'.(int)$server.'_'.(int)$usrid.'.txt';
+}
+
+# Legt ein neues Token an und gibt es zurück; false, wenn vor kurzem schon eins verschickt wurde.
+function htn_pwreset_issue($server, $usrid) {
+$f=htn_pwreset_file($server,$usrid);
+$old=@file_get_contents($f);
+if($old!==false) {
+  $p=explode('|',trim($old));
+  if(time()-(int)($p[2] ?? 0) < HTN_PWRESET_INTERVAL) return false;
+}
+$token=bin2hex(random_bytes(16));
+file_put_contents($f, hash('sha256',$token).'|'.(time()+HTN_PWRESET_TTL).'|'.time(), LOCK_EX);
+return $token;
+}
+
+# Prüft und verbraucht ein Token (nur einmal gültig).
+function htn_pwreset_consume($server, $usrid, $token) {
+if((int)$usrid<1 || !is_string($token) || !preg_match('/^[0-9a-f]{32}$/', $token)) return false;
+$f=htn_pwreset_file($server,$usrid);
+$x=@file_get_contents($f);
+if($x===false) return false;
+$p=explode('|',trim($x));
+if(count($p)<2 || (int)$p[1]<time()) { @unlink($f); return false; }
+if(!hash_equals($p[0], hash('sha256',$token))) return false;
+@unlink($f);
+return true;
 }
 
 function is_noranKINGuser($ix) {
@@ -382,6 +473,9 @@ global $cpu_levels, $ram_levels;
 
 
 function GetIP() { //------------------------- Get IP -------------------------------
+# X-Forwarded-For/Client-IP sind vom Client frei waehlbar: nur hinter einem eigenen
+# Reverse-Proxy auswerten (HTN_TRUST_PROXY=1).
+if(getenv('HTN_TRUST_PROXY')!=='1') return array('ip'=>(string)($_SERVER['REMOTE_ADDR'] ?? ''), 'proxy'=>'');
 $proxy=''; # PHP 8: Variablen initialisieren
 if(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) {
   if(($_SERVER['HTTP_CLIENT_IP'] ?? '')) { $proxy=($_SERVER['HTTP_CLIENT_IP'] ?? ''); } else { $proxy=($_SERVER['REMOTE_ADDR'] ?? ''); }
@@ -389,7 +483,7 @@ if(($_SERVER['HTTP_X_FORWARDED_FOR'] ?? '')) {
 } else {
   if(($_SERVER['HTTP_CLIENT_IP'] ?? '')) { $ip=($_SERVER['HTTP_CLIENT_IP'] ?? ''); } else { $ip=($_SERVER['REMOTE_ADDR'] ?? ''); }
 }
-$r['ip']=$ip; $r['proxy']=$proxy;
+$r['ip']=preg_replace('/[^0-9a-fA-F.:, ()]/','',(string)$ip); $r['proxy']=preg_replace('/[^0-9a-fA-F.:, ()]/','',(string)$proxy);
 return $r;
 }
 

@@ -189,6 +189,12 @@ if ($action == 'login')
                 $s = 'data/_server' . $server . '/logins_' . htn_strftime('%x') . '.txt';
                 $get->put_file($s, ((int)@$get->get_file($s)) + 1);
             }
+            // Session zusätzlich an ein Cookie binden (eine geleakte sid-URL reicht nicht)
+            if (!htn_sk_store($server, $usrid))
+            {
+                $gres->simple_message('Die Sitzung konnte nicht gespeichert werden (data/login nicht beschreibbar).');
+                exit;
+            }
             header('Location: game.php?m=start&sid=' . $sid . $notloggedout);
 
         } else
@@ -226,8 +232,13 @@ if ($action == 'login')
         {
             exit;
         }
-        $dbc->db_query('UPDATE users SET sid=\'\', sid_lastcall=0 WHERE id=\'' . $usr['id'] .
-            '\' AND sid=\'' . db_escape($sid) . '\'');
+        // nur mit dem passenden Session-Cookie: eine geleakte URL darf niemanden ausloggen
+        if (htn_sk_check($server, $usr['id']))
+        {
+            $dbc->db_query('UPDATE users SET sid=\'\', sid_lastcall=0 WHERE id=\'' . $usr['id'] .
+                '\' AND sid=\'' . db_escape($sid) . '\'');
+            htn_sk_forget($server, $usr['id']);
+        }
     }
     if (($_GET['redir'] ?? '') == 'forum')
     {

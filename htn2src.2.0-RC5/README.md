@@ -32,6 +32,27 @@ Bestehende Datenbanken aus der PHP-4-Zeit werden mit
 `mysql htn_server1 < migrations/001-mysql8-php85.sql` aktualisiert. Alte MD5-Passwörter
 funktionieren weiter und werden beim nächsten Login automatisch auf `password_hash()` umgestellt.
 
+## Bestehenden Server aktualisieren
+
+1. Backup von Datenbank und `data/` anlegen, dann den neuen Code einspielen.
+2. Alle Migrationen der Reihe nach einspielen:
+   `for f in migrations/*.sql; do mysql htn_server1 < "$f"; done`
+   (`001` stellt Tabellen auf MySQL 8/utf8mb4 um, `002` entschärft PC-Namen mit HTML aus
+   der Zeit vor dem Sicherheits-Update). Bei zwei Servern auch für `htn_server2`.
+3. `HTN_ADMIN_PASSWORD` setzen (Docker) bzw. die Admin-Passwörter ändern: Accounts mit leerem
+   Passwort können sich nicht mehr anmelden.
+4. `HTN_TRUST_PROXY=1` nur setzen, wenn das Spiel hinter einem eigenen Reverse-Proxy läuft;
+   sonst werden `X-Forwarded-For`/`Client-IP` ignoriert, weil Spieler sie fälschen können.
+5. Spieler brauchen Cookies: Beim Login wird ein Session-Cookie (`htnk<User-ID>`, HttpOnly,
+   SameSite=Lax) gesetzt. Die Session-ID in der URL allein reicht nicht mehr, ein
+   weitergegebener oder in Logs gelandeter Link ist ohne das Cookie wertlos. Wer gerade
+   eingeloggt ist, muss sich nach dem Update einmal neu anmelden.
+6. `HTN_BASE_URL` auf die öffentliche Adresse des Spiels setzen (z. B. `https://htn.example.org/`).
+   „Passwort vergessen“ ändert das Passwort nicht mehr sofort, sondern schickt einen einmaligen
+   Link (1 Stunde gültig, höchstens eine Mail alle 5 Minuten); die Adresse im Link stammt aus
+   `HTN_BASE_URL`, ohne die Variable aus dem Host-Header der Anfrage. Dafür ist keine Migration
+   nötig (die Tokens liegen als Hash in `data/regtmp/`). `HTN_MAIL_LOG` nur für Tests setzen.
+
 ## Was wurde geändert?
 
 * `ext/mysql` → `mysqli` (`dbres.php`), UTF-8 statt ISO-8859-1, MySQL-8-taugliches Schema (InnoDB, utf8mb4)
@@ -45,11 +66,14 @@ funktionieren weiter und werden beim nächsten Login automatisch auf `password_h
 
 `tests/playthrough.js` spielt das Spiel in einem echten Browser durch (Registrierung, Login,
 Upgrades, Mails, Cluster gründen/beitreten, Board, Optionen, Angriffe) und prüft jede Seite auf
-PHP-Fehler. Die Tests erwarten eine frische Datenbank:
+PHP-Fehler. Die Tests erwarten eine frische Datenbank. Für den Test von „Passwort vergessen“
+muss das Spiel mit `HTN_MAIL_LOG` gestartet werden, damit die Mails lesbar sind:
 
 ```sh
+HTN_ADMIN_PASSWORD=geheim HTN_MAIL_LOG=/tmp/htn-mail.log docker compose up -d --build --wait
 npm install --no-save playwright && npx playwright install chromium
-HTN_URL=http://localhost:8080/ HTN_ADMIN_PASSWORD=geheim node tests/playthrough.js
+HTN_URL=http://localhost:8080/ HTN_ADMIN_PASSWORD=geheim \
+  HTN_MAIL_CMD='docker compose exec -T web cat /tmp/htn-mail.log' node tests/playthrough.js
 ```
 
 Die GitHub-Action `.github/workflows/playthrough.yml` führt genau das bei jedem Push aus.

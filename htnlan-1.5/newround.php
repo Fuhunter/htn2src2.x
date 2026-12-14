@@ -164,6 +164,10 @@ if (time()>=$newround+$round_duration-(60*60) && $newround>0) {
 	$sql="TRUNCATE TABLE `sysmsgs`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
 	$sql="TRUNCATE TABLE `transfers`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
 	$sql="TRUNCATE TABLE `upgrades`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
+	// Aktuelles Admin-Passwort übernehmen (sonst würde es auf das Passwort von der Installation zurückgesetzt)
+	$r_admin=db_raw_query('SELECT password FROM `users` WHERE id=1 LIMIT 1;');
+	$round_admin_password=($r_admin ? (string)db_result($r_admin,0,'password') : '');
+	if($round_admin_password=='') $round_admin_password=$admin_password;
 	$sql="TRUNCATE TABLE `users`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
 	$sql="TRUNCATE TABLE `verify_imgs`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
 	$sql="TRUNCATE TABLE `win`;"; $db_result=db_raw_query($sql) OR die('Fehler: '.db_error()); 
@@ -177,7 +181,7 @@ if (time()>=$newround+$round_duration-(60*60) && $newround>0) {
 		$db_result=db_raw_query($sql) OR die('Fehler pcs: '.db_error());
 		 
 		$sql="INSERT INTO `users` ( `id` , `name` , `email` , `password` , `pcs` , `gender` , `birthday` , `stat` , `liu` , `lic` , `clusterstat` , `homepage` , `infotext` , `wohnort` , `la` , `ads` , `bigacc` , `usessl` , `enable_usrimg` , `usrimg_fmt` , `noipcheck` , `newmail` , `lastmail` , `points` , `sig_mails` , `sig_board` , `cluster` , `cm` , `login_time` , `sid` , `sid_ip` , `locked` , `stylesheet` , `inbox_full` , `avatar` , `rank` , `da_avail` , `acode` , `tcode` , `pcview_ext` , `notiz` , `pcsort` , `verwarnung` , `sid_pc` , `lca` , `clustertitle` , `danotice` , `lopc` , `user_agent`, `send_sysmsg` ) 
-		VALUES (1, \"".db_escape($admin_username)."\", \"".db_escape($admin_mail)."\", \"".db_escape($admin_password)."\", \"1\", \"x\", \"0.0.0\", 1000, \"1116536890\", \"1116542845\", 1000, \"\", \"\", \"\", \"\", \"no\", \"yes\", \"no\", \"no\", \"cluster points ranking\", \"no\", 0, \"1116526264\", 3595, \"\", \"\", 2, \"20.05.\", 1116542803, \"\", \"\", \"\", \"crystal\", \"\", \"\", 0, \"yes\", \"\", \"\", \"no\", \"Wer das liest ist doof :P\", \"\", 0, 0, 0, \"\", \"yes\", 0, \"\", \"yes\");";  
+		VALUES (1, \"".db_escape($admin_username)."\", \"".db_escape($admin_mail)."\", \"".db_escape($round_admin_password)."\", \"1\", \"x\", \"0.0.0\", 1000, \"1116536890\", \"1116542845\", 1000, \"\", \"\", \"\", \"\", \"no\", \"yes\", \"no\", \"no\", \"cluster points ranking\", \"no\", 0, \"1116526264\", 3595, \"\", \"\", 2, \"20.05.\", 1116542803, \"\", \"\", \"\", \"crystal\", \"\", \"\", 0, \"yes\", \"\", \"\", \"no\", \"Wer das liest ist doof :P\", \"\", 0, 0, 0, \"\", \"yes\", 0, \"\", \"yes\");";  
 		$db_result=db_raw_query($sql) OR die('Fehler users asf: '.db_error());  
 	} 
 
